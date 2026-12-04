@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MacMillan Pier — 3D Digital Twin | Provincetown, MA</title>
+<style>
+  :root {
+    --bg: #07111e;
+    --panel: rgba(9, 20, 36, 0.88);
+    --panel-solid: #0a1628;
+    --border: rgba(148, 197, 255, 0.18);
+    --text: #e6f0fb;
+    --muted: #8ca6c4;
+    --accent: #38bdf8;
+    --accent-2: #06b6d4;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --good: #22c55e;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 12px; user-select: none; }
+  #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex-shrink: 1; }
+  .brand-badge {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: linear-gradient(135deg, #0284c7, #0f766e);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.2); font-weight: 700; font-size: 12px; letter-spacing: 0.5px;
+  }
+  .brand h1 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+  .brand .sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+
+  .cam-pills { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; justify-content: center; }
+  .pill {
+    background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 4px 7px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .pill:hover { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #fff; }
+  .pill.active { background: var(--accent); color: #041322; border-color: var(--accent); }
+
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .telemetry {
+    font-family: var(--mono); font-size: 10.5px; color: var(--accent);
+    background: rgba(2, 132, 199, 0.12); border: 1px solid rgba(56,189,248,0.25);
+    border-radius: 6px; padding: 4px 8px; white-space: nowrap;
+  }
+
+  /* Left Drawer */
+  .drawer {
+    position: fixed; top: 64px; left: 10px; bottom: 10px; width: 292px; z-index: 15;
+    background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+    transition: transform 0.22s ease;
+  }
+  .drawer.collapsed { transform: translateX(-306px); }
+  .drawer-toggle {
+    position: fixed; top: 68px; left: 10px; z-index: 16;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 600; font-size: 11px;
+    display: none;
+  }
+  .drawer.collapsed + .drawer-toggle { display: block; }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 11.5px;
+    text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted);
+  }
+  .icon-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--text);
+    border-radius: 5px; padding: 2px 7px; cursor: pointer; font-size: 11px;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.14); }
+  .drawer-body { overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(148,197,255,0.25); border-radius: 4px; }
+
+  .section { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 9px 10px; }
+  .section-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+
+  .tide-readout { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .tide-val { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #fff; }
+  .tide-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 4px 0; }
+  .tide-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 5px; }
+  .mini-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text);
+    border-radius: 5px; padding: 4px 3px; font-size: 10px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .mini-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.15); }
+  .mini-btn.active { background: var(--accent); color: #041322; border-color: var(--accent); }
+  .mini-btn.surge { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+  .mini-btn.surge.active { background: var(--danger); color: #fff; }
+
+  .tide-metrics { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 10px; color: var(--muted); }
+  .tide-metrics strong { color: var(--text); font-family: var(--mono); display: block; font-size: 10.5px; }
+  .alert-badge { margin-top: 5px; padding: 4px 7px; border-radius: 5px; font-size: 10px; font-weight: 600; display: none; }
+  .alert-badge.warn { display: block; background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.45); color: #fcd34d; }
+  .alert-badge.danger { display: block; background: rgba(239,68,68,0.22); border: 1px solid rgba(239,68,68,0.55); color: #fca5a5; }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .layer-list { display: flex; flex-direction: column; gap: 4px; }
+  .chk {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 3px 4px; border-radius: 5px; cursor: pointer; font-size: 11px;
+  }
+  .chk:hover { background: rgba(255,255,255,0.05); }
+  .chk-left { display: flex; align-items: center; gap: 7px; }
+  .chk input { accent-color: var(--accent); cursor: pointer; }
+  .swatch { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  .tool-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .action-btn {
+    background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: #e0f2fe;
+    border-radius: 6px; padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    text-align: center; transition: all 0.15s;
+  }
+  .action-btn:hover { background: rgba(56,189,248,0.28); }
+  .action-btn.active { background: var(--warn); color: #1f1300; border-color: var(--warn); }
+
+  /* Right Inspector Panel */
+  .inspector {
+    position: fixed; top: 64px; right: 10px; width: 320px; max-height: calc(100vh - 130px); z-index: 15;
+    background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 10px;
+    display: none; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+  }
+  .inspector.open { display: flex; }
+  .insp-head {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .insp-head h2 { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+  .insp-body { padding: 11px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; line-height: 1.45; }
+  .insp-row { border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 6px; }
+  .insp-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+  .rating-pill {
+    display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 700;
+    color: #07111e; margin-top: 2px;
+  }
+
+  /* Measure HUD & Compass & Legend */
+  .measure-hud {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 18;
+    background: var(--panel); border: 1px solid var(--warn); border-radius: 8px; padding: 7px 14px;
+    display: none; align-items: center; gap: 12px; font-family: var(--mono); font-size: 11.5px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  }
+  .measure-hud.open { display: flex; }
+
+  .compass {
+    position: fixed; bottom: 14px; right: 14px; z-index: 14;
+    width: 68px; height: 68px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .compass svg { width: 54px; height: 54px; transition: transform 0.05s linear; }
+
+  .legend-bar {
+    position: fixed; bottom: 14px; right: 92px; z-index: 14;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; display: none; align-items: center; gap: 8px; font-size: 10.5px;
+  }
+  .legend-bar.open { display: flex; }
+  .grad-bathy { width: 130px; height: 9px; border-radius: 4px; background: linear-gradient(90deg, #30123b, #4390fe, #1fc9dd, #2aefa1, #c2f234, #fe8f29, #bd2002); }
+
+  /* 3D Floating Labels */
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+  .lbl3d {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(7, 17, 30, 0.82); border: 1px solid rgba(148,197,255,0.35);
+    color: #f0f9ff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;
+    white-space: nowrap; text-shadow: 0 1px 2px #000;
+  }
+  .lbl3d.float-space { border-color: rgba(250,204,21,0.55); color: #fef08a; font-size: 9.5px; }
+  .lbl3d.proposed { border-color: rgba(6,182,212,0.8); color: #67e8f9; background: rgba(8,51,68,0.85); }
+
+  .hint-bar {
+    position: fixed; bottom: 14px; left: 312px; z-index: 12;
+    background: rgba(7,17,30,0.7); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px; padding: 4px 9px; font-size: 10px; color: var(--muted); pointer-events: none;
+  }
+  .drawer.collapsed ~ .hint-bar { left: 14px; }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+<div id="labels-layer"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">MP</div>
+    <div>
+      <h1>MacMillan Pier — 3D Digital Twin</h1>
+      <div class="sub">Provincetown, MA · EPSG:2249 · Vertical Datum: MLW = 0.0 ft (NAVD88 = +4.95 ft)</div>
+    </div>
+  </div>
+
+  <div class="cam-pills" id="cam-pills">
+    <button class="pill active" data-cam="overview">Overview</button>
+    <button class="pill" data-cam="ortho">Top-Down Plan</button>
+    <button class="pill" data-cam="thead">T-Head &amp; Ferry</button>
+    <button class="pill" data-cam="marina">East Marina</button>
+    <button class="pill" data-cam="west">West Floats</button>
+    <button class="pill" data-cam="main">Harbormaster &amp; 16m</button>
+    <button class="pill" data-cam="under">Under-Pier Piles</button>
+    <button class="pill" data-cam="approach">Approach &amp; Sheds</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="telemetry" id="hover-readout">Move cursor over pier / harbor</div>
+  </div>
+</header>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span>Engineering Controls</span>
+    <button class="icon-btn" id="btn-collapse">Hide ◀</button>
+  </div>
+  <div class="drawer-body">
+    <!-- Tide & Surge -->
+    <div class="section">
+      <div class="section-title">
+        <span>Tide &amp; Storm Surge</span>
+        <span id="tide-label" style="color:#fff;font-family:var(--mono)">MHW</span>
+      </div>
+      <div class="tide-readout">
+        <span class="tide-val" id="tide-mlw">+9.30 ft MLW</span>
+        <span class="tide-sub" id="tide-navd">+4.35 ft NAVD88 · +9.63 MLLW</span>
+      </div>
+      <input type="range" id="tide-slider" min="-2.0" max="19.0" step="0.1" value="9.3">
+      <div class="tide-presets">
+        <button class="mini-btn" data-tide="-0.33" data-name="MLLW">MLLW -0.3'</button>
+        <button class="mini-btn" data-tide="0.0" data-name="MLW">MLW 0.0'</button>
+        <button class="mini-btn" data-tide="4.95" data-name="NAVD88">NAVD88 +5.0'</button>
+        <button class="mini-btn active" data-tide="9.30" data-name="MHW">MHW +9.3'</button>
+        <button class="mini-btn" data-tide="9.75" data-name="MHHW">MHHW +9.8'</button>
+        <button class="mini-btn" data-tide="11.60" data-name="HTL">HTL +11.6'</button>
+        <button class="mini-btn surge" data-tide="14.50" data-name="King+Surge">King +14.5'</button>
+        <button class="mini-btn surge" data-tide="17.00" data-name="Deck Edge">Deck +17.0'</button>
+        <button class="mini-btn surge" data-tide="18.95" data-name="100-Yr Surge">100-Yr +19.0'</button>
+      </div>
+      <div class="tide-metrics">
+        <div>Main Pier Clear<strong id="metric-freeboard">+7.2 ft</strong></div>
+        <div>Ferry Gangway Slope<strong id="metric-slope">1 : 18.2 (ADA OK)</strong></div>
+      </div>
+      <div class="alert-badge" id="tide-alert"></div>
+    </div>
+
+    <!-- Display Mode -->
+    <div class="section">
+      <div class="section-title"><span>Visualization Mode</span></div>
+      <div class="mode-grid" id="mode-grid">
+        <button class="mini-btn active" data-mode="realistic">Realistic</button>
+        <button class="mini-btn" data-mode="xray">X-Ray Piles</button>
+        <button class="mini-btn" data-mode="condition">Condition Map</button>
+        <button class="mini-btn" data-mode="bathy">Bathymetry</button>
+      </div>
+    </div>
+
+    <!-- Layers -->
+    <div class="section">
+      <div class="section-title"><span>Structural &amp; GIS Layers</span></div>
+      <div class="layer-list" id="layer-list">
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="pierDeck" checked><span class="swatch" style="background:#cbd5e1"></span>Fixed Pier Deck (70 Bents)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="substructure" checked><span class="swatch" style="background:#64748b"></span>Piles, Jackets &amp; Stabilizers</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="fingers" checked><span class="swatch" style="background:#94a3b8"></span>North &amp; South Finger Piers</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="marina" checked><span class="swatch" style="background:#2dd4bf"></span>2019 Marina &amp; Wave Attenuator</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="westFloats" checked><span class="swatch" style="background:#eab308"></span>West Float Spaces (1W–10W)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="watersheet" checked><span class="swatch" style="background:#facc15"></span>54' Grid &amp; 10' Buffers (2026)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="buildings" checked><span class="swatch" style="background:#ef4444"></span>Buildings, 16m &amp; Trap Sheds</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ferry" checked><span class="swatch" style="background:#38bdf8"></span>Ferry Barge &amp; 40' Pavilion</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="utilities" checked><span class="swatch" style="background:#f59e0b"></span>Cranes, Lights &amp; Utilities</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="vessels" checked><span class="swatch" style="background:#f8fafc"></span>Representative Vessels</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsBathy" checked><span class="swatch" style="background:#14b8a6"></span>CCS 2025 50cm Bathymetry</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsVectors"><span class="swatch" style="background:#22c55e"></span>CCS Eelgrass &amp; Sonar Targets</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="shore" checked><span class="swatch" style="background:#d6c39c"></span>Shore, Beach &amp; Harbor Context</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="modernization"><span class="swatch" style="background:#06b6d4"></span>Foth Phase 1 Proposal (2026)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="labels" checked><span class="swatch" style="background:#93c5fd"></span>3D Callout Labels</span></label>
+      </div>
+    </div>
+
+    <!-- Sun & Water -->
+    <div class="section">
+      <div class="section-title">
+        <span>Sun &amp; Water Optics</span>
+        <span id="sun-label" style="color:#fff;font-family:var(--mono)">10:30</span>
+      </div>
+      <input type="range" id="sun-slider" min="5.5" max="22.0" step="0.25" value="10.5">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px;">
+        <span>Dawn</span><span>Noon</span><span>Golden Hr</span><span>Night Lights</span>
+      </div>
+      <div class="section-title" style="margin-top:4px;"><span>Water Opacity</span><span id="water-op-lbl" style="color:#fff;font-family:var(--mono)">72%</span></div>
+      <input type="range" id="water-op" min="0.15" max="0.95" step="0.05" value="0.72">
+    </div>
+
+    <!-- Tools -->
+    <div class="section">
+      <div class="section-title"><span>Engineering Tools</span></div>
+      <div class="tool-row">
+        <button class="action-btn" id="btn-measure">📏 Measure 3D</button>
+        <button class="action-btn" id="btn-export-obj">⬇ Export .OBJ</button>
+      </div>
+    </div>
+  </div>
+</aside>
+<button class="drawer-toggle" id="btn-expand">Controls ▶</button>
+
+<aside class="inspector" id="inspector">
+  <div class="insp-head">
+    <h2 id="insp-title">Structure Details</h2>
+    <button class="icon-btn" id="insp-close">✕</button>
+  </div>
+  <div class="insp-body" id="insp-body"></div>
+</aside>
+
+<div class="measure-hud" id="measure-hud">
+  <span id="measure-text">Click first point in 3D scene…</span>
+  <button class="icon-btn" id="measure-clear">Clear</button>
+</div>
+
+<div class="legend-bar" id="legend-bar">
+  <span id="legend-title">CCS 2025 Bathymetry (ft MLW):</span>
+  <div class="grad-bathy" id="legend-grad"></div>
+  <span id="legend-range">-22' … +2'</span>
+</div>
+
+<div class="compass" title="True North (Pier Axis 129.2° SE)">
+  <svg id="compass-svg" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(148,197,255,0.28)" stroke-width="1.5"/>
+    <polygon points="32,6 37,32 32,27 27,32" fill="#ef4444"/>
+    <polygon points="32,58 37,32 32,37 27,32" fill="#64748b"/>
+    <text x="32" y="18" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">N</text>
+  </svg>
+</div>
+
+<div class="hint-bar">Left-drag: Orbit · Right-drag / Shift+drag: Pan · Scroll: Zoom · WASD: Fly · Click any structure to inspect</div>
+
+<script>
+__THREE_JS_INLINE__
+</script>
+<script>
+const PIER_DATA = __PIER_DATA_JSON__;
+
+(function () {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // 1. Coordinate & Curve Helpers (Mirrors build_digital_twin.py exactly)
+  // -------------------------------------------------------------------------
+  const E0 = 1013485.78, N0 = 2846356.57, S0 = 291.05;
+  const AZ = PIER_DATA.meta.azimuthDeg * Math.PI / 180;
+  const UX = Math.sin(AZ), UY = Math.cos(AZ);
+  const EX = -UY, EY = UX;
+  const R = PIER_DATA.meta.curve.R;
+  const PC = PIER_DATA.meta.curve.PC;
+  const PT = PIER_DATA.meta.curve.PT;
+  const DELTA = PIER_DATA.meta.curve.deltaDeg * Math.PI / 180;
+
+  function localToStatePlane(x, z) {
+    const dz = z - S0;
+    return [E0 + dz * UX + x * EX, N0 + dz * UY + x * EY];
+  }
+
+  function pierWestEdge(s) {
+    if (s >= PT) return [0, s, 0];
+    if (s >= PC) {
+      const th = (PT - s) / R;
+      return [-R * (1 - Math.cos(th)), PT - R * Math.sin(th), th];
+    }
+    const xpc = -R * (1 - Math.cos(DELTA));
+    const zpc = PT - R * Math.sin(DELTA);
+    const d = PC - s;
+    return [xpc - d * Math.sin(DELTA), zpc - d * Math.cos(DELTA), DELTA];
+  }
+
+  function pierPoint(s, eastOffset) {
+    const [xw, zw, h] = pierWestEdge(s);
+    return [xw + eastOffset * Math.cos(h), zw - eastOffset * Math.sin(h)];
+  }
+
+  // Approximate inverse for telemetry station readout
+  function approxStation(x, z) {
+    if (z >= PT) return z;
+    return z / Math.cos(DELTA * 0.5);
+  }
+
+  // Decode high-res 6-ft CCS 2025 raw sonar grid (Int16 * 0.01 ft MLW, -32768 = nodata)
+  const ccsRawGrid = (() => {
+    const cb = PIER_DATA.ccsBathy;
+    if (!cb || !cb.b64) return null;
+    const bin = atob(cb.b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dv = new DataView(bytes.buffer);
+    const arr = new Int16Array(cb.nx * cb.nz);
+    for (let i = 0; i < arr.length; i++) arr[i] = dv.getInt16(i * 2, true);
+    return arr;
+  })();
+
+  // Sample seabed elevation (ft MLW): prefers raw CCS 2025 50cm cell when valid,
+  // falling back to blended 15-ft base terrain in pier-shadow / shore zones.
+  function sampleBathy(x, z) {
+    const cb = PIER_DATA.ccsBathy;
+    if (ccsRawGrid && cb && x >= cb.xMin && x <= cb.xMax && z >= cb.zMin && z <= cb.zMax) {
+      const fx = (x - cb.xMin) / cb.dx;
+      const fz = (z - cb.zMin) / cb.dz;
+      const ix = Math.max(0, Math.min(cb.nx - 2, Math.floor(fx)));
+      const iz = Math.max(0, Math.min(cb.nz - 2, Math.floor(fz)));
+      const i00 = ccsRawGrid[iz * cb.nx + ix];
+      const i10 = ccsRawGrid[iz * cb.nx + ix + 1];
+      const i01 = ccsRawGrid[(iz + 1) * cb.nx + ix];
+      const i11 = ccsRawGrid[(iz + 1) * cb.nx + ix + 1];
+      if (i00 !== cb.nodata && i10 !== cb.nodata && i01 !== cb.nodata && i11 !== cb.nodata) {
+        const tx = fx - ix, tz = fz - iz;
+        const v = (i00 * (1 - tx) + i10 * tx) * (1 - tz) + (i01 * (1 - tx) + i11 * tx) * tz;
+        return v * cb.scale;
+      }
+    }
+    const b = PIER_DATA.bathymetry;
+    const fx = (x - b.xMin) / b.dx;
+    const fz = (z - b.zMin) / b.dz;
+    const ix = Math.max(0, Math.min(b.nx - 2, Math.floor(fx)));
+    const iz = Math.max(0, Math.min(b.nz - 2, Math.floor(fz)));
+    const tx = Math.max(0, Math.min(1, fx - ix));
+    const tz = Math.max(0, Math.min(1, fz - iz));
+    const v00 = b.values[iz * b.nx + ix];
+    const v10 = b.values[iz * b.nx + ix + 1];
+    const v01 = b.values[(iz + 1) * b.nx + ix];
+    const v11 = b.values[(iz + 1) * b.nx + ix + 1];
+    return (v00 * (1 - tx) + v10 * tx) * (1 - tz) + (v01 * (1 - tx) + v11 * tx) * tz;
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. Renderer, Scene, Camera & Custom Smooth OrbitControls
+  // -------------------------------------------------------------------------
+  const wrap = document.getElementById("canvas-wrap");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9bd0f5);
+  scene.fog = new THREE.FogExp2(0x9bd0f5, 0.00018);
+
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 1, 9000);
+
+  // Clean spherical damped OrbitControls
+  const ctrl = {
+    target: new THREE.Vector3(140, 12, 820),
+    radius: 1050,
+    theta: -0.78, // azimuth around target
+    phi: 1.02,    // polar angle from +Y
+    tTarget: new THREE.Vector3(140, 12, 820),
+    tRadius: 1050,
+    tTheta: -0.78,
+    tPhi: 1.02,
+    dragging: false,
+    btn: 0,
+    lastX: 0,
+    lastY: 0,
+    keys: {},
+    updateCamera() {
+      const k = 0.14;
+      this.theta += (this.tTheta - this.theta) * k;
+      this.phi += (this.tPhi - this.phi) * k;
+      this.radius += (this.tRadius - this.radius) * k;
+      this.target.lerp(this.tTarget, k);
+
+      // WASD fly pan
+      const panSpd = Math.max(1.5, this.radius * 0.015);
+      const fwd = new THREE.Vector3(-Math.sin(this.theta), 0, -Math.cos(this.theta));
+      const right = new THREE.Vector3(Math.cos(this.theta), 0, -Math.sin(this.theta));
+      if (this.keys["KeyW"] || this.keys["ArrowUp"]) this.tTarget.addScaledVector(fwd, panSpd);
+      if (this.keys["KeyS"] || this.keys["ArrowDown"]) this.tTarget.addScaledVector(fwd, -panSpd);
+      if (this.keys["KeyD"] || this.keys["ArrowRight"]) this.tTarget.addScaledVector(right, panSpd);
+      if (this.keys["KeyA"] || this.keys["ArrowLeft"]) this.tTarget.addScaledVector(right, -panSpd);
+
+      const sp = Math.sin(this.phi), cp = Math.cos(this.phi);
+      camera.position.set(
+        this.target.x + this.radius * sp * Math.sin(this.theta),
+        this.target.y + this.radius * cp,
+        this.target.z + this.radius * sp * Math.cos(this.theta)
+      );
+      camera.lookAt(this.target);
+
+      // Update True North Compass (pier +Z is 129.2025 deg CW from North, so North is at az = -129.2 deg from +Z)
+      const camDirX = this.target.x - camera.position.x;
+      const camDirZ = this.target.z - camera.position.z;
+      const camYawInPier = Math.atan2(camDirX, camDirZ); // radians relative to +Z
+      // In pier frame, +Z = 129.2 deg, +X = 39.2 deg -> True North unit vector is (sin(N), cos(N))?
+      // Wait: Az(+Z)=129.2, Az(+X)=39.2 => North (0 deg) = cos(129.2)*Z + cos(39.2)*X?
+      // Dot(North, u) = cos(129.2) = -0.632, Dot(North, e) = cos(39.2) = +0.775
+      const northYawInPier = Math.atan2(0.77492, -0.63206); // +129.2 deg from +Z toward +X (screen-left)
+      const compassDeg = -(northYawInPier - camYawInPier) * 180 / Math.PI;
+      document.getElementById("compass-svg").style.transform = `rotate(${compassDeg.toFixed(1)}deg)`;
+    }
+  };
+
+  let pointerDownPos = { x: 0, y: 0 };
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    ctrl.dragging = true;
+    ctrl.btn = (e.button === 2 || e.shiftKey) ? 2 : 0;
+    ctrl.lastX = e.clientX;
+    ctrl.lastY = e.clientY;
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("pointerup", (e) => {
+    const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    if (ctrl.dragging && moved < 5 && e.target === renderer.domElement && e.button === 0) {
+      handleSceneClick(e);
+    }
+    ctrl.dragging = false;
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (e.target === renderer.domElement && !ctrl.dragging) {
+      handleHover(e);
+    }
+    if (!ctrl.dragging) return;
+    const dx = e.clientX - ctrl.lastX;
+    const dy = e.clientY - ctrl.lastY;
+    ctrl.lastX = e.clientX;
+    ctrl.lastY = e.clientY;
+    if (ctrl.btn === 0) {
+      ctrl.tTheta -= dx * 0.0055;
+      ctrl.tPhi = Math.max(0.03, Math.min(Math.PI * 0.495, ctrl.tPhi - dy * 0.0055));
+    } else {
+      const scale = ctrl.radius * 0.0014;
+      const right = new THREE.Vector3(Math.cos(ctrl.theta), 0, -Math.sin(ctrl.theta));
+      const fwd = new THREE.Vector3(-Math.sin(ctrl.theta), 0, -Math.cos(ctrl.theta));
+      ctrl.tTarget.addScaledVector(right, -dx * scale);
+      ctrl.tTarget.addScaledVector(fwd, dy * scale);
+    }
+  });
+  renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
+  renderer.domElement.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = 1 + e.deltaY * 0.0011;
+    ctrl.tRadius = Math.max(35, Math.min(3400, ctrl.tRadius * factor));
+  }, { passive: false });
+  window.addEventListener("keydown", (e) => { ctrl.keys[e.code] = true; });
+  window.addEventListener("keyup", (e) => { ctrl.keys[e.code] = false; });
+
+  // -------------------------------------------------------------------------
+  // 3. Lighting & Atmospheric Sky
+  // -------------------------------------------------------------------------
+  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e3a5f, 0.72);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 100;
+  sunLight.shadow.camera.far = 2600;
+  const sCam = 920;
+  sunLight.shadow.camera.left = -sCam;
+  sunLight.shadow.camera.right = sCam;
+  sunLight.shadow.camera.top = sCam;
+  sunLight.shadow.camera.bottom = -sCam;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.target.position.set(140, 10, 750);
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  const nightLights = [];
+
+  // -------------------------------------------------------------------------
+  // 4. Procedural Canvas Textures (Roadway, Timber, Clapboard, Shingles, Water)
+  // -------------------------------------------------------------------------
+  function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    drawFn(c.getContext("2d"), w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  const texAsphalt = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#525860";
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)";
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    // Roadway edge lines & dashed yellow centerline
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(6, 0, 5, h);
+    ctx.fillRect(w - 11, 0, 5, h);
+    ctx.fillStyle = "#facc15";
+    for (let y = 0; y < h; y += 44) ctx.fillRect(w / 2 - 3, y + 6, 6, 24);
+  }, 1, 14);
+
+  const texTimber = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#9b8770";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) {
+      ctx.fillStyle = `rgba(${130 + Math.random()*35}, ${112 + Math.random()*30}, ${90 + Math.random()*25}, 0.55)`;
+      ctx.fillRect(0, y, w, 14);
+      ctx.fillStyle = "rgba(35,28,20,0.35)";
+      ctx.fillRect(0, y + 14, w, 2);
+    }
+  }, 3, 24);
+
+  const texConcrete = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#b8b4aa";
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2400; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.07)" : "rgba(40,38,34,0.07)";
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    ctx.strokeStyle = "rgba(60,58,54,0.22)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+  }, 4, 4);
+
+  const texZebra = makeCanvasTex(128, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#7c756d";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#f1f5f9";
+    for (let y = 8; y < h; y += 28) ctx.fillRect(10, y, w - 20, 14);
+  }, 1, 8);
+
+  const texRedSiding = makeCanvasTex(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#8f2424";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 10) {
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.fillRect(0, y + 8, w, 2);
+    }
+  }, 3, 2);
+
+  const texCedar = makeCanvasTex(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#6c6964";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 12) {
+      for (let x = 0; x < w; x += 16) {
+        ctx.fillStyle = `rgb(${95 + Math.random()*25}, ${92 + Math.random()*25}, ${88 + Math.random()*22})`;
+        ctx.fillRect(x, y, 15, 11);
+      }
+    }
+  }, 4, 3);
+
+  const texRoof = makeCanvasTex(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#2b333d";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 10) {
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(0, y + 8, w, 2);
+    }
+  }, 4, 4);
+
+  const tex16mEastFacade = makeCanvasTex(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#8c2323";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.fillRect(0, y + 6, w, 2);
+    }
+    // Mid-floor & top cornice red trim bands
+    ctx.fillStyle = "#6e1a1a";
+    ctx.fillRect(0, 0, w, 10);
+    ctx.fillRect(0, h * 0.5 - 5, w, 10);
+    const drawWin = (x, y, ww, wh) => {
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(x - 2, y - 2, ww + 4, wh + 4);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x, y, ww, wh);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(x + ww * 0.5 - 1, y, 2, wh);
+      ctx.fillRect(x, y + wh * 0.5 - 1, ww, 2);
+    };
+    // 2nd floor windows (5 bays)
+    [42, 102, 250, 310, 415].forEach(wx => drawWin(wx, 34, 28, 46));
+    // 1st floor windows flanking centered double glass doors
+    [34, 88, 142, 310, 364, 418].forEach(wx => drawWin(wx, 148, 28, 56));
+    // Centered double glass entry doors
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(212, 146, 68, 92);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(216, 150, 28, 86);
+    ctx.fillRect(248, 150, 28, 86);
+  }, 1, 1);
+
+  const tex16mCedarWindows = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#76736e";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 12) {
+      for (let x = 0; x < w; x += 16) {
+        ctx.fillStyle = `rgb(${102 + Math.random()*24}, ${99 + Math.random()*22}, ${94 + Math.random()*20})`;
+        ctx.fillRect(x, y, 15, 11);
+      }
+    }
+    ctx.fillStyle = "#8c2323";
+    ctx.fillRect(0, 0, w, 8);
+    ctx.fillRect(0, h - 8, w, 8);
+    const drawWin = (x, y, ww, wh) => {
+      ctx.fillStyle = "#8c2323";
+      ctx.fillRect(x - 4, y - 4, ww + 8, wh + 8);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(x - 2, y - 2, ww + 4, wh + 4);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x, y, ww, wh);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(x + ww * 0.5 - 1, y, 2, wh);
+    };
+    [36, 108, 180].forEach(wx => { drawWin(wx, 34, 34, 42); drawWin(wx, 148, 34, 42); });
+  }, 1, 1);
+
+  // -------------------------------------------------------------------------
+  // 5. Layer Groups & Registry for Inspection / Modes / Visibility
+  // -------------------------------------------------------------------------
+  const layers = {
+    pierDeck: new THREE.Group(),
+    substructure: new THREE.Group(),
+    fingers: new THREE.Group(),
+    marina: new THREE.Group(),
+    westFloats: new THREE.Group(),
+    watersheet: new THREE.Group(),
+    buildings: new THREE.Group(),
+    ferry: new THREE.Group(),
+    utilities: new THREE.Group(),
+    vessels: new THREE.Group(),
+    ccsBathy: new THREE.Group(),
+    ccsVectors: new THREE.Group(),
+    shore: new THREE.Group(),
+    modernization: new THREE.Group(),
+  };
+  Object.values(layers).forEach(g => scene.add(g));
+  layers.ccsVectors.visible = false;
+  layers.modernization.visible = false;
+
+  const clickableObjects = [];
+  const deckMaterials = []; // for X-Ray translucency
+  const conditionMeshes = []; // { mesh, origMat, ratingColor }
+  const tideDynamic = []; // { obj, baseFreeboard, onTide(waterY) }
+  const labels3D = []; // { text, pos: THREE.Vector3, cls, el, isFloat, isProposed }
+
+  function registerClick(obj, inspKey, customData = null) {
+    obj.userData.inspKey = inspKey;
+    if (customData) obj.userData.customData = customData;
+    clickableObjects.push(obj);
+  }
+
+  function registerCondition(mesh, ratingColor) {
+    conditionMeshes.push({ mesh, origMat: mesh.material, ratingColor });
+  }
+
+  function addLabel(text, x, y, z, cls = "") {
+    const el = document.createElement("div");
+    el.className = "lbl3d " + cls;
+    el.textContent = text;
+    document.getElementById("labels-layer").appendChild(el);
+    labels3D.push({
+      text, pos: new THREE.Vector3(x, y, z), el,
+      isProposed: cls.includes("proposed")
+    });
+  }
+
+  // Helper to build a trapezoidal/rotated quad prism between two station cross-sections
+  function makeQuadPrism(pts0, pts1, yBot, yTop, mat, cast = true) {
+    // pts0 = [left, right] at s0; pts1 = [left, right] at s1
+    const [a0, b0] = pts0;
+    const [a1, b1] = pts1;
+    const pos = [
+      // Top (+Y)
+      a0[0], yTop, a0[1],  a1[0], yTop, a1[1],  b1[0], yTop, b1[1],
+      a0[0], yTop, a0[1],  b1[0], yTop, b1[1],  b0[0], yTop, b0[1],
+      // Bottom (-Y)
+      a0[0], yBot, a0[1],  b1[0], yBot, b1[1],  a1[0], yBot, a1[1],
+      a0[0], yBot, a0[1],  b0[0], yBot, b0[1],  b1[0], yBot, b1[1],
+      // Left side (a0-a1)
+      a0[0], yBot, a0[1],  a1[0], yBot, a1[1],  a1[0], yTop, a1[1],
+      a0[0], yBot, a0[1],  a1[0], yTop, a1[1],  a0[0], yTop, a0[1],
+      // Right side (b0-b1)
+      b0[0], yBot, b0[1],  b1[0], yTop, b1[1],  b1[0], yBot, b1[1],
+      b0[0], yBot, b0[1],  b0[0], yTop, b0[1],  b1[0], yTop, b1[1],
+      // Start cap (a0-b0)
+      a0[0], yBot, a0[1],  a0[0], yTop, a0[1],  b0[0], yTop, b0[1],
+      a0[0], yBot, a0[1],  b0[0], yTop, b0[1],  b0[0], yBot, b0[1],
+      // End cap (a1-b1)
+      a1[0], yBot, a1[1],  b1[0], yTop, b1[1],  a1[0], yTop, a1[1],
+      a1[0], yBot, a1[1],  b1[0], yBot, b1[1],  b1[0], yTop, b1[1],
+    ];
+    const len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 30;
+    const uvs = [];
+    for (let i = 0; i < 6; i++) {
+      uvs.push(0, 0,  0, len,  1, len,  0, 0,  1, len,  1, 0);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  // -------------------------------------------------------------------------
+  // 6. Build Base Shore Context + High-Res CCS 2025 50cm Bathymetry + Vectors
+  // -------------------------------------------------------------------------
+  // CCS QGIS Turbo Ramp (from 2025_CCS_PtownHarbor_mapping_ORIGINAL.qgz)
+  const CCS_TURBO_STOPS = [
+    [0.00, 0x30123b], [0.10, 0x4455c4], [0.22, 0x4390fe], [0.35, 0x1fc9dd],
+    [0.48, 0x2aefa1], [0.60, 0x7eff55], [0.72, 0xc2f234], [0.82, 0xf2c93a],
+    [0.91, 0xfe8f29], [0.96, 0xe94d0d], [1.00, 0xbd2002],
+  ].map(([t, hex]) => [t, new THREE.Color(hex)]);
+
+  function sampleTurbo(mlwFt, outColor) {
+    const t = Math.max(0, Math.min(1, (mlwFt - (-22.0)) / 24.0)); // -22 ft .. +2 ft MLW
+    for (let i = 0; i < CCS_TURBO_STOPS.length - 1; i++) {
+      const [t0, c0] = CCS_TURBO_STOPS[i];
+      const [t1, c1] = CCS_TURBO_STOPS[i + 1];
+      if (t >= t0 && t <= t1) {
+        const u = (t - t0) / (t1 - t0);
+        outColor.copy(c0).lerp(c1, u);
+        break;
+      }
+    }
+    // Crisp 2-ft bathymetric contour shading
+    const mod = Math.abs(((mlwFt % 2) + 2) % 2);
+    if (mod < 0.22 || mod > 1.78) outColor.multiplyScalar(0.62);
+    return outColor;
+  }
+
+  let bathyMesh, bathyRealColors, bathyContourColors;
+  let ccsBathyMesh, ccsBathyTurboColors, ccsBathyNaturalColors;
+
+  (function buildBathymetryAndShore() {
+    // --- A) Base Blended Terrain & Shore Context (layers.shore) ---
+    const b = PIER_DATA.bathymetry;
+    const nx = b.nx, nz = b.nz;
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(nx * nz * 3);
+    bathyRealColors = new Float32Array(nx * nz * 3);
+    bathyContourColors = new Float32Array(nx * nz * 3);
+    const indices = [];
+
+    for (let iz = 0; iz < nz; iz++) {
+      const z = b.zMin + iz * b.dz;
+      for (let ix = 0; ix < nx; ix++) {
+        const x = b.xMin + ix * b.dx;
+        const y = b.values[iz * nx + ix];
+        const idx = iz * nx + ix;
+        positions[idx * 3] = x;
+        positions[idx * 3 + 1] = y;
+        positions[idx * 3 + 2] = z;
+
+        const c = new THREE.Color();
+        if (y > 2.5) c.setHex(0xd6c39c);
+        else if (y > -1.0) c.setHex(0xbba97f);
+        else if (y > -6.0) c.setHex(0x3a6f67);
+        else if (y > -12.0) c.setHex(0x214f5c);
+        else c.setHex(0x133346);
+        bathyRealColors[idx * 3] = c.r;
+        bathyRealColors[idx * 3 + 1] = c.g;
+        bathyRealColors[idx * 3 + 2] = c.b;
+
+        const cc = new THREE.Color();
+        sampleTurbo(y, cc);
+        bathyContourColors[idx * 3] = cc.r;
+        bathyContourColors[idx * 3 + 1] = cc.g;
+        bathyContourColors[idx * 3 + 2] = cc.b;
+      }
+    }
+    for (let iz = 0; iz < nz - 1; iz++) {
+      for (let ix = 0; ix < nx - 1; ix++) {
+        const a = iz * nx + ix, bb = a + 1, c = a + nx, d = c + 1;
+        indices.push(a, c, d, a, d, bb);
+      }
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(bathyRealColors.slice(), 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 });
+    bathyMesh = new THREE.Mesh(geo, mat);
+    bathyMesh.receiveShadow = true;
+    layers.shore.add(bathyMesh);
+
+    // Municipal Parking Lot & Lopes Square Seawall Bulkhead
+    const matAsphLot = new THREE.MeshStandardMaterial({ color: 0x3f4650, roughness: 0.88 });
+    const matWall = new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.85 });
+    const lot = new THREE.Mesh(new THREE.BoxGeometry(360, 4, 380), matAsphLot);
+    lot.position.set(-200, 12.2, 95);
+    lot.receiveShadow = true;
+    layers.shore.add(lot);
+
+    const wallS = new THREE.Mesh(new THREE.BoxGeometry(360, 12, 4), matWall);
+    wallS.position.set(-200, 9.0, 285);
+    layers.shore.add(wallS);
+    const wallE = new THREE.Mesh(new THREE.BoxGeometry(4, 12, 290), matWall);
+    wallE.position.set(-22, 9.0, 140);
+    layers.shore.add(wallE);
+
+    const matStripe = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    for (let x = -340; x <= -50; x += 14) {
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 18), matStripe);
+      s1.position.set(x, 14.25, 250);
+      layers.shore.add(s1);
+      const s2 = s1.clone();
+      s2.position.set(x, 14.25, 190);
+      layers.shore.add(s2);
+    }
+
+    const plaza = new THREE.Mesh(new THREE.BoxGeometry(520, 4, 120), matWall);
+    plaza.position.set(60, 12.6, -60);
+    layers.shore.add(plaza);
+
+    const brkMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.95 });
+    const brk1 = new THREE.Mesh(new THREE.BoxGeometry(34, 16, 1300), brkMat);
+    brk1.position.set(1180, 7.0, 950);
+    layers.shore.add(brk1);
+
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, transparent: true, opacity: 0.72 });
+    const cabPier = new THREE.Mesh(new THREE.BoxGeometry(46, 3, 1150), cabMat);
+    cabPier.position.set(-390, 14.5, 860);
+    layers.shore.add(cabPier);
+
+    // --- B) Canonical CCS 2025 50cm High-Res Bathymetry Layer (layers.ccsBathy) ---
+    const cb = PIER_DATA.ccsBathy;
+    if (cb && ccsRawGrid) {
+      const cnx = cb.nx, cnz = cb.nz;
+      const cPos = new Float32Array(cnx * cnz * 3);
+      ccsBathyTurboColors = new Float32Array(cnx * cnz * 3);
+      ccsBathyNaturalColors = new Float32Array(cnx * cnz * 3);
+      const cIdx = [];
+      const colTmp = new THREE.Color();
+
+      for (let iz = 0; iz < cnz; iz++) {
+        const z = cb.zMin + iz * cb.dz;
+        for (let ix = 0; ix < cnx; ix++) {
+          const x = cb.xMin + ix * cb.dx;
+          const k = iz * cnx + ix;
+          const raw = ccsRawGrid[k];
+          const y = raw === cb.nodata ? -10.0 : (raw * cb.scale + 0.15); // +0.15 ft prevents z-fighting
+          cPos[k * 3] = x;
+          cPos[k * 3 + 1] = y;
+          cPos[k * 3 + 2] = z;
+
+          if (raw !== cb.nodata) {
+            const yTrue = raw * cb.scale;
+            sampleTurbo(yTrue, colTmp);
+            ccsBathyTurboColors[k * 3] = colTmp.r;
+            ccsBathyTurboColors[k * 3 + 1] = colTmp.g;
+            ccsBathyTurboColors[k * 3 + 2] = colTmp.b;
+
+            // Natural survey tint (teal-aqua depth shading w/ subtle 2-ft contour)
+            const cNat = new THREE.Color();
+            if (yTrue > -2.0) cNat.setHex(0x9a8f6a);
+            else if (yTrue > -6.0) cNat.setHex(0x2d7a72);
+            else if (yTrue > -11.0) cNat.setHex(0x165e6f);
+            else if (yTrue > -16.0) cNat.setHex(0x0f4057);
+            else cNat.setHex(0x0a283c);
+            const mod = Math.abs(((yTrue % 2) + 2) % 2);
+            if (mod < 0.18 || mod > 1.82) cNat.multiplyScalar(0.84);
+            ccsBathyNaturalColors[k * 3] = cNat.r;
+            ccsBathyNaturalColors[k * 3 + 1] = cNat.g;
+            ccsBathyNaturalColors[k * 3 + 2] = cNat.b;
+          }
+        }
+      }
+
+      // Emit triangles strictly where all 4 corners are valid CCS sonar measurements
+      for (let iz = 0; iz < cnz - 1; iz++) {
+        for (let ix = 0; ix < cnx - 1; ix++) {
+          const a = iz * cnx + ix, bb = a + 1, c = a + cnx, d = c + 1;
+          if (ccsRawGrid[a] !== cb.nodata && ccsRawGrid[bb] !== cb.nodata &&
+              ccsRawGrid[c] !== cb.nodata && ccsRawGrid[d] !== cb.nodata) {
+            cIdx.push(a, c, d, a, d, bb);
+          }
+        }
+      }
+
+      const cGeo = new THREE.BufferGeometry();
+      cGeo.setAttribute("position", new THREE.BufferAttribute(cPos, 3));
+      cGeo.setAttribute("color", new THREE.BufferAttribute(ccsBathyNaturalColors.slice(), 3));
+      cGeo.setIndex(cIdx);
+      cGeo.computeVertexNormals();
+
+      const cMat = new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.85, metalness: 0.03,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      });
+      ccsBathyMesh = new THREE.Mesh(cGeo, cMat);
+      ccsBathyMesh.receiveShadow = true;
+      registerClick(ccsBathyMesh, "ccsBathy");
+      layers.ccsBathy.add(ccsBathyMesh);
+    }
+
+    // --- C) CCS 2025 Eelgrass Lines & Mooring/Sonar Targets (layers.ccsVectors) ---
+    const vecs = PIER_DATA.ccsVectors;
+    if (vecs) {
+      const eelMat = new THREE.LineBasicMaterial({ color: 0x22c55e, linewidth: 2 });
+      (vecs.eelgrass || []).forEach(line => {
+        const pts = line.map(([x, z]) => new THREE.Vector3(x, sampleBathy(x, z) + 0.45, z));
+        const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        layers.ccsVectors.add(new THREE.Line(lGeo, eelMat));
+      });
+
+      const tGeo = new THREE.ConeGeometry(2.2, 4.5, 6);
+      tGeo.rotateX(Math.PI); // inverted pin pointing down to seabed
+      (vecs.targets || []).forEach(tg => {
+        const yBed = sampleBathy(tg.x, tg.z);
+        const col = tg.uclass.toLowerCase().includes("moor") ? 0xf59e0b
+          : (tg.uclass.toLowerCase().includes("wreck") ? 0xef4444 : 0x38bdf8);
+        const m = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
+        m.position.set(tg.x, yBed + 2.8, tg.z);
+        registerClick(m, "ccsTarget", tg);
+        layers.ccsVectors.add(m);
+      });
+    }
+  })();
+
+  // -------------------------------------------------------------------------
+  // 7. Build Fixed Pier Deck, Walkways, Roadway, Pile Caps & 70-Bent Substructure
+  // -------------------------------------------------------------------------
+  (function buildFixedPier() {
+    const bents = PIER_DATA.bents;
+    const matRoad = new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.85, transparent: true, opacity: 1 });
+    const matConcDeck = new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.82, transparent: true, opacity: 1 });
+    const matWalkWood = new THREE.MeshStandardMaterial({ map: texTimber, roughness: 0.88, transparent: true, opacity: 1 });
+    const matWalkZebra = new THREE.MeshStandardMaterial({ map: texZebra, roughness: 0.82, transparent: true, opacity: 1 });
+    const matCurb = new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.9 });
+    const matCap = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 });
+    deckMaterials.push(matRoad, matConcDeck, matWalkWood, matWalkZebra);
+
+    // Sample smooth centerline along STA 0 to 1221.93
+    const segs = [];
+    for (let s = 0; s < 1221.93; s += 20) segs.push(s);
+    segs.push(1221.93);
+
+    function zoneAt(s) {
+      if (s >= 558 && s <= 684) return { w: 76, eastExtra: 20, el: 16.5, type: "bumpout", insp: "approach" };
+      if (s >= 931) return { w: 81.67, eastExtra: 25.67, el: 16.53, type: "main", insp: "main" };
+      return { w: 56, eastExtra: 0, el: 16.35, type: "approach", insp: "approach" };
+    }
+
+    for (let i = 0; i < segs.length - 1; i++) {
+      const s0 = segs[i], s1 = segs[i + 1];
+      const sm = 0.5 * (s0 + s1);
+      const zinfo = zoneAt(sm);
+
+      // West Walkway (0..23 on approach/bumpout; 0..14 on main where white ferry walkway runs)
+      const wwEnd = zinfo.type === "main" ? 14.0 : 23.0;
+      const wwMat = (zinfo.type === "main" && sm > 1005) ? matWalkZebra : matWalkWood;
+      const mWW = makeQuadPrism(
+        [pierPoint(s0, 0), pierPoint(s0, wwEnd)],
+        [pierPoint(s1, 0), pierPoint(s1, wwEnd)],
+        zinfo.el - 1.5, zinfo.el + 0.15, wwMat
+      );
+      registerClick(mWW, zinfo.insp);
+      registerCondition(mWW, zinfo.type === "main" ? 0xeab308 : 0x22c55e);
+      layers.pierDeck.add(mWW);
+
+      // Roadway (24' wide: 23..47 on approach/bumpout; S-curves slightly East on Main Area 26..52)
+      const r0 = zinfo.type === "main" ? (sm < 1015 ? 25 : 22) : 23.0;
+      const r1 = r0 + 24.0;
+      const mRd = makeQuadPrism(
+        [pierPoint(s0, r0), pierPoint(s0, r1)],
+        [pierPoint(s1, r0), pierPoint(s1, r1)],
+        zinfo.el - 1.5, zinfo.el, matRoad
+      );
+      registerClick(mRd, zinfo.insp);
+      registerCondition(mRd, zinfo.type === "main" ? 0xeab308 : 0x22c55e);
+      layers.pierDeck.add(mRd);
+
+      // East Apron / Walkway / Parking
+      const eStart = r1;
+      const eEnd = zinfo.w;
+      const eMat = zinfo.type === "approach" ? matWalkWood : matConcDeck;
+      const mE = makeQuadPrism(
+        [pierPoint(s0, eStart), pierPoint(s0, eEnd)],
+        [pierPoint(s1, eStart), pierPoint(s1, eEnd)],
+        zinfo.el - 1.5, zinfo.el + (zinfo.type === "approach" ? 0.15 : 0.05), eMat
+      );
+      registerClick(mE, zinfo.insp);
+      registerCondition(mE, zinfo.type === "main" ? 0xeab308 : 0x22c55e);
+      layers.pierDeck.add(mE);
+
+      // Timber Edge Curbs (West & East)
+      const cW = makeQuadPrism(
+        [pierPoint(s0, 0.2), pierPoint(s0, 1.0)],
+        [pierPoint(s1, 0.2), pierPoint(s1, 1.0)],
+        zinfo.el, zinfo.el + 0.85, matCurb, false
+      );
+      layers.pierDeck.add(cW);
+    }
+
+    // T-Head Deck (379' x 60', x = -12.5..366.5, z = 1221.93..1281.93)
+    const tHead = new THREE.Mesh(new THREE.BoxGeometry(379.0, 2.0, 60.0), matConcDeck);
+    tHead.position.set(177.0, 15.75, 1251.93);
+    tHead.castShadow = true;
+    tHead.receiveShadow = true;
+    registerClick(tHead, "thead");
+    registerCondition(tHead, 0xeab308);
+    layers.pierDeck.add(tHead);
+
+    // T-Head Turnaround Asphalt Circle & White Ring (matching T Head Overhead.JPG!)
+    const ringGeo = new THREE.RingGeometry(24, 25.5, 48);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }));
+    ringMesh.position.set(42, 16.82, 1252);
+    layers.pierDeck.add(ringMesh);
+    const centerDot = new THREE.Mesh(new THREE.CircleGeometry(7.5, 32), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+    centerDot.rotation.x = -Math.PI / 2;
+    centerDot.position.set(42, 16.82, 1252);
+    layers.pierDeck.add(centerDot);
+
+    // Main Area East Perpendicular Parking Stall Stripes (Bents 47..54)
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (let z = 1045; z <= 1185; z += 10) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(16, 0.08, 0.4), stripeMat);
+      st.position.set(72, 16.6, z);
+      layers.pierDeck.add(st);
+    }
+
+    // Yellow Timber Guard Curbs around T-Head perimeter
+    const matYellowCurb = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.7 });
+    const tCurbS = new THREE.Mesh(new THREE.BoxGeometry(379, 0.9, 1.0), matYellowCurb);
+    tCurbS.position.set(177, 17.2, 1281.4);
+    layers.pierDeck.add(tCurbS);
+    const tCurbN = new THREE.Mesh(new THREE.BoxGeometry(285, 0.9, 1.0), matYellowCurb);
+    tCurbN.position.set(224, 17.2, 1222.4);
+    layers.pierDeck.add(tCurbN);
+    const tCurbE = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 60), matYellowCurb);
+    tCurbE.position.set(366.0, 17.2, 1251.93);
+    layers.pierDeck.add(tCurbE);
+
+    // Pile Caps & Instanced Bearing Piles (70 Bents)
+    const steelPositions = [];
+    const jacketPositions = [];
+    const fenderWoodPositions = [];
+    const fenderUhmxPositions = [];
+
+    for (const b of bents) {
+      const [cx, cz] = pierPoint(b.s, b.width * 0.5);
+      const capH = (b.deckEl - 1.5) - b.capBot;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(b.width - 1.2, capH, 2.8), matCap);
+      cap.position.set(cx, b.capBot + capH * 0.5, cz);
+      cap.rotation.y = b.h;
+      cap.castShadow = true;
+      layers.substructure.add(cap);
+
+      for (const pe of b.pilesEast) {
+        const [px, pz] = pierPoint(b.s, pe);
+        const sb = sampleBathy(px, pz);
+        steelPositions.push([px, pz, sb - 2.0, b.capBot]);
+        jacketPositions.push([px, pz, -2.0, b.capBot]);
+      }
+
+      // Paired Timber Fender Piles along navigable approach & main edges
+      if (b.s >= 300) {
+        const [fwx, fwz] = pierPoint(b.s, -1.2);
+        fenderWoodPositions.push([fwx, fwz, sampleBathy(fwx, fwz) - 2, b.deckEl + 2.2]);
+        if (b.zone === "main" || b.zone === "bumpout") {
+          const [fex, fez] = pierPoint(b.s, b.width + 1.2);
+          fenderWoodPositions.push([fex, fez, sampleBathy(fex, fez) - 2, b.deckEl + 2.2]);
+        }
+      }
+    }
+
+    // T-Head Pile Caps (Bents 55..70) + Bearing Piles + 2016 UHMW Composite Fender Piles
+    for (const tb of PIER_DATA.tBents) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.8, 58.8), matCap);
+      cap.position.set(tb.x, 13.7, 1251.93);
+      cap.castShadow = true;
+      layers.substructure.add(cap);
+
+      for (const pz of tb.pilesZ) {
+        const sb = sampleBathy(tb.x, pz);
+        steelPositions.push([tb.x, pz, sb - 2.0, 12.3]);
+        jacketPositions.push([tb.x, pz, -2.0, 12.3]);
+      }
+    }
+
+    // Outshore T-Head UHMW Composite Fender Piles (pairs @ 12' O.C., installed 2016)
+    for (let x = -8; x <= 362; x += 12) {
+      fenderUhmxPositions.push([x - 1.0, 1283.4, -18.0, 19.5]);
+      fenderUhmxPositions.push([x + 1.0, 1283.4, -18.0, 19.5]);
+    }
+    // Inner T-Head & East End Timber Fender Piles
+    for (let x = 92; x <= 362; x += 12) {
+      fenderWoodPositions.push([x - 0.8, 1220.6, -16.0, 19.2]);
+      fenderWoodPositions.push([x + 0.8, 1220.6, -16.0, 19.2]);
+    }
+
+    // 4 Stabilizer Units below Main Area (Bents 44..50, 6 steel + 1 center timber pile each)
+    [985, 1035, 1090, 1145].forEach((sz, idx) => {
+      const sx = idx % 2 === 0 ? 22 : 58;
+      const stabCap = new THREE.Mesh(new THREE.BoxGeometry(11, 2.6, 11), matCap);
+      stabCap.position.set(sx, 10.6, sz);
+      layers.substructure.add(stabCap);
+      for (let dx = -4; dx <= 4; dx += 4) {
+        for (let dz = -4; dz <= 4; dz += 8) {
+          steelPositions.push([sx + dx, sz + dz, -18.0, 9.5]);
+        }
+      }
+    });
+
+    // Helper for InstancedMesh cylinders
+    function addInstancedCyls(targetGroup, list, radius, color, roughness = 0.75) {
+      if (!list.length) return;
+      const geo = new THREE.CylinderGeometry(radius, radius, 1, 10);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness });
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      im.castShadow = true;
+      im.receiveShadow = true;
+      const m4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      list.forEach(([x, z, y0, y1], i) => {
+        const h = Math.max(1.0, y1 - y0);
+        m4.compose(new THREE.Vector3(x, 0.5 * (y0 + y1), z), q, new THREE.Vector3(1, h, 1));
+        im.setMatrixAt(i, m4);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      targetGroup.add(im);
+    }
+
+    addInstancedCyls(layers.substructure, steelPositions, 0.56, 0x334155, 0.6);
+    addInstancedCyls(layers.substructure, jacketPositions, 0.72, 0x64748b, 0.85);
+    addInstancedCyls(layers.substructure, fenderWoodPositions, 0.55, 0x4b3b2c, 0.92);
+    addInstancedCyls(layers.substructure, fenderUhmxPositions, 0.62, 0x1e293b, 0.55);
+  })();
+
+  // -------------------------------------------------------------------------
+  // 8. East Fixed Finger Piers (North 270' & South 208') + Harbormaster Float
+  // -------------------------------------------------------------------------
+  (function buildFingerPiers() {
+    const matFingerDeck = new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.85 });
+    const matTimberPile = new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.92 });
+    const matCap = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 });
+
+    function makeFinger(zCenter, lengthFt, inspKey) {
+      const grp = new THREE.Group();
+      const xStart = 81.67;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(lengthFt, 1.4, 14.0), matFingerDeck);
+      deck.position.set(xStart + lengthFt * 0.5, 14.85, zCenter);
+      deck.castShadow = true; deck.receiveShadow = true;
+      registerClick(deck, inspKey);
+      registerCondition(deck, 0xf97316);
+      grp.add(deck);
+
+      // Timber curbs
+      const matCurb = new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.9 });
+      [-6.5, 6.5].forEach(dz => {
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(lengthFt, 0.85, 0.85), matCurb);
+        cb.position.set(xStart + lengthFt * 0.5, 15.9, zCenter + dz);
+        grp.add(cb);
+      });
+
+      // Bents every ~14 ft with concrete caps, timber bearing piles & paired fender piles
+      const pGeo = new THREE.CylinderGeometry(0.5, 0.5, 32, 8);
+      for (let dx = 12; dx <= lengthFt - 4; dx += 14) {
+        const px = xStart + dx;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.2, 13.6), matCap);
+        cap.position.set(px, 13.1, zCenter);
+        grp.add(cap);
+        [-5, 0, 5].forEach(dz => {
+          const p = new THREE.Mesh(pGeo, matTimberPile);
+          p.position.set(px, -2, zCenter + dz);
+          grp.add(p);
+        });
+        // Fender pile pairs on both N/S sides
+        [-7.8, 7.8].forEach(dz => {
+          const fp = new THREE.Mesh(pGeo, matTimberPile);
+          fp.position.set(px, 2.0, zCenter + dz);
+          grp.add(fp);
+        });
+      }
+      layers.fingers.add(grp);
+    }
+
+    makeFinger(948.0, 270.0, "northFinger");
+    makeFinger(1108.0, 208.0, "southFinger");
+
+    // Harbormaster Float (45' x 10') + gangway just north of North Finger Pier
+    const hmFloat = new THREE.Mesh(new THREE.BoxGeometry(45, 2.6, 10), new THREE.MeshStandardMaterial({ color: 0xa89f91, roughness: 0.85 }));
+    hmFloat.position.set(100, 0.5, 895);
+    hmFloat.castShadow = true;
+    layers.fingers.add(hmFloat);
+    tideDynamic.push({
+      onTide(wy) { hmFloat.position.y = wy + 0.4; }
+    });
+    const hmGW = makeArticulatedGangway(56, 16.4, 895, 79, 895, 1.4, 3.6);
+    layers.fingers.add(hmGW.group);
+    tideDynamic.push({ onTide(wy) { hmGW.update(wy + 1.5); } });
+  })();
+
+  // Helper: Articulating Aluminum Truss Gangway (top pinned to pier, bottom rides float deck)
+  function makeArticulatedGangway(px, py, pz, fx, fz, floatFreeboard, width = 4.5) {
+    const dx = fx - px, dz = fz - pz;
+    const horizLen = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    const gangLen = Math.hypot(horizLen, 8.0); // physical length accommodates tidal range
+
+    const group = new THREE.Group();
+    group.position.set(px, py, pz);
+    group.rotation.y = yaw;
+
+    const pivot = new THREE.Group();
+    group.add(pivot);
+
+    const matAlum = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.65, roughness: 0.35 });
+    const matDeck = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.3, roughness: 0.6 });
+
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.35, gangLen), matDeck);
+    deck.position.set(0, 0, gangLen * 0.5);
+    deck.castShadow = true;
+    pivot.add(deck);
+
+    // Side trusses (3.5' high rails)
+    [-width * 0.48, width * 0.48].forEach(rx => {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, gangLen), matAlum);
+      topRail.position.set(rx, 3.4, gangLen * 0.5);
+      pivot.add(topRail);
+      for (let s = 2; s < gangLen; s += 5) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), matAlum);
+        post.position.set(rx, 1.7, s);
+        pivot.add(post);
+      }
+    });
+
+    return {
+      group,
+      gangLen,
+      horizLen,
+      update(floatTopY) {
+        const dy = floatTopY - py;
+        const dist = Math.max(horizLen, 10);
+        const angle = Math.atan2(-dy, dist); // positive angle pitches downward
+        pivot.rotation.x = angle;
+      }
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 9. 2019 East Floating Marina & 595' Bent Concrete Wave Attenuator
+  // -------------------------------------------------------------------------
+  (function buildMarina2019() {
+    const cp = PIER_DATA.controlPoints;
+    const matConcFloat = new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xcbd5e1, roughness: 0.78 });
+    const matFingerWood = new THREE.MeshStandardMaterial({ map: texTimber, color: 0xb09e88, roughness: 0.85 });
+    const matGreenPile = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, roughness: 0.42, metalness: 0.22 }); // seafoam green
+    const matCapWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const matGantry = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.5, roughness: 0.4 });
+
+    function addMooringPile(x, z, r, cutoffY = 20.0) {
+      const botY = sampleBathy(x, z) - 4.0;
+      const h = cutoffY - botY;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), matGreenPile);
+      m.position.set(x, botY + h * 0.5, z);
+      m.castShadow = true;
+      layers.marina.add(m);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 1.04, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), matCapWhite);
+      cap.position.set(x, cutoffY, z);
+      layers.marina.add(cap);
+    }
+
+    // --- Wave Attenuator (C -> D -> E) ---
+    const attenFloatGrp = new THREE.Group();
+    const a1 = makeQuadPrism(
+      [offsetPt(cp.C, cp.D, -6.75, 0), offsetPt(cp.C, cp.D, 6.75, 0)],
+      [offsetPt(cp.C, cp.D, -6.75, 1), offsetPt(cp.C, cp.D, 6.75, 1)],
+      -3.8, 2.2, matConcFloat
+    );
+    const a2 = makeQuadPrism(
+      [offsetPt(cp.D, cp.E, -6.75, 0), offsetPt(cp.D, cp.E, 6.75, 0)],
+      [offsetPt(cp.D, cp.E, -6.75, 1), offsetPt(cp.D, cp.E, 6.75, 1)],
+      -3.8, 2.2, matConcFloat
+    );
+    registerClick(a1, "waveAttenuator"); registerCondition(a1, 0x22c55e);
+    registerClick(a2, "waveAttenuator"); registerCondition(a2, 0x22c55e);
+    attenFloatGrp.add(a1, a2);
+    layers.marina.add(attenFloatGrp);
+    tideDynamic.push({ onTide(wy) { attenFloatGrp.position.y = wy; } });
+
+    // 18 internal 36" (r=1.5 ft) mooring piles along C->D->E @ ~33' O.C.
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      addMooringPile(cp.C[0] + (cp.D[0] - cp.C[0]) * t, cp.C[1] + (cp.D[1] - cp.C[1]) * t, 1.5, 20.0);
+    }
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12;
+      addMooringPile(cp.D[0] + (cp.E[0] - cp.D[0]) * t, cp.D[1] + (cp.E[1] - cp.D[1]) * t, 1.5, 20.0);
+    }
+
+    // --- Helper for Main Floats & Fingers ---
+    function offsetPt(p0, p1, perpOffset, t) {
+      const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+      const L = Math.hypot(dx, dz);
+      const nx = -dz / L, nz = dx / L;
+      return [p0[0] + dx * t + nx * perpOffset, p0[1] + dz * t + nz * perpOffset];
+    }
+
+    // North Concrete Main Float (A -> B, 250.9' x 10')
+    const northFloatGrp = new THREE.Group();
+    const nMain = makeQuadPrism(
+      [offsetPt(cp.A, cp.B, -5, 0), offsetPt(cp.A, cp.B, 5, 0)],
+      [offsetPt(cp.A, cp.B, -5, 1), offsetPt(cp.A, cp.B, 5, 1)],
+      -2.3, 1.7, matConcFloat
+    );
+    registerClick(nMain, "northDock"); registerCondition(nMain, 0xeab308);
+    northFloatGrp.add(nMain);
+
+    // North Dock Fingers: 6 South-facing (40' x 6') and 4 North-facing (30' x 5')
+    const nDx = cp.B[0] - cp.A[0], nDz = cp.B[1] - cp.A[1];
+    const nLen = Math.hypot(nDx, nDz);
+    const nUx = nDx / nLen, nUz = nDz / nLen;
+    // Perpendicular pointing Southward (+z / SE): (nUz, -nUx)
+    const sPx = nUz, sPz = -nUx;
+
+    const northSouthFingersD = [56, 94, 132, 170, 208, 248];
+    northSouthFingersD.forEach(d => {
+      const bx = cp.A[0] + nUx * d, bz = cp.A[1] + nUz * d;
+      const f = makeQuadPrism(
+        [[bx - nUx * 3, bz - nUz * 3], [bx + nUx * 3, bz + nUz * 3]],
+        [[bx - nUx * 3 + sPx * 40, bz - nUz * 3 + sPz * 40], [bx + nUx * 3 + sPx * 40, bz + nUz * 3 + sPz * 40]],
+        -1.5, 1.3, matFingerWood
+      );
+      registerClick(f, "northDock"); registerCondition(f, 0xeab308);
+      northFloatGrp.add(f);
+      addMooringPile(bx + sPx * 40, bz + sPz * 40, 0.67, 20.0);
+    });
+
+    [42, 106, 170, 234].forEach(d => {
+      const bx = cp.A[0] + nUx * d, bz = cp.A[1] + nUz * d;
+      const f = makeQuadPrism(
+        [[bx - nUx * 2.5, bz - nUz * 2.5], [bx + nUx * 2.5, bz + nUz * 2.5]],
+        [[bx - nUx * 2.5 - sPx * 30, bz - nUz * 2.5 - sPz * 30], [bx + nUx * 2.5 - sPx * 30, bz + nUz * 2.5 - sPz * 30]],
+        -1.5, 1.3, matFingerWood
+      );
+      registerClick(f, "northDock"); registerCondition(f, 0xeab308);
+      northFloatGrp.add(f);
+      addMooringPile(bx - sPx * 30, bz - sPz * 30, 0.55, 20.0);
+    });
+    for (let d = 15; d <= 245; d += 34) {
+      addMooringPile(cp.A[0] + nUx * d, cp.A[1] + nUz * d, 0.75, 20.0);
+    }
+
+    layers.marina.add(northFloatGrp);
+    tideDynamic.push({ onTide(wy) { northFloatGrp.position.y = wy; } });
+
+    // North 80' Gangway + Overhead Gantry (from Bump-out East Pad)
+    const nGW = makeArticulatedGangway(76, 16.5, 598, cp.A[0] + nUx * 16, cp.A[1] + nUz * 16, 1.7, 5.0);
+    layers.marina.add(nGW.group);
+    tideDynamic.push({ onTide(wy) { nGW.update(wy + 1.7); } });
+
+    // --- South Concrete Main Float (H -> I, 276.4' x 10') + Return Float (G -> F) ---
+    const southFloatGrp = new THREE.Group();
+    const sMain = makeQuadPrism(
+      [offsetPt(cp.H, cp.I, -5, 0), offsetPt(cp.H, cp.I, 5, 0)],
+      [offsetPt(cp.H, cp.I, -5, 1), offsetPt(cp.H, cp.I, 5, 1)],
+      -2.3, 1.7, matConcFloat
+    );
+    const sRet = makeQuadPrism(
+      [offsetPt(cp.G, cp.F, -5, 0), offsetPt(cp.G, cp.F, 5, 0)],
+      [offsetPt(cp.G, cp.F, -5, 1), offsetPt(cp.G, cp.F, 5, 1)],
+      -2.3, 1.7, matConcFloat
+    );
+    registerClick(sMain, "southDock"); registerCondition(sMain, 0xeab308);
+    registerClick(sRet, "southDock"); registerCondition(sRet, 0xeab308);
+    southFloatGrp.add(sMain, sRet);
+
+    const sDx = cp.I[0] - cp.H[0], sDz = cp.I[1] - cp.H[1];
+    const sLen = Math.hypot(sDx, sDz);
+    const sUx = sDx / sLen, sUz = sDz / sLen;
+    const ssPx = sUz, ssPz = -sUx; // Southward normal
+
+    // 6 North-facing & 6 South-facing 40'x6' fingers
+    [42, 82, 122, 162, 204, 248].forEach(d => {
+      const bx = cp.H[0] + sUx * d, bz = cp.H[1] + sUz * d;
+      const fn = makeQuadPrism(
+        [[bx - sUx * 3, bz - sUz * 3], [bx + sUx * 3, bz + sUz * 3]],
+        [[bx - sUx * 3 - ssPx * 40, bz - sUz * 3 - ssPz * 40], [bx + sUx * 3 - ssPx * 40, bz + sUz * 3 - ssPz * 40]],
+        -1.5, 1.3, matFingerWood
+      );
+      const fs = makeQuadPrism(
+        [[bx - sUx * 3, bz - sUz * 3], [bx + sUx * 3, bz + sUz * 3]],
+        [[bx - sUx * 3 + ssPx * 40, bz - sUz * 3 + ssPz * 40], [bx + sUx * 3 + ssPx * 40, bz + sUz * 3 + ssPz * 40]],
+        -1.5, 1.3, matFingerWood
+      );
+      registerClick(fn, "southDock"); registerCondition(fn, 0xeab308);
+      registerClick(fs, "southDock"); registerCondition(fs, 0xeab308);
+      southFloatGrp.add(fn, fs);
+      addMooringPile(bx - ssPx * 40, bz - ssPz * 40, 0.67, 20.0);
+      addMooringPile(bx + ssPx * 40, bz + ssPz * 40, 0.67, 20.0);
+    });
+    for (let d = 10; d <= 270; d += 35) {
+      addMooringPile(cp.H[0] + sUx * d, cp.H[1] + sUz * d, 0.75, 20.0);
+    }
+
+    layers.marina.add(southFloatGrp);
+    tideDynamic.push({ onTide(wy) { southFloatGrp.position.y = wy; } });
+
+    // South 50' Gangway (from South End of Bump-out Pad s=682 to G)
+    const sGW = makeArticulatedGangway(64, 16.5, 682, cp.G[0], cp.G[1], 1.7, 5.0);
+    layers.marina.add(sGW.group);
+    tideDynamic.push({ onTide(wy) { sGW.update(wy + 1.7); } });
+
+    // Gangway Gantry Frames at North & South Docks (+22.5' MLW)
+    [[76, 598], [64, 682]].forEach(([gx, gz]) => {
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 28, 8), matGantry);
+      p1.position.set(gx, 9, gz - 4);
+      const p2 = p1.clone();
+      p2.position.set(gx, 9, gz + 4);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 10), matGantry);
+      beam.position.set(gx, 22.5, gz);
+      layers.marina.add(p1, p2, beam);
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 10. West Float Spaces (1W–10W) from GeoPackage + 54' Watersheet & 10' Buffers
+  // -------------------------------------------------------------------------
+  (function buildWestFloats() {
+    const matFloatWood = new THREE.MeshStandardMaterial({ map: texTimber, color: 0xa6947e, roughness: 0.88 });
+    const matShack = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 });
+    const matPile = new THREE.MeshStandardMaterial({ color: 0x3f3428, roughness: 0.9 });
+    const matBooth = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 });
+    const matStripe = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    PIER_DATA.westFloats.forEach((fs, idx) => {
+      // Build Watersheet Polygon on water (10 ft buffer template from GeoPackage!)
+      const pts = fs.poly;
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      shape.closePath();
+      const sheetGeo = new THREE.ShapeGeometry(shape);
+      sheetGeo.rotateX(-Math.PI / 2);
+      const sheetMat = new THREE.MeshBasicMaterial({
+        color: idx % 2 === 0 ? 0xfacc15 : 0x38bdf8,
+        transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false
+      });
+      const sheetMesh = new THREE.Mesh(sheetGeo, sheetMat);
+      layers.watersheet.add(sheetMesh);
+      tideDynamic.push({ onTide(wy) { sheetMesh.position.y = wy + 0.18; } });
+
+      const sFrom = S0 + fs.ch_from, sTo = S0 + fs.ch_to, sMid = S0 + fs.ch_mid;
+
+      // Yellow sidewalk buffer stripe on west walkway at sFrom and sTo
+      [sFrom, sTo].forEach(sStripe => {
+        const [sx0, sz0] = pierPoint(sStripe, 0.5);
+        const [sx1, sz1] = pierPoint(sStripe, 6.5);
+        const bar = makeQuadPrism([[sx0, sz0 - 0.5], [sx0, sz0 + 0.5]], [[sx1, sz1 - 0.5], [sx1, sz1 + 0.5]], 16.45, 16.56, matStripe, false);
+        layers.watersheet.add(bar);
+      });
+
+      // Physical Floating Dock & Gangway inside each space (station = S0 + chainage)
+      const fLen = fs.space === "8W" ? 56 : (["4W","5W","6W","7W"].includes(fs.space) ? 65 : 52);
+      const fWid = fs.space === "8W" ? 22 : 12;
+      const [pxEdge, pzEdge] = pierPoint(sMid, 0);
+      const [pxFloat, pzFloat] = pierPoint(sMid, -(28 + fLen * 0.5));
+      const [, , heading] = pierWestEdge(sMid);
+
+      const fGrp = new THREE.Group();
+      const dockMesh = new THREE.Mesh(new THREE.BoxGeometry(fLen, 2.2, fWid), matFloatWood);
+      dockMesh.position.set(pxFloat, 0.4, pzFloat);
+      dockMesh.rotation.y = heading;
+      dockMesh.castShadow = true; dockMesh.receiveShadow = true;
+
+      registerClick(dockMesh, "westFloat", fs);
+      registerCondition(dockMesh, 0xeab308);
+      fGrp.add(dockMesh);
+
+      // 8W (Noah Santos) has two signature 8'x12' float shacks visible in aerials!
+      if (fs.space === "8W") {
+        [-10, 10].forEach(dx => {
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 10), matShack);
+          sh.position.set(pxFloat + dx, 6.0, pzFloat);
+          sh.castShadow = true;
+          fGrp.add(sh);
+        });
+      }
+
+      layers.westFloats.add(fGrp);
+      tideDynamic.push({ onTide(wy) { fGrp.position.y = wy; } });
+
+      // Mooring piles at ends of float
+      [-fLen * 0.42, fLen * 0.42].forEach(off => {
+        const mx = pxFloat + off * Math.cos(heading);
+        const mz = pzFloat - off * Math.sin(heading);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 34, 8), matPile);
+        p.position.set(mx, 3, mz);
+        layers.westFloats.add(p);
+      });
+
+      // Articulating aluminum gangway from west walkway to float
+      const [gxEnd, gzEnd] = pierPoint(sMid, -28);
+      const gw = makeArticulatedGangway(pxEdge, 16.4, pzEdge, gxEnd, gzEnd, 1.4, 4.0);
+      layers.westFloats.add(gw.group);
+      tideDynamic.push({ onTide(wy) { gw.update(wy + 1.4); } });
+
+      // Small ticket booth on west walkway for excursion spaces (1W..9W)
+      if (idx < 9) {
+        const [bx, bz] = pierPoint(sMid - 14, 15.5);
+        const booth = new THREE.Mesh(new THREE.BoxGeometry(7, 8.5, 6), matBooth);
+        booth.position.set(bx, 20.7, bz);
+        booth.rotation.y = heading;
+        booth.castShadow = true;
+        layers.buildings.add(booth);
+      }
+
+      addLabel(`${fs.space}`, pxFloat, 8, pzFloat, "float-space");
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 11. Buildings: Harbormaster, 16 MacMillan Wharf, Pavilion, Shelters & Trap Sheds
+  // -------------------------------------------------------------------------
+  (function buildBuildings() {
+    const matTrim = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+    const matRed = new THREE.MeshStandardMaterial({ map: texRedSiding, roughness: 0.8 });
+    const matCedar = new THREE.MeshStandardMaterial({ map: texCedar, roughness: 0.88 });
+    const matRoof = new THREE.MeshStandardMaterial({ map: texRoof, roughness: 0.85 });
+    const matBlueRoof = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.25 });
+    const matWhiteTent = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
+
+    // --- Harbormaster Office (30'x20') + Public Restrooms (Bent 43..46, East Side) ---
+    const hmGrp = new THREE.Group();
+    const hmFoundation = new THREE.Mesh(new THREE.BoxGeometry(22, 4.0, 52), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
+    hmFoundation.position.set(69.5, 18.0, 992);
+    const hmBody = new THREE.Mesh(new THREE.BoxGeometry(20, 10.5, 50), matRed);
+    hmBody.position.set(69.5, 25.0, 992);
+    hmBody.castShadow = true;
+    // Pitched Gable Roof (two angled halves)
+    const roofGeo = new THREE.ConeGeometry(16, 8.5, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    const hmRoof = new THREE.Mesh(roofGeo, matRoof);
+    hmRoof.scale.set(1.05, 1.0, 2.45);
+    hmRoof.position.set(69.5, 34.4, 992);
+    hmRoof.castShadow = true;
+    hmGrp.add(hmFoundation, hmBody, hmRoof);
+    registerClick(hmBody, "harbormaster");
+    registerClick(hmRoof, "harbormaster");
+    registerCondition(hmBody, 0xf97316);
+    layers.buildings.add(hmGrp);
+
+    // --- 16 MacMillan Wharf (7,872 sq ft L-Shaped Complex + Private Slip Basin) ---
+    function makeGablePrism(wx, hy, dz, ridgeAlongZ, roofMat, gableMat) {
+      const a = ridgeAlongZ ? wx : dz;
+      const b = ridgeAlongZ ? dz : wx;
+      const hx = a * 0.5, hz = b * 0.5;
+      const slopePos = [
+        // West slope (-X, +Y)
+        -hx, 0, -hz,   -hx, 0, hz,   0, hy, hz,
+        -hx, 0, -hz,    0, hy, hz,   0, hy, -hz,
+        // East slope (+X, +Y)
+         hx, 0, hz,     hx, 0, -hz,  0, hy, -hz,
+         hx, 0, hz,     0, hy, -hz,  0, hy, hz,
+        // Bottom (-Y)
+        -hx, 0, -hz,    hx, 0, -hz,  hx, 0, hz,
+        -hx, 0, -hz,    hx, 0, hz,  -hx, 0, hz,
+      ];
+      const gablePos = [
+        // +Z gable triangle
+        -hx, 0, hz,     hx, 0, hz,   0, hy, hz,
+        // -Z gable triangle
+         hx, 0, -hz,   -hx, 0, -hz,  0, hy, -hz,
+      ];
+      const slopeUvs = [0,0, 1,0, 1,1,  0,0, 1,1, 0,1,  0,0, 1,0, 1,1,  0,0, 1,1, 0,1,  0,0, 1,0, 1,1,  0,0, 1,1, 0,1];
+      const gableUvs = [0,0, 1,0, 0.5,1,  0,0, 1,0, 0.5,1];
+      const grp = new THREE.Group();
+      const gSlope = new THREE.BufferGeometry();
+      gSlope.setAttribute("position", new THREE.Float32BufferAttribute(slopePos, 3));
+      gSlope.setAttribute("uv", new THREE.Float32BufferAttribute(slopeUvs, 2));
+      gSlope.computeVertexNormals();
+      const mSlope = new THREE.Mesh(gSlope, roofMat);
+      mSlope.castShadow = true; mSlope.receiveShadow = true;
+      grp.add(mSlope);
+
+      const gGable = new THREE.BufferGeometry();
+      gGable.setAttribute("position", new THREE.Float32BufferAttribute(gablePos, 3));
+      gGable.setAttribute("uv", new THREE.Float32BufferAttribute(gableUvs, 2));
+      gGable.computeVertexNormals();
+      const mGable = new THREE.Mesh(gGable, gableMat);
+      mGable.castShadow = true; mGable.receiveShadow = true;
+      grp.add(mGable);
+
+      if (!ridgeAlongZ) grp.rotation.y = Math.PI / 2;
+      return grp;
+    }
+
+    const m16Grp = new THREE.Group();
+    const matM16Timber = new THREE.MeshStandardMaterial({ map: texTimber, roughness: 0.9 });
+    const matM16Court = new THREE.MeshStandardMaterial({ color: 0xb5bcc4, roughness: 0.85 });
+    const matM16East = new THREE.MeshStandardMaterial({ map: tex16mEastFacade, roughness: 0.78 });
+    const matM16RedWall = new THREE.MeshStandardMaterial({ map: texRedSiding, roughness: 0.8 });
+    const matM16CedarWin = new THREE.MeshStandardMaterial({ map: tex16mCedarWindows, roughness: 0.85 });
+    const matM16Epdm = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.9 });
+    const matM16Rail = new THREE.MeshStandardMaterial({ color: 0x7c7062, roughness: 0.9 });
+    const matM16Pile = new THREE.MeshStandardMaterial({ color: 0x3d3226, roughness: 0.92 });
+    const matM16RustPile = new THREE.MeshStandardMaterial({ color: 0x7c3f23, roughness: 0.85 });
+    const matBollard = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+
+    // 1) Wrap-around Timber Wharf Deck (x = -98..0, z = 900..986) + SE Concrete Courtyard
+    const m16Deck = new THREE.Mesh(new THREE.BoxGeometry(98, 2.0, 86), matM16Timber);
+    m16Deck.position.set(-49, 14.8, 943);
+    m16Deck.castShadow = true; m16Deck.receiveShadow = true;
+    const m16Court = new THREE.Mesh(new THREE.BoxGeometry(44, 0.3, 28), matM16Court);
+    m16Court.position.set(-22, 15.95, 972);
+    m16Court.receiveShadow = true;
+    m16Grp.add(m16Deck, m16Court);
+
+    // Dense 9x7 Timber Bearing Pile Forest beneath wharf (Foth Jan 2026: 119 piles)
+    for (let x = -94; x <= -4; x += 11.2) {
+      for (let z = 904; z <= 982; z += 13) {
+        const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 31, 8), matM16Pile);
+        tp.position.set(x, -0.5, z);
+        m16Grp.add(tp);
+      }
+    }
+    // Perimeter Wooden Picket Railings along West, North & South deck edges + 2 Yellow Entry Bollards
+    const rWest = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.5, 86), matM16Rail);
+    rWest.position.set(-97.7, 17.55, 943);
+    const rNorth = new THREE.Mesh(new THREE.BoxGeometry(90, 3.5, 0.6), matM16Rail);
+    rNorth.position.set(-53, 17.55, 900.3);
+    const rSouth = new THREE.Mesh(new THREE.BoxGeometry(54, 3.5, 0.6), matM16Rail);
+    rSouth.position.set(-71, 17.55, 985.7);
+    m16Grp.add(rWest, rNorth, rSouth);
+    [926, 940].forEach(bz => {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.5, 8), matBollard);
+      bol.position.set(1.5, 18.2, bz);
+      m16Grp.add(bol);
+    });
+
+    // 2) East Wing (Barn-Red 2-Story Flat-Roofed Block: x = -44..0, z = 908..958)
+    const eastMats = [matM16East, matM16RedWall, matM16Epdm, matM16RedWall, matM16East, matM16CedarWin];
+    const m16EastWing = new THREE.Mesh(new THREE.BoxGeometry(44, 21.4, 50), eastMats);
+    m16EastWing.position.set(-22, 26.5, 933);
+    m16EastWing.castShadow = true; m16EastWing.receiveShadow = true;
+    m16Grp.add(m16EastWing);
+
+    // 3) 3rd-Story Gabled Cedar Penthouse Tower (x = -38..-16, z = 909..925)
+    const pentWall = new THREE.Mesh(new THREE.BoxGeometry(22, 8.0, 16), matM16CedarWin);
+    pentWall.position.set(-27, 41.2, 917);
+    pentWall.castShadow = true;
+    const pentRoof = makeGablePrism(24, 10.2, 18, false, matRoof, matCedar);
+    pentRoof.position.set(-27, 45.2, 917);
+    const skylight = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.5, 3.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 }));
+    skylight.position.set(-27, 50.6, 921);
+    skylight.rotation.x = 0.78;
+    m16Grp.add(pentWall, pentRoof, skylight);
+
+    // 4) West Wing (Harbor-Facing 2-Story Cedar-Shingle Block: x = -90..-44, z = 908..980)
+    const m16WestWing = new THREE.Mesh(new THREE.BoxGeometry(46, 21.0, 72), matM16CedarWin);
+    m16WestWing.position.set(-67, 26.3, 944);
+    m16WestWing.castShadow = true; m16WestWing.receiveShadow = true;
+    const westRoof = makeGablePrism(48, 12.2, 74, true, matRoof, matCedar);
+    westRoof.position.set(-67, 36.8, 944);
+    m16Grp.add(m16WestWing, westRoof);
+
+    // 4 Matching West-Facing Gable Dormers on West Roof Slope
+    [918, 935, 952, 969].forEach(dz => {
+      const dBody = new THREE.Mesh(new THREE.BoxGeometry(10, 5.2, 10), matM16CedarWin);
+      dBody.position.set(-81, 41.5, dz);
+      const dRoof = makeGablePrism(10, 4.2, 11, false, matRoof, matM16RedWall);
+      dRoof.position.set(-81, 44.1, dz);
+      m16Grp.add(dBody, dRoof);
+    });
+
+    // Cantilevered 2nd-Floor South Balcony (BLCNY)
+    const blcFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.8, 6.5), matM16Timber);
+    blcFloor.position.set(-68, 26.5, 983.2);
+    const blcRail = new THREE.Mesh(new THREE.BoxGeometry(16, 3.2, 0.5), matM16Rail);
+    blcRail.position.set(-68, 28.5, 986.2);
+    m16Grp.add(blcFloor, blcRail);
+
+    registerClick(m16Deck, "mac16");
+    registerClick(m16EastWing, "mac16");
+    registerClick(m16WestWing, "mac16");
+    registerClick(pentWall, "mac16");
+    registerCondition(m16Deck, 0xef4444);
+    registerCondition(m16EastWing, 0xef4444);
+    registerCondition(m16WestWing, 0xef4444);
+    layers.buildings.add(m16Grp);
+
+    // 5) Private Floating Docks & Slips (North Float + 121'x92.5' South Slip Basin)
+    const m16FloatGrp = new THREE.Group();
+    const m16NorthFloat = new THREE.Mesh(new THREE.BoxGeometry(76, 2.2, 10), matM16Timber);
+    m16NorthFloat.position.set(-48, 0.5, 895);
+    m16NorthFloat.castShadow = true; m16NorthFloat.receiveShadow = true;
+
+    const m16WestSpine = new THREE.Mesh(new THREE.BoxGeometry(12, 2.2, 148), matM16Timber);
+    m16WestSpine.position.set(-98, 0.5, 992);
+    m16WestSpine.castShadow = true; m16WestSpine.receiveShadow = true;
+
+    const m16SouthCross = new THREE.Mesh(new THREE.BoxGeometry(80, 2.2, 12), matM16Timber);
+    m16SouthCross.position.set(-52, 0.5, 1010);
+    m16SouthCross.castShadow = true; m16SouthCross.receiveShadow = true;
+
+    const m16Fin1 = new THREE.Mesh(new THREE.BoxGeometry(10, 2.0, 44), matM16Timber);
+    m16Fin1.position.set(-53, 0.4, 1038);
+    const m16Fin2 = m16Fin1.clone();
+    m16Fin2.position.set(-17, 0.4, 1038);
+
+    [m16NorthFloat, m16WestSpine, m16SouthCross, m16Fin1, m16Fin2].forEach(fl => {
+      registerClick(fl, "mac16");
+      registerCondition(fl, 0xef4444);
+      m16FloatGrp.add(fl);
+    });
+    layers.buildings.add(m16FloatGrp);
+    tideDynamic.push({ onTide(wy) { m16FloatGrp.position.y = wy; } });
+
+    // Mooring Piles for 16m Private Floats (cutoff +20' MLW)
+    [[-85, 895], [-12, 895], [-104, 922], [-104, 1004], [-104, 1062], [-53, 1058], [-17, 1058]].forEach(([px, pz]) => {
+      const mp = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 36, 8), matM16RustPile);
+      mp.position.set(px, 2.0, pz);
+      mp.castShadow = true;
+      layers.buildings.add(mp);
+    });
+
+    // Twin Articulating Aluminum Gangways for 16m North Float & South Slip Basin
+    const m16GwN = makeArticulatedGangway(-8, 15.8, 902, -20, 895, 1.5, 4.0);
+    const m16GwS = makeArticulatedGangway(-8, 15.8, 985, -38, 1004, 1.5, 4.5);
+    layers.buildings.add(m16GwN.group, m16GwS.group);
+    tideDynamic.push({
+      onTide(wy) {
+        m16GwN.update(wy + 1.5);
+        m16GwS.update(wy + 1.5);
+      }
+    });
+
+    // --- 40' Octagonal Ferry Terminal Pavilion (SW T-Head) ---
+    const pavGrp = new THREE.Group();
+    const px = 10, pz = 1254;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 11, 8), matTrim);
+      col.position.set(px + 18 * Math.cos(a), 22.3, pz + 18 * Math.sin(a));
+      pavGrp.add(col);
+    }
+    const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(22.5, 10.5, 8), matBlueRoof);
+    pavRoof.position.set(px, 32.8, pz);
+    pavRoof.castShadow = true;
+    registerClick(pavRoof, "pavilion");
+    registerCondition(pavRoof, 0xeab308);
+    pavGrp.add(pavRoof);
+    layers.ferry.add(pavGrp);
+
+    // --- 3 Ferry Transit Shade Shelters (8' x 48', West Walkway Bents 46..52) ---
+    [1035, 1095, 1155].forEach(sz => {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(8, 8.5, 46), matWhiteTent);
+      sh.position.set(5, 20.8, sz);
+      sh.castShadow = true;
+      registerClick(sh, "pavilion");
+      layers.buildings.add(sh);
+    });
+
+    // --- 10 Artist Trap Sheds along Curved West Walkway (STA 0+35..3+35) ---
+    const shedColors = [0x0284c7, 0xb91c1c, 0xd97706, 0x0f766e, 0x7c2d12, 0x475569, 0xca8a04, 0x1d4ed8, 0x15803d, 0x9f1239];
+    for (let i = 0; i < 10; i++) {
+      const s = 38 + i * 31;
+      const [sx, sz] = pierPoint(s, 11.5);
+      const [, , h] = pierWestEdge(s);
+      const smat = new THREE.MeshStandardMaterial({ color: shedColors[i], roughness: 0.78 });
+      const shed = new THREE.Mesh(new THREE.BoxGeometry(10, 8.5, 14), smat);
+      shed.position.set(sx, 20.7, sz);
+      shed.rotation.y = h;
+      shed.castShadow = true;
+      const sroof = new THREE.Mesh(new THREE.ConeGeometry(9.5, 4.2, 4), matRoof);
+      sroof.rotation.y = h + Math.PI / 4;
+      sroof.scale.set(0.9, 1.0, 1.25);
+      sroof.position.set(sx, 27.0, sz);
+      layers.buildings.add(shed, sroof);
+    }
+
+    // --- T-Head East End Storage Containers (Conex boxes) & Ice/Tool Shed ---
+    const matConex = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+    [[295, 1235, 20, 9, 8], [322, 1235, 20, 9, 8], [260, 1234, 14, 9, 10]].forEach(([cx, cz, w, h, d]) => {
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matConex);
+      bx.position.set(cx, 16.8 + h * 0.5, cz);
+      bx.castShadow = true;
+      layers.buildings.add(bx);
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 12. Steel Ferry Barge / Handicapped Access Floats & Twin Gangways (Sheet 35)
+  // -------------------------------------------------------------------------
+  (function buildFerryBarge() {
+    const matHull = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 });
+    const matDeck = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+    const matStripe = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 });
+    const matPile = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
+    const matCap = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+
+    const bGrp = new THREE.Group();
+    // Main Barge (87' x 30', x = -56..-26, z = 1210..1297)
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(30, 8.5, 87), matHull);
+    hull.position.set(-41, 0.2, 1253.5);
+    hull.castShadow = true; hull.receiveShadow = true;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(29.4, 0.4, 86.4), matDeck);
+    deck.position.set(-41, 4.5, 1253.5);
+    // Bright yellow perimeter safety border (seen clearly in aerials)
+    const yBorder = new THREE.Mesh(new THREE.BoxGeometry(30.2, 0.5, 87.2), matStripe);
+    yBorder.position.set(-41, 4.3, 1253.5);
+
+    // Secondary North Barge (40' x 16', x = -46..-30, z = 1169..1209)
+    const nHull = new THREE.Mesh(new THREE.BoxGeometry(16, 6.5, 40), matHull);
+    nHull.position.set(-38, -0.2, 1189);
+    nHull.castShadow = true;
+    const nDeck = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.4, 39.4), matDeck);
+    nDeck.position.set(-38, 3.1, 1189);
+
+    registerClick(hull, "ferryBarge");
+    registerClick(deck, "ferryBarge");
+    registerCondition(hull, 0xeab308);
+    bGrp.add(hull, yBorder, deck, nHull, nDeck);
+    layers.ferry.add(bGrp);
+    tideDynamic.push({ onTide(wy) { bGrp.position.y = wy; } });
+
+    // 24" OD Steel Guide Piles (cutoff +23.0' MLW)
+    [[-57.5, 1218], [-57.5, 1253], [-57.5, 1290], [-24.5, 1218], [-24.5, 1290], [-47.5, 1173], [-47.5, 1205]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 42, 10), matPile);
+      p.position.set(px, 2.0, pz);
+      p.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(1.05, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), matCap);
+      cap.position.set(px, 23.0, pz);
+      layers.ferry.add(p, cap);
+    });
+
+    // Twin 55'/56' Articulating Gangways from Pier West Edge (Bent 53–54) to Main Barge
+    const fg1 = makeArticulatedGangway(0, 16.5, 1212, -26, 1230, 4.5, 6.0);
+    const fg2 = makeArticulatedGangway(0, 16.5, 1226, -26, 1244, 4.5, 5.5);
+    layers.ferry.add(fg1.group, fg2.group);
+    tideDynamic.push({
+      onTide(wy) {
+        fg1.update(wy + 4.5);
+        fg2.update(wy + 4.5);
+      }
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 13. Cranes, Light Poles, Substations & Night Illumination
+  // -------------------------------------------------------------------------
+  (function buildUtilities() {
+    const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.35 });
+    const matPole = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.5 });
+    const matBulb = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+
+    // 3 Yellow Jib Cranes (Bent 29-30 bumpout, Bent 46-47 HM, Bent 66 T-head)
+    [[74, 16.6, 665, 0.3], [79, 16.6, 1036, 0.0], [275, 16.8, 1224, -Math.PI / 2]].forEach(([x, y, z, rot]) => {
+      const cg = new THREE.Group();
+      cg.position.set(x, y, z);
+      cg.rotation.y = rot;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 14, 10), matYellow);
+      mast.position.y = 7; mast.castShadow = true;
+      const jib = new THREE.Mesh(new THREE.BoxGeometry(14, 0.8, 0.8), matYellow);
+      jib.position.set(6, 13.8, 0); jib.rotation.z = 0.14; jib.castShadow = true;
+      cg.add(mast, jib);
+      layers.utilities.add(cg);
+    });
+
+    // 2x 50' High-Mast Floodlights (at Bents 47-48 & Bent 59)
+    [[78, 1055], [84, 1224]].forEach(([x, z]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 50, 8), matPole);
+      pole.position.set(x, 16.5 + 25, z);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(4, 1.5, 2.5), matBulb);
+      head.position.set(x, 66.5, z);
+      const pt = new THREE.PointLight(0xffedd5, 0, 320, 1.5);
+      pt.position.set(x, 64, z);
+      nightLights.push(pt);
+      layers.utilities.add(pole, head, pt);
+    });
+
+    // 18' Street Lights along West Walkway every 60 ft
+    for (let s = 60; s <= 1200; s += 60) {
+      const [lx, lz] = pierPoint(s, 18.0);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 18, 6), matPole);
+      p.position.set(lx, 16.5 + 9, lz);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), matBulb);
+      b.position.set(lx, 34.8, lz);
+      layers.utilities.add(p, b);
+    }
+
+    // Electrical Substations #1-#7
+    [[55, 580], [74, 1015], [74, 1140], [180, 1245]].forEach(([x, z]) => {
+      const sub = new THREE.Mesh(new THREE.BoxGeometry(4, 5, 4), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      sub.position.set(x, 19.0, z);
+      layers.utilities.add(sub);
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 14. Representative Vessels (Floating dynamically with Tide!)
+  // -------------------------------------------------------------------------
+  (function buildVessels() {
+    function makeBoat(len, beam, hullColor, cabinColor, type = "trawler") {
+      const g = new THREE.Group();
+      const matH = new THREE.MeshStandardMaterial({ color: hullColor, roughness: 0.65 });
+      const matC = new THREE.MeshStandardMaterial({ color: cabinColor, roughness: 0.6 });
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(beam, 6, len * 0.85), matH);
+      hull.position.set(0, 1.5, 0);
+      hull.castShadow = true;
+      const bow = new THREE.Mesh(new THREE.ConeGeometry(beam * 0.52, len * 0.22, 4), matH);
+      bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4;
+      bow.scale.set(1.0, 1.0, 0.7);
+      bow.position.set(0, 1.8, len * 0.48);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(beam * 0.72, 7.5, len * 0.34), matC);
+      cabin.position.set(0, 7.2, len * 0.1);
+      cabin.castShadow = true;
+      g.add(hull, bow, cabin);
+
+      if (type === "trawler") {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 22, 6), matC);
+        mast.position.set(0, 14, -len * 0.05);
+        g.add(mast);
+      } else if (type === "schooner") {
+        [-12, 12].forEach(mz => {
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 46, 6), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+          mast.position.set(0, 25, mz);
+          g.add(mast);
+        });
+      }
+      return g;
+    }
+
+    const fleet = [
+      // Commercial fishing vessels at North & South Finger Piers & T-Head
+      { len: 56, beam: 16, hc: 0x1e3a8a, cc: 0xf8fafc, type: "trawler", x: 185, z: 930, rot: Math.PI / 2 },
+      { len: 52, beam: 15, hc: 0x7f1d1d, cc: 0xf8fafc, type: "trawler", x: 280, z: 966, rot: -Math.PI / 2 },
+      { len: 58, beam: 16, hc: 0x064e3b, cc: 0xf8fafc, type: "trawler", x: 215, z: 1090, rot: Math.PI / 2 },
+      { len: 62, beam: 17, hc: 0x1e293b, cc: 0xe2e8f0, type: "trawler", x: 145, z: 1205, rot: -Math.PI / 2 },
+      { len: 64, beam: 18, hc: 0x991b1b, cc: 0xf8fafc, type: "trawler", x: 235, z: 1296, rot: Math.PI / 2 },
+      // Dolphin Fleet Whale Watch at 5W & Schooner Hindu at 10W (north side, clear of 16m North float)
+      { len: 88, beam: 24, hc: 0xffffff, cc: 0x0284c7, type: "ferry", x: -68, z: 598, rot: Math.PI / 2 },
+      { len: 64, beam: 15, hc: 0x14532d, cc: 0xfef3c7, type: "schooner", x: -68, z: 842, rot: Math.PI / 2 },
+      // Research / excursion vessel at 16 MacMillan North Float (clear of 10W buffer)
+      { len: 54, beam: 14, hc: 0xf8fafc, cc: 0x334155, type: "trawler", x: -50, z: 883, rot: -Math.PI / 2 },
+      // Fast Catamaran Ferry at Steel Ferry Barge
+      { len: 125, beam: 34, hc: 0xf8fafc, cc: 0x1d4ed8, type: "ferry", x: -78, z: 1255, rot: Math.PI },
+    ];
+    fleet.forEach(v => {
+      const b = makeBoat(v.len, v.beam, v.hc, v.cc, v.type);
+      b.position.set(v.x, 0, v.z);
+      b.rotation.y = v.rot;
+      layers.vessels.add(b);
+      tideDynamic.push({ onTide(wy) { b.position.y = wy; } });
+    });
+  })();
+
+  // -------------------------------------------------------------------------
+  // 15. Foth Phase 1 Modernization Proposal Overlay (Oct 28, 2026)
+  // -------------------------------------------------------------------------
+  (function buildModernizationOverlay() {
+    const cp = PIER_DATA.controlPoints;
+    const matGhost = new THREE.MeshStandardMaterial({
+      color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.35,
+      transparent: true, opacity: 0.45, roughness: 0.3
+    });
+    const matWire = new THREE.MeshBasicMaterial({ color: 0x67e8f9, wireframe: true });
+
+    function addGhostBox(x, y, z, w, h, d, lbl = null) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matGhost);
+      m.position.set(x, y, z);
+      const wire = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matWire);
+      m.add(wire);
+      layers.modernization.add(m);
+      if (lbl) addLabel(lbl, x, y + h + 4, z, "proposed");
+    }
+
+    // 1. 190' Wave Attenuator Extension South from Point E (z = 891.5 .. 1081.5)
+    addGhostBox(cp.E[0], 10.5, cp.E[1] + 95, 14, 6, 190, "PROP: +190' Wave Attenuator");
+    // 2. Proposed North & South Commercial Fishing Float Systems (24 berths)
+    addGhostBox(225, 10.5, 948, 290, 3.5, 12, "PROP: North Fishing Floats");
+    addGhostBox(215, 10.5, 1108, 265, 3.5, 12, "PROP: South Fishing Floats");
+    // 3. Proposed 50'x20' Catch-Storage & Ice Building on T-Head + 4th Crane
+    addGhostBox(250, 26, 1252, 50, 18, 20, "PROP: Catch-Storage & Ice Bldg");
+  })();
+
+  // -------------------------------------------------------------------------
+  // 16. Water Surface & Dynamic Tide Engine
+  // -------------------------------------------------------------------------
+  const waterGeo = new THREE.PlaneGeometry(1600, 1850, 32, 32);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x0b4f6c, roughness: 0.18, metalness: 0.35,
+    transparent: true, opacity: 0.72, side: THREE.DoubleSide
+  });
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+  waterMesh.position.set(210, 9.3, 750);
+  waterMesh.receiveShadow = true;
+  scene.add(waterMesh);
+
+  // Structural 3D Callout Labels
+  addLabel("T-Head (379'×60')", 210, 26, 1252);
+  addLabel("Steel Ferry Barge", -42, 26, 1254);
+  addLabel("40' Ferry Pavilion", 10, 42, 1254);
+  addLabel("Harbormaster Office", 70, 42, 992);
+  addLabel("16 MacMillan Wharf", -31, 50, 945);
+  addLabel("North Finger Pier (270')", 220, 24, 948);
+  addLabel("South Finger Pier (208')", 190, 24, 1108);
+  addLabel("595' Wave Attenuator", 495, 26, 690);
+  addLabel("North Floating Dock", 230, 22, 606);
+  addLabel("South Floating Dock", 215, 22, 796);
+  addLabel("Artist Trap Sheds", 10, 34, 180);
+
+  let currentTideMLW = 9.30;
+  function applyTide(valMLW, labelName = null) {
+    currentTideMLW = valMLW;
+    waterMesh.position.y = valMLW;
+    for (const item of tideDynamic) item.onTide(valMLW);
+
+    const navd = valMLW - 4.95;
+    const mllw = valMLW + 0.33;
+    document.getElementById("tide-mlw").textContent = `${valMLW >= 0 ? "+" : ""}${valMLW.toFixed(2)} ft MLW`;
+    document.getElementById("tide-navd").textContent = `${navd >= 0 ? "+" : ""}${navd.toFixed(2)} NAVD88 · ${mllw >= 0 ? "+" : ""}${mllw.toFixed(2)} MLLW`;
+    if (labelName) document.getElementById("tide-label").textContent = labelName;
+
+    const freeboard = 16.53 - valMLW;
+    document.getElementById("metric-freeboard").textContent = `${freeboard >= 0 ? "+" : ""}${freeboard.toFixed(1)} ft`;
+
+    // Ferry gangway (55' gangway per Sheet 35, barge deck at valMLW + 4.5, pier at +16.5)
+    const dy = Math.abs(16.5 - (valMLW + 4.5));
+    const horiz = Math.sqrt(Math.max(100, 55.0 * 55.0 - dy * dy));
+    const slopeRatio = dy < 0.2 ? 99 : (horiz / dy);
+    const adaOk = slopeRatio >= 12.0;
+    document.getElementById("metric-slope").textContent =
+      slopeRatio >= 90 ? "Level" : `1 : ${slopeRatio.toFixed(1)} (${adaOk ? "ADA OK" : "Steep"})`;
+
+    const alertEl = document.getElementById("tide-alert");
+    alertEl.className = "alert-badge";
+    if (valMLW >= 16.5) {
+      alertEl.classList.add("danger");
+      alertEl.textContent = "OVERTOPPING: Water exceeds Main Pier deck (+16.5' MLW)!";
+    } else if (valMLW >= 13.6) {
+      alertEl.classList.add("warn");
+      alertEl.textContent = "CAUTION: Above +13.6' MLW — Sheet 35 requires raising Ramp Rider.";
+    } else if (!adaOk) {
+      alertEl.classList.add("warn");
+      alertEl.textContent = "Low-water ferry gangway steeper than 1:12 ADA limit.";
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 17. Sun / Time-of-Day & Display Modes
+  // -------------------------------------------------------------------------
+  function applySun(hour) {
+    const hh = Math.floor(hour);
+    const mm = Math.round((hour - hh) * 60);
+    document.getElementById("sun-label").textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+
+    const isNight = hour >= 19.5 || hour < 6.0;
+    if (isNight) {
+      scene.background.setHex(0x071120);
+      scene.fog.color.setHex(0x071120);
+      sunLight.intensity = 0.25;
+      sunLight.position.set(-400, 500, 400);
+      hemiLight.intensity = 0.35;
+      nightLights.forEach(l => l.intensity = 2.6);
+    } else {
+      const t = (hour - 6.0) / 13.5; // 0 dawn -> 1 dusk
+      const elev = Math.sin(t * Math.PI) * 900 + 80;
+      const az = -600 + t * 1200;
+      sunLight.position.set(az, elev, 400 + Math.cos(t * Math.PI) * 500);
+      sunLight.intensity = 0.7 + Math.sin(t * Math.PI) * 0.8;
+      const sky = new THREE.Color().setHSL(0.57, 0.65, 0.35 + Math.sin(t * Math.PI) * 0.38);
+      if (t < 0.15 || t > 0.85) sky.lerp(new THREE.Color(0xfb923c), 0.35);
+      scene.background.copy(sky);
+      scene.fog.color.copy(sky);
+      hemiLight.intensity = 0.45 + Math.sin(t * Math.PI) * 0.35;
+      nightLights.forEach(l => l.intensity = 0);
+    }
+  }
+
+  let currentMode = "realistic";
+  function applyMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll("#mode-grid .mini-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+
+    // Reset X-Ray opacity
+    const isXray = mode === "xray";
+    deckMaterials.forEach(m => {
+      m.opacity = isXray ? 0.26 : 1.0;
+      m.depthWrite = !isXray;
+    });
+
+    // Condition Heatmap
+    const isCond = mode === "condition";
+    conditionMeshes.forEach(({ mesh, origMat, ratingColor }) => {
+      if (isCond) {
+        if (!mesh.userData.condMat) {
+          mesh.userData.condMat = new THREE.MeshStandardMaterial({ color: ratingColor, roughness: 0.6 });
+        }
+        mesh.material = mesh.userData.condMat;
+      } else {
+        mesh.material = origMat;
+      }
+    });
+
+    // Bathymetry Contours (CCS 2025 50cm Layer + Base Terrain)
+    const isBathy = mode === "bathy";
+    if (isBathy && !layers.ccsBathy.visible) {
+      layers.ccsBathy.visible = true;
+      const chk = document.querySelector('#layer-list input[data-layer="ccsBathy"]');
+      if (chk) chk.checked = true;
+    }
+    const colAttr = bathyMesh.geometry.getAttribute("color");
+    colAttr.array.set(isBathy ? bathyContourColors : bathyRealColors);
+    colAttr.needsUpdate = true;
+    if (ccsBathyMesh) {
+      const cAttr = ccsBathyMesh.geometry.getAttribute("color");
+      cAttr.array.set(isBathy ? ccsBathyTurboColors : ccsBathyNaturalColors);
+      cAttr.needsUpdate = true;
+    }
+    waterMat.opacity = isBathy ? 0.18 : parseFloat(document.getElementById("water-op").value);
+    document.getElementById("legend-bar").classList.toggle("open", isBathy && layers.ccsBathy.visible);
+  }
+
+  // -------------------------------------------------------------------------
+  // 18. Camera Presets
+  // -------------------------------------------------------------------------
+  const CAM_PRESETS = {
+    overview: { target: [140, 12, 790], radius: 1120, theta: -0.78, phi: 1.02 },
+    ortho:    { target: [145, 10, 690], radius: 1760, theta: -0.8866, phi: 0.04 },
+    thead:    { target: [130, 18, 1245], radius: 360, theta: -0.45, phi: 1.05 },
+    marina:   { target: [260, 12, 710], radius: 460, theta: 0.72, phi: 1.02 },
+    west:     { target: [-55, 14, 620], radius: 480, theta: -1.35, phi: 1.08 },
+    main:     { target: [-12, 26, 955], radius: 295, theta: -0.95, phi: 1.08 },
+    under:    { target: [45, 7, 1050], radius: 210, theta: -1.15, phi: 1.48 },
+    approach: { target: [-15, 18, 190], radius: 340, theta: -0.95, phi: 1.10 },
+  };
+  function setCameraPreset(name) {
+    const p = CAM_PRESETS[name];
+    if (!p) return;
+    ctrl.tTarget.set(...p.target);
+    ctrl.tRadius = p.radius;
+    ctrl.tTheta = p.theta;
+    ctrl.tPhi = p.phi;
+    document.querySelectorAll("#cam-pills .pill").forEach(b => b.classList.toggle("active", b.dataset.cam === name));
+  }
+
+  // -------------------------------------------------------------------------
+  // 19. Raycasting: Hover Readout, Engineering Inspector & 3D Measure Tool
+  // -------------------------------------------------------------------------
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  let measureMode = false;
+  let measurePts = [];
+  const measureGroup = new THREE.Group();
+  scene.add(measureGroup);
+
+  function getHit(e) {
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const targets = [...clickableObjects, bathyMesh].filter(o => {
+      let cur = o;
+      while (cur) { if (!cur.visible) return false; cur = cur.parent; }
+      return true;
+    });
+    return raycaster.intersectObjects(targets, false);
+  }
+
+  function handleHover(e) {
+    const hits = getHit(e);
+    if (!hits.length) return;
+    const h0 = hits[0];
+    const pt = h0.point;
+    const isCcs = (h0.object === ccsBathyMesh);
+    const elevMlw = isCcs ? (pt.y - 0.15) : pt.y;
+    const [spE, spN] = localToStatePlane(pt.x, pt.z);
+    const sta = Math.max(0, approxStation(pt.x, pt.z));
+    const staStr = `${Math.floor(sta / 100)}+${String(Math.round(sta % 100)).padStart(2, "0")}`;
+    const navd = elevMlw - 4.95;
+    const depth = currentTideMLW - elevMlw;
+    const depthTxt = (h0.object === bathyMesh || isCcs)
+      ? (depth > 0 ? ` | Depth ${depth.toFixed(1)}'` : ` | Dry`)
+      : "";
+    document.getElementById("hover-readout").textContent =
+      `STA ${staStr} | El ${elevMlw >= 0 ? "+" : ""}${elevMlw.toFixed(1)}' MLW (${navd >= 0 ? "+" : ""}${navd.toFixed(1)}' NAVD88)${depthTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
+  }
+
+  function handleSceneClick(e) {
+    const hits = getHit(e);
+    if (!hits.length) return;
+    if (measureMode) {
+      addMeasurePoint(hits[0].point);
+      return;
+    }
+    const hitObj = hits.find(h => h.object.userData && h.object.userData.inspKey);
+    if (hitObj) openInspector(hitObj.object.userData, hitObj.point);
+  }
+
+  function addMeasurePoint(pt) {
+    if (measurePts.length >= 2) {
+      measurePts = [];
+      while (measureGroup.children.length) measureGroup.remove(measureGroup.children[0]);
+    }
+    measurePts.push(pt.clone());
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+    dot.position.copy(pt);
+    measureGroup.add(dot);
+
+    if (measurePts.length === 1) {
+      document.getElementById("measure-text").textContent = `P1 (${pt.y.toFixed(1)}' MLW) — Click second point…`;
+    } else {
+      const [a, b] = measurePts;
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      measureGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xfacc15 })));
+      const d3 = a.distanceTo(b);
+      const dh = Math.hypot(b.x - a.x, b.z - a.z);
+      const dv = b.y - a.y;
+      document.getElementById("measure-text").textContent =
+        `3D: ${d3.toFixed(2)} ft  |  Horiz: ${dh.toFixed(2)} ft  |  ΔElev: ${dv >= 0 ? "+" : ""}${dv.toFixed(2)} ft`;
+    }
+  }
+
+  function openInspector(uData, hitPt = null) {
+    const body = document.getElementById("insp-body");
+    const title = document.getElementById("insp-title");
+    if (uData.inspKey === "ccsBathy" && hitPt) {
+      const cb = PIER_DATA.ccsBathy;
+      const mlw = hitPt.y - 0.15;
+      const mllw = mlw + 0.33;
+      const navdFt = mlw - 4.95;
+      const navdM = navdFt / 3.280839895;
+      const depthFt = currentTideMLW - mlw;
+      const [spE, spN] = localToStatePlane(hitPt.x, hitPt.z);
+      const sta = Math.max(0, approxStation(hitPt.x, hitPt.z));
+      const staStr = `${Math.floor(sta / 100)}+${String(Math.round(sta % 100)).padStart(2, "0")}`;
+      title.textContent = "CCS 2025 Harbor Floor Bathymetry";
+      body.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Raw Survey Sounding</div><div><strong>${navdM.toFixed(2)} m NAVD88</strong> (50cm Multibeam / Sonar Grid)</div></div>
+        <div class="insp-row"><div class="insp-lbl">Converted Elevations</div><div>${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW &nbsp;|&nbsp; ${mllw >= 0 ? "+" : ""}${mllw.toFixed(2)} ft MLLW &nbsp;|&nbsp; ${navdFt >= 0 ? "+" : ""}${navdFt.toFixed(2)} ft NAVD88</div></div>
+        <div class="insp-row"><div class="insp-lbl">Water Depth at Current Tide (${currentTideMLW >= 0 ? "+" : ""}${currentTideMLW.toFixed(2)}' MLW)</div><div><strong>${depthFt > 0 ? depthFt.toFixed(1) + " ft" : "Exposed / Dry"}</strong></div></div>
+        <div class="insp-row"><div class="insp-lbl">Location (EPSG:2249)</div><div>STA ${staStr} &nbsp;|&nbsp; E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</div></div>
+        <div class="insp-row"><div class="insp-lbl">Survey Metadata</div><div>Center for Coastal Studies (Oct 7 &amp; 10, 2025 · 232 lines · 2.6 km² · ${cb.validCells.toLocaleString()} grid nodes in pier window)</div></div>
+        <div class="insp-row"><div class="insp-lbl">Authoritative Source</div><div>${cb.source}</div></div>
+      `;
+    } else if (uData.inspKey === "ccsTarget" && uData.customData) {
+      const tg = uData.customData;
+      const yBed = sampleBathy(tg.x, tg.z);
+      const depthFt = currentTideMLW - yBed;
+      title.textContent = `Sonar Contact: ${tg.name}`;
+      body.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Classification</div><div>${tg.uclass}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Target Dimensions (Sonar)</div><div>${tg.len_m} m L × ${tg.wid_m} m W × ${tg.h_m} m H</div></div>
+        <div class="insp-row"><div class="insp-lbl">Seabed &amp; Depth</div><div>${yBed.toFixed(2)} ft MLW (${depthFt > 0 ? depthFt.toFixed(1) + " ft water depth" : "Dry"})</div></div>
+        <div class="insp-row"><div class="insp-lbl">Survey Date &amp; Source</div><div>${tg.date || "2025-10"} · CCS 2025 Harbor Survey (Mooring_field_rev0.shp)</div></div>
+      `;
+    } else if (uData.inspKey === "westFloat" && uData.customData) {
+      const fs = uData.customData;
+      title.textContent = `Float Space ${fs.space} (West Side)`;
+      body.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Licensee</div><div>${fs.licensee}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Watersheet Footprint</div><div>${fs.width_ft} ft usable × ${fs.depth_ft} ft depth (54' grid w/ 5' side margins = 10' buffer)</div></div>
+        <div class="insp-row"><div class="insp-lbl">Pier Chainage</div><div>ch ${fs.ch_from.toFixed(2)} – ${fs.ch_to.toFixed(2)} ft from parking bulkhead</div></div>
+        <div class="insp-row"><div class="insp-lbl">Source</div><div>MacMillan West Float Spaces 2026-10-21.gpkg &amp; 2026.10.21 Marking Plan</div></div>
+      `;
+    } else {
+      const info = PIER_DATA.inspections[uData.inspKey];
+      if (!info) return;
+      title.textContent = info.title;
+      body.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Condition Rating</div><span class="rating-pill" style="background:${info.ratingColor}">${info.rating}</span></div>
+        <div class="insp-row"><div class="insp-lbl">Built / Modified</div><div>${info.built}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Dimensions</div><div>${info.dims}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Elevations</div><div>${info.elev}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Structural System</div><div>${info.structure}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Authoritative Source</div><div>${info.source}</div></div>
+      `;
+    }
+    document.getElementById("inspector").classList.add("open");
+  }
+
+  // Client-side .OBJ Export
+  function exportOBJ() {
+    let vOff = 1, out = ["# MacMillan Pier 3D Digital Twin Export (Units: ft, Y = ft MLW)\n"];
+    scene.updateMatrixWorld(true);
+    scene.traverse((obj) => {
+      if (!obj.isMesh || !obj.visible || obj === waterMesh) return;
+      const pos = obj.geometry.getAttribute("position");
+      if (!pos) return;
+      const idx = obj.geometry.getIndex();
+      const v = new THREE.Vector3();
+      const mat = obj.matrixWorld;
+      const count = obj.isInstancedMesh ? obj.count : 1;
+      for (let inst = 0; inst < count; inst++) {
+        let m = mat;
+        if (obj.isInstancedMesh) {
+          const im = new THREE.Matrix4();
+          obj.getMatrixAt(inst, im);
+          m = new THREE.Matrix4().multiplyMatrices(mat, im);
+        }
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(m);
+          out.push(`v ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}\n`);
+        }
+        if (idx) {
+          for (let i = 0; i < idx.count; i += 3) {
+            out.push(`f ${vOff + idx.getX(i)} ${vOff + idx.getX(i + 1)} ${vOff + idx.getX(i + 2)}\n`);
+          }
+        } else {
+          for (let i = 0; i < pos.count; i += 3) {
+            out.push(`f ${vOff + i} ${vOff + i + 1} ${vOff + i + 2}\n`);
+          }
+        }
+        vOff += pos.count;
+      }
+    });
+    const blob = new Blob(out, { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "MacMillan_Pier_3D_Snapshot.obj";
+    a.click();
+  }
+
+  // -------------------------------------------------------------------------
+  // 20. Wire UI Event Listeners
+  // -------------------------------------------------------------------------
+  document.getElementById("cam-pills").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cam]");
+    if (btn) setCameraPreset(btn.dataset.cam);
+  });
+
+  const tideSlider = document.getElementById("tide-slider");
+  tideSlider.addEventListener("input", () => {
+    document.querySelectorAll(".tide-presets .mini-btn").forEach(b => b.classList.remove("active"));
+    applyTide(parseFloat(tideSlider.value), "Custom Tide");
+  });
+  document.querySelectorAll(".tide-presets .mini-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tide-presets .mini-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const v = parseFloat(btn.dataset.tide);
+      tideSlider.value = v;
+      applyTide(v, btn.dataset.name);
+    });
+  });
+
+  document.getElementById("mode-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mode]");
+    if (btn) applyMode(btn.dataset.mode);
+  });
+
+  let showLabels = true;
+  document.getElementById("layer-list").addEventListener("change", (e) => {
+    const inp = e.target;
+    if (!inp.dataset.layer) return;
+    if (inp.dataset.layer === "labels") {
+      showLabels = inp.checked;
+      document.getElementById("labels-layer").style.display = showLabels ? "block" : "none";
+    } else if (layers[inp.dataset.layer]) {
+      layers[inp.dataset.layer].visible = inp.checked;
+      if (inp.dataset.layer === "ccsBathy") {
+        document.getElementById("legend-bar").classList.toggle("open", currentMode === "bathy" && inp.checked);
+      }
+    }
+  });
+
+  document.getElementById("sun-slider").addEventListener("input", (e) => applySun(parseFloat(e.target.value)));
+  document.getElementById("water-op").addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    document.getElementById("water-op-lbl").textContent = Math.round(v * 100) + "%";
+    if (currentMode !== "bathy") waterMat.opacity = v;
+  });
+
+  document.getElementById("btn-collapse").addEventListener("click", () => document.getElementById("drawer").classList.add("collapsed"));
+  document.getElementById("btn-expand").addEventListener("click", () => document.getElementById("drawer").classList.remove("collapsed"));
+  document.getElementById("insp-close").addEventListener("click", () => document.getElementById("inspector").classList.remove("open"));
+
+  document.getElementById("btn-measure").addEventListener("click", () => {
+    measureMode = !measureMode;
+    document.getElementById("btn-measure").classList.toggle("active", measureMode);
+    document.getElementById("measure-hud").classList.toggle("open", measureMode);
+  });
+  document.getElementById("measure-clear").addEventListener("click", () => {
+    measurePts = [];
+    while (measureGroup.children.length) measureGroup.remove(measureGroup.children[0]);
+    document.getElementById("measure-text").textContent = "Click first point in 3D scene…";
+  });
+  document.getElementById("btn-export-obj").addEventListener("click", exportOBJ);
+
+  function syncLayoutOffsets() {
+    const tb = document.querySelector(".topbar");
+    const topOffset = (tb ? tb.getBoundingClientRect().bottom + 8 : 66);
+    document.getElementById("drawer").style.top = topOffset + "px";
+    document.getElementById("inspector").style.top = topOffset + "px";
+    document.getElementById("inspector").style.maxHeight = `calc(100vh - ${topOffset + 82}px)`;
+    document.getElementById("btn-expand").style.top = (topOffset + 4) + "px";
+  }
+  syncLayoutOffsets();
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    syncLayoutOffsets();
+  });
+
+  // -------------------------------------------------------------------------
+  // 21. Init & Animation Loop
+  // -------------------------------------------------------------------------
+  applyTide(9.30, "MHW");
+  applySun(10.5);
+
+  const projVec = new THREE.Vector3();
+  function animate() {
+    requestAnimationFrame(animate);
+    ctrl.updateCamera();
+    renderer.render(scene, camera);
+
+    if (showLabels) {
+      const modOn = layers.modernization.visible;
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const lbl of labels3D) {
+        if (lbl.isProposed && !modOn) { lbl.el.style.display = "none"; continue; }
+        projVec.copy(lbl.pos).project(camera);
+        if (projVec.z > 1 || projVec.z < -1) { lbl.el.style.display = "none"; continue; }
+        const sx = (projVec.x * 0.5 + 0.5) * w;
+        const sy = (-projVec.y * 0.5 + 0.5) * h;
+        if (sx < 0 || sx > w || sy < 50 || sy > h) { lbl.el.style.display = "none"; continue; }
+        lbl.el.style.display = "block";
+        lbl.el.style.left = sx.toFixed(1) + "px";
+        lbl.el.style.top = sy.toFixed(1) + "px";
+      }
+    }
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
