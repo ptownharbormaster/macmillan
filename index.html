@@ -133,6 +133,76 @@
   .action-btn:hover { background: rgba(56,189,248,0.28); }
   .action-btn.active { background: var(--warn); color: #1f1300; border-color: var(--warn); }
 
+  /* LIVE Pinned Control Card */
+  .live-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.10), rgba(6, 182, 212, 0.08));
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    border-radius: 9px; padding: 8px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .live-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 11px; border-radius: 8px; cursor: pointer;
+    background: rgba(15, 32, 54, 0.92); border: 1.5px solid rgba(52, 211, 153, 0.48);
+    color: #ecfdf5; transition: all 0.18s ease; text-align: left;
+  }
+  .live-btn:hover { background: rgba(16, 185, 129, 0.20); border-color: #34d399; transform: translateY(-0.5px); }
+  .live-btn.active {
+    background: linear-gradient(135deg, #059669, #0284c7);
+    border-color: #6ee7b7; color: #fff;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.42);
+  }
+  .live-btn-left { display: flex; align-items: center; gap: 9px; }
+  .live-dot {
+    width: 10px; height: 10px; border-radius: 50%; background: #34d399; flex-shrink: 0;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.8);
+  }
+  .live-btn.active .live-dot {
+    background: #fff; box-shadow: 0 0 10px #fff; animation: livePulse 1.5s infinite;
+  }
+  @keyframes livePulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.65; }
+  }
+  .live-title { font-size: 13.5px; font-weight: 800; letter-spacing: 0.9px; line-height: 1.1; }
+  .live-sub { font-size: 10px; color: #a7f3d0; font-weight: 500; margin-top: 1px; }
+  .live-btn:not(.active) .live-sub { color: var(--muted); }
+  .live-pill {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 3px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.12); color: #d1fae5; letter-spacing: 0.4px;
+  }
+  .live-btn.active .live-pill { background: rgba(4, 19, 34, 0.35); color: #fff; }
+  .live-status {
+    display: none; flex-direction: column; gap: 4px; font-size: 10px; color: var(--text);
+    background: rgba(7, 17, 30, 0.55); border: 1px solid rgba(148, 197, 255, 0.14);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  .live-status.open { display: flex; }
+  .live-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .live-row .k { color: var(--muted); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .live-row .v { font-family: var(--mono); font-size: 10px; color: #e2e8f0; text-align: right; }
+  .live-links {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-top: 2px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 9.5px;
+  }
+  .live-links a { color: var(--accent); text-decoration: none; }
+  .live-links a:hover { text-decoration: underline; }
+
+  /* Environment Chooser (Time, Season, Weather) */
+  .env-row-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .env-sub-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; }
+  .preset-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 8px; }
+  .weather-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+  .date-input {
+    background: rgba(7, 17, 30, 0.75); border: 1px solid rgba(148, 197, 255, 0.25); color: #e6f0fb;
+    border-radius: 5px; padding: 2px 5px; font-family: var(--mono); font-size: 10px;
+    color-scheme: dark; cursor: pointer;
+  }
+  .solar-info {
+    font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+    background: rgba(7, 17, 30, 0.45); border-radius: 5px; padding: 4px 6px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; gap: 4px;
+  }
+
   /* Right Inspector Panel */
   .inspector {
     position: fixed; top: 64px; right: 10px; width: 320px; max-height: calc(100vh - 130px); z-index: 15;
@@ -235,6 +305,78 @@
     <button class="icon-btn" id="btn-collapse">Hide ◀</button>
   </div>
   <div class="drawer-body">
+    <!-- LIVE Conditions Pin -->
+    <div class="live-card">
+      <button class="live-btn" id="btn-live" type="button" title="Pin simulation to current MacMillan Pier PVHM3 tide, weather, date & time">
+        <span class="live-btn-left">
+          <span class="live-dot"></span>
+          <span>
+            <div class="live-title">LIVE</div>
+            <div class="live-sub" id="live-btn-sub">Pin to MacMillan Pier now</div>
+          </span>
+        </span>
+        <span class="live-pill" id="live-pill">OFF</span>
+      </button>
+      <div class="live-status" id="live-status">
+        <div class="live-row"><span class="k">Pier Clock</span><span class="v" id="live-clock">--</span></div>
+        <div class="live-row"><span class="k">PVHM3 Tide</span><span class="v" id="live-tide-readout">Fetching…</span></div>
+        <div class="live-row"><span class="k">Weather</span><span class="v" id="live-wx-readout">Fetching…</span></div>
+        <div class="live-links">
+          <span>
+            <a href="https://water.noaa.gov/gauges/PVHM3" target="_blank" rel="noopener">NOAA PVHM3 ↗</a>
+            &nbsp;·&nbsp;
+            <a href="https://www.weatherlink.com/bulletin" target="_blank" rel="noopener">WeatherLink ↗</a>
+          </span>
+          <button class="icon-btn" id="btn-live-refresh" type="button" title="Refresh live tide & weather" style="padding:1px 6px;font-size:10px;">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time of Day, Time of Year & Weather -->
+    <div class="section">
+      <div class="section-title">
+        <span>Time, Season &amp; Weather</span>
+        <span id="sun-label" style="color:#fff;font-family:var(--mono)">10:30 EST</span>
+      </div>
+      <div class="env-row-head">
+        <span class="env-sub-lbl">Time of Day</span>
+        <span id="tod-phase" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Morning</span>
+      </div>
+      <input type="range" id="sun-slider" min="0" max="23.75" step="0.25" value="10.5">
+      <div class="preset-row-4" id="tod-presets">
+        <button class="mini-btn" data-tod="dawn">Dawn</button>
+        <button class="mini-btn" data-tod="noon">Noon</button>
+        <button class="mini-btn" data-tod="sunset">Sunset</button>
+        <button class="mini-btn" data-tod="night">Night</button>
+      </div>
+
+      <div class="env-row-head">
+        <span class="env-sub-lbl">Time of Year</span>
+        <input type="date" class="date-input" id="date-picker" aria-label="Simulation date">
+      </div>
+      <input type="range" id="doy-slider" min="1" max="365" step="1" value="338">
+      <div class="preset-row-4" id="season-presets">
+        <button class="mini-btn" data-doy="355" data-season="winter">Winter</button>
+        <button class="mini-btn" data-doy="79" data-season="spring">Spring</button>
+        <button class="mini-btn" data-doy="172" data-season="summer">Summer</button>
+        <button class="mini-btn" data-doy="265" data-season="fall">Fall</button>
+      </div>
+      <div class="solar-info" id="solar-info">Sun --° · Rise --:-- · Set --:--</div>
+
+      <div class="env-row-head">
+        <span class="env-sub-lbl">Weather</span>
+        <span id="wind-label" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Calm · 6 kt SW</span>
+      </div>
+      <div class="weather-grid" id="weather-grid">
+        <button class="mini-btn active" data-weather="clear">Clear</button>
+        <button class="mini-btn" data-weather="partly_cloudy">Partly</button>
+        <button class="mini-btn" data-weather="overcast">Overcast</button>
+        <button class="mini-btn" data-weather="fog">Fog</button>
+        <button class="mini-btn" data-weather="rain">Rain</button>
+        <button class="mini-btn" data-weather="snow">Snow</button>
+      </div>
+    </div>
+
     <!-- Tide & Surge -->
     <div class="section">
       <div class="section-title">
@@ -297,17 +439,9 @@
       </div>
     </div>
 
-    <!-- Sun & Water -->
+    <!-- Water Optics -->
     <div class="section">
-      <div class="section-title">
-        <span>Sun &amp; Water Optics</span>
-        <span id="sun-label" style="color:#fff;font-family:var(--mono)">10:30</span>
-      </div>
-      <input type="range" id="sun-slider" min="5.5" max="22.0" step="0.25" value="10.5">
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px;">
-        <span>Dawn</span><span>Noon</span><span>Golden Hr</span><span>Night Lights</span>
-      </div>
-      <div class="section-title" style="margin-top:4px;"><span>Water Opacity</span><span id="water-op-lbl" style="color:#fff;font-family:var(--mono)">72%</span></div>
+      <div class="section-title"><span>Water Opacity</span><span id="water-op-lbl" style="color:#fff;font-family:var(--mono)">72%</span></div>
       <input type="range" id="water-op" min="0.15" max="0.95" step="0.05" value="0.72">
     </div>
 
@@ -2106,10 +2240,11 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
   })();
 
   // -------------------------------------------------------------------------
-  // 16. Water Surface & Dynamic Tide Engine
+  // 16. Water Surface & Dynamic Tide Engine (with Wind Waves)
   // -------------------------------------------------------------------------
-  const waterGeo = new THREE.PlaneGeometry(1600, 1850, 32, 32);
+  const waterGeo = new THREE.PlaneGeometry(1600, 1850, 44, 44);
   waterGeo.rotateX(-Math.PI / 2);
+  const waterBasePos = Float32Array.from(waterGeo.attributes.position.array);
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x0b4f6c, roughness: 0.18, metalness: 0.35,
     transparent: true, opacity: 0.72, side: THREE.DoubleSide
@@ -2117,6 +2252,7 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.set(210, 9.3, 750);
   waterMesh.receiveShadow = true;
+  waterMesh.userData.noExport = true;
   scene.add(waterMesh);
 
   // Structural 3D Callout Labels
@@ -2170,34 +2306,332 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
   }
 
   // -------------------------------------------------------------------------
-  // 17. Sun / Time-of-Day & Display Modes
+  // 17. Astronomical Solar Ephemeris, Weather 3D Effects & Display Modes
   // -------------------------------------------------------------------------
-  function applySun(hour) {
-    const hh = Math.floor(hour);
-    const mm = Math.round((hour - hh) * 60);
-    document.getElementById("sun-label").textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  const PIER_LAT = 42.0497;
+  const PIER_LON = -70.1822;
+  const WEATHER_LABELS = {
+    clear: "Clear",
+    partly_cloudy: "Partly Cloudy",
+    overcast: "Overcast",
+    fog: "Harbor Fog",
+    rain: "Rain",
+    snow: "Snow",
+  };
+  const DEFAULT_WIND_BY_WEATHER = {
+    clear: 6,
+    partly_cloudy: 9,
+    overcast: 12,
+    fog: 5,
+    rain: 18,
+    snow: 14,
+  };
 
-    const isNight = hour >= 19.5 || hour < 6.0;
-    if (isNight) {
-      scene.background.setHex(0x071120);
-      scene.fog.color.setHex(0x071120);
-      sunLight.intensity = 0.25;
-      sunLight.position.set(-400, 500, 400);
-      hemiLight.intensity = 0.35;
-      nightLights.forEach(l => l.intensity = 2.6);
-    } else {
-      const t = (hour - 6.0) / 13.5; // 0 dawn -> 1 dusk
-      const elev = Math.sin(t * Math.PI) * 900 + 80;
-      const az = -600 + t * 1200;
-      sunLight.position.set(az, elev, 400 + Math.cos(t * Math.PI) * 500);
-      sunLight.intensity = 0.7 + Math.sin(t * Math.PI) * 0.8;
-      const sky = new THREE.Color().setHSL(0.57, 0.65, 0.35 + Math.sin(t * Math.PI) * 0.38);
-      if (t < 0.15 || t > 0.85) sky.lerp(new THREE.Color(0xfb923c), 0.35);
-      scene.background.copy(sky);
-      scene.fog.color.copy(sky);
-      hemiLight.intensity = 0.45 + Math.sin(t * Math.PI) * 0.35;
-      nightLights.forEach(l => l.intensity = 0);
+  function markNoExport(obj) {
+    obj.traverse(node => { node.userData.noExport = true; });
+    return obj;
+  }
+
+  // Sun / Moon sky sphere
+  const skyDiscMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false });
+  const skyDiscMesh = markNoExport(new THREE.Mesh(new THREE.SphereGeometry(42, 16, 12), skyDiscMat));
+  scene.add(skyDiscMesh);
+
+  // Soft procedural cloud deck
+  const cloudGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshBasicMaterial({
+    map: makeCanvasTex(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,255,255,0.85)");
+      g.addColorStop(0.55, "rgba(241,245,249,0.45)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }, 1, 1),
+    transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+  const cloudPlanes = [];
+  for (let i = 0; i < 22; i++) {
+    const cw = 360 + (i % 4) * 140;
+    const cm = new THREE.Mesh(new THREE.PlaneGeometry(cw, cw * 0.72), cloudMat);
+    cm.rotation.x = Math.PI / 2;
+    const baseX = -520 + ((i * 237) % 1480);
+    const baseZ = -260 + ((i * 389) % 2100);
+    const baseY = 660 + (i % 5) * 45;
+    cm.position.set(baseX, baseY, baseZ);
+    cloudPlanes.push({ mesh: cm, baseX, baseZ, speed: 0.4 + (i % 3) * 0.25 });
+    cloudGroup.add(cm);
+  }
+  markNoExport(cloudGroup);
+  scene.add(cloudGroup);
+
+  // 3D Rain / Snow precipitation particle system
+  const PRECIP_COUNT = 1800;
+  const precipPos = new Float32Array(PRECIP_COUNT * 3);
+  const precipVel = new Float32Array(PRECIP_COUNT);
+  for (let i = 0; i < PRECIP_COUNT; i++) {
+    precipPos[i * 3] = -450 + Math.random() * 1400;
+    precipPos[i * 3 + 1] = Math.random() * 480;
+    precipPos[i * 3 + 2] = -200 + Math.random() * 1750;
+    precipVel[i] = 0.75 + Math.random() * 0.5;
+  }
+  const precipGeo = new THREE.BufferGeometry();
+  precipGeo.setAttribute("position", new THREE.BufferAttribute(precipPos, 3));
+  const precipMat = new THREE.PointsMaterial({
+    color: 0xcbe7ff, size: 3.0, transparent: true, opacity: 0.72, depthWrite: false,
+  });
+  const precipPoints = markNoExport(new THREE.Points(precipGeo, precipMat));
+  precipPoints.visible = false;
+  scene.add(precipPoints);
+
+  // Provincetown / America_New_York date & clock helpers
+  function getPtownNowParts() {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+      timeZoneName: "short",
+    }).formatToParts(now);
+    const get = t => parts.find(p => p.type === t)?.value || "";
+    const y = parseInt(get("year"), 10);
+    const m = parseInt(get("month"), 10);
+    const d = parseInt(get("day"), 10);
+    let hr = parseInt(get("hour"), 10);
+    if (hr === 24) hr = 0;
+    const min = parseInt(get("minute"), 10);
+    const tzAbbr = get("timeZoneName") || "ET";
+    return { year: y, month: m, day: d, hourFloat: hr + min / 60, isoDate: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, tzAbbr };
+  }
+
+  function getEasternOffsetHours(y, m, d) {
+    const probe = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York", hour: "2-digit", hour12: false, timeZoneName: "short"
+    }).formatToParts(probe);
+    const hrNy = parseInt(parts.find(p => p.type === "hour")?.value || "7", 10);
+    const tzAbbr = parts.find(p => p.type === "timeZoneName")?.value || "EST";
+    return { offsetHrs: hrNy - 12, tzAbbr };
+  }
+
+  function dateToDoy(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const t0 = Date.UTC(y, 0, 0);
+    const t1 = Date.UTC(y, m - 1, d);
+    return Math.max(1, Math.min(365, Math.round((t1 - t0) / 86400000)));
+  }
+
+  function doyToIso(year, doy) {
+    const dt = new Date(Date.UTC(year, 0, doy));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function fmtClockHr(hrFloat) {
+    const wrapped = ((hrFloat % 24) + 24) % 24;
+    let h = Math.floor(wrapped);
+    let m = Math.round((wrapped - h) * 60);
+    if (m === 60) { m = 0; h = (h + 1) % 24; }
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function degToCompass(deg) {
+    const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+    return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+  }
+
+  // NOAA Solar Position algorithm for Provincetown Harbor
+  function computeSolarPosition(isoDate, clockHour) {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const doy = dateToDoy(isoDate);
+    const { offsetHrs, tzAbbr } = getEasternOffsetHours(y, m, d);
+    const gamma = (2 * Math.PI / 365) * (doy - 1 + (clockHour - 12) / 24);
+    const eqTime = 229.18 * (
+      0.000075
+      + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+      - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma)
+    );
+    const decl = (
+      0.006918
+      - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+      - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+      - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma)
+    );
+    const lat = PIER_LAT * Math.PI / 180;
+    const tst = ((clockHour * 60 + eqTime + 4 * PIER_LON - 60 * offsetHrs) % 1440 + 1440) % 1440;
+    const ha = (tst / 4 - 180) * Math.PI / 180;
+    const cosZen = Math.max(-1, Math.min(1, Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha)));
+    const zen = Math.acos(cosZen);
+    const altDeg = 90 - zen * 180 / Math.PI;
+    const q = Math.acos(Math.max(-1, Math.min(1, (Math.sin(lat) * cosZen - Math.sin(decl)) / (Math.cos(lat) * Math.sin(zen) + 1e-9)))) * 180 / Math.PI;
+    const azDeg = ha > 0 ? (180 + q) % 360 : (180 - q + 360) % 360;
+
+    // Sunrise / Sunset in local clock hours
+    const cosHa0 = Math.max(-1, Math.min(1, Math.cos(90.833 * Math.PI / 180) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl)));
+    const ha0Deg = Math.acos(cosHa0) * 180 / Math.PI;
+    const noonMin = 720 - 4 * PIER_LON - eqTime + 60 * offsetHrs;
+    const sunriseHr = (noonMin - 4 * ha0Deg) / 60;
+    const sunsetHr = (noonMin + 4 * ha0Deg) / 60;
+
+    return { altDeg, azDeg, sunriseHr, sunsetHr, tzAbbr, doy };
+  }
+
+  const initPtown = getPtownNowParts();
+  const envState = {
+    hour: 10.5,
+    isoDate: initPtown.isoDate,
+    weather: "clear",
+    windKt: 6,
+    windDirDeg: 225,
+    windCustom: false,
+  };
+
+  function mapCompassToPierXZ(azDeg) {
+    const a = azDeg * Math.PI / 180;
+    return [Math.sin(a) * EX + Math.cos(a) * EY, Math.sin(a) * UX + Math.cos(a) * UY];
+  }
+
+  function applyEnvironment() {
+    const sol = computeSolarPosition(envState.isoDate, envState.hour);
+    const alt = sol.altDeg;
+    const azRad = sol.azDeg * Math.PI / 180;
+    const [dx, dz] = mapCompassToPierXZ(sol.azDeg);
+    const altClampedRad = Math.max(4, alt) * Math.PI / 180;
+    const sunDist = 1400;
+    const sx = 140 + sunDist * Math.cos(altClampedRad) * dx;
+    const sy = 10 + sunDist * Math.sin(altClampedRad);
+    const sz = 750 + sunDist * Math.cos(altClampedRad) * dz;
+
+    sunLight.position.set(sx, sy, sz);
+
+    // Update UI readouts
+    document.getElementById("sun-label").textContent = `${fmtClockHr(envState.hour)} ${sol.tzAbbr}`;
+    document.getElementById("solar-info").textContent =
+      `Sun ${alt >= 0 ? "+" : ""}${alt.toFixed(0)}° · Rise ${fmtClockHr(sol.sunriseHr)} · Set ${fmtClockHr(sol.sunsetHr)}`;
+    let phaseTxt = "Daylight";
+    if (alt < -6) phaseTxt = "Night";
+    else if (alt < 2) phaseTxt = envState.hour < 12 ? "Dawn Twilight" : "Dusk Twilight";
+    else if (alt < 16) phaseTxt = envState.hour < 12 ? "Golden Morning" : "Golden Hour";
+    else if (Math.abs(envState.hour - 12) < 1.5) phaseTxt = "Solar Noon";
+    document.getElementById("tod-phase").textContent = phaseTxt;
+    document.getElementById("wind-label").textContent =
+      `${WEATHER_LABELS[envState.weather] || "Clear"} · ${Math.round(envState.windKt)} kt ${degToCompass(envState.windDirDeg)}`;
+
+    // Daylight factor (-6 deg twilight .. +35 deg high sun)
+    const dayF = Math.max(0, Math.min(1, (alt + 5) / 35));
+    const goldenF = Math.max(0, 1 - Math.abs(alt - 5) / 11);
+
+    const sky = new THREE.Color(0x071120);
+    const daySky = new THREE.Color(0x8ecbf7).lerp(new THREE.Color(0x38bdf8), dayF * 0.25);
+    sky.lerp(daySky, dayF);
+    if (goldenF > 0 && (envState.weather === "clear" || envState.weather === "partly_cloudy")) {
+      sky.lerp(new THREE.Color(0xf97316), goldenF * 0.38);
     }
+
+    let fogDensity = 0.00016;
+    let sunGain = 1.0;
+    let hemiGain = 1.0;
+    let cloudOp = 0.0;
+    let cloudTint = 0xffffff;
+    let waterHex = 0x0b4f6c;
+
+    switch (envState.weather) {
+      case "partly_cloudy":
+        sky.lerp(new THREE.Color(0x94a3b8), 0.16 * dayF);
+        fogDensity = 0.00020; sunGain = 0.85; hemiGain = 0.96; cloudOp = 0.34;
+        break;
+      case "overcast":
+        sky.lerp(new THREE.Color(dayF > 0.15 ? 0x64748b : 0x0f172a), 0.62);
+        fogDensity = 0.00030; sunGain = 0.42; hemiGain = 0.85; cloudOp = 0.78; cloudTint = 0xcbd5e1; waterHex = 0x164254;
+        break;
+      case "fog":
+        sky.lerp(new THREE.Color(dayF > 0.15 ? 0xb4c2ce : 0x1e293b), 0.82);
+        fogDensity = 0.00095; sunGain = 0.30; hemiGain = 0.82; cloudOp = 0.55; cloudTint = 0xdde5ed; waterHex = 0x2b5563;
+        break;
+      case "rain":
+        sky.lerp(new THREE.Color(dayF > 0.15 ? 0x475569 : 0x0b1322), 0.76);
+        fogDensity = 0.00046; sunGain = 0.30; hemiGain = 0.72; cloudOp = 0.86; cloudTint = 0x94a3b8; waterHex = 0x0d3647;
+        break;
+      case "snow":
+        sky.lerp(new THREE.Color(dayF > 0.15 ? 0x94a3b8 : 0x162033), 0.74);
+        fogDensity = 0.00055; sunGain = 0.36; hemiGain = 0.88; cloudOp = 0.82; cloudTint = 0xe2e8f0; waterHex = 0x144156;
+        break;
+    }
+
+    scene.background.copy(sky);
+    scene.fog.color.copy(sky);
+    scene.fog.density = fogDensity;
+
+    const baseSun = 0.22 + Math.pow(dayF, 0.75) * 1.28;
+    sunLight.intensity = baseSun * sunGain;
+    sunLight.color.setHex(0xfff7ed).lerp(new THREE.Color(0xfdba74), goldenF * 0.55);
+    hemiLight.intensity = (0.34 + dayF * 0.46) * hemiGain;
+    waterMat.color.setHex(waterHex).multiplyScalar(0.35 + 0.65 * dayF);
+
+    // Night floodlights activate smoothly when solar altitude drops below +2 deg
+    const nightBoost = Math.max(0, Math.min(1, (2 - alt) / 6));
+    nightLights.forEach(l => l.intensity = nightBoost * 2.8);
+
+    // Sun disc visible above horizon in clear/partly weather
+    if (alt > -1 && (envState.weather === "clear" || envState.weather === "partly_cloudy")) {
+      skyDiscMesh.visible = true;
+      const dDist = 3100;
+      skyDiscMesh.position.set(
+        140 + dDist * Math.cos(Math.max(1, alt) * Math.PI / 180) * dx,
+        10 + dDist * Math.sin(Math.max(1, alt) * Math.PI / 180),
+        750 + dDist * Math.cos(Math.max(1, alt) * Math.PI / 180) * dz
+      );
+      skyDiscMat.color.setHex(0xfffbeb).lerp(new THREE.Color(0xfb923c), goldenF * 0.65);
+    } else {
+      skyDiscMesh.visible = false;
+    }
+
+    // Cloud deck & precipitation particles
+    cloudMat.opacity = cloudOp * (0.35 + 0.65 * dayF);
+    cloudMat.color.setHex(cloudTint);
+    cloudGroup.visible = cloudOp > 0.01;
+
+    if (envState.weather === "rain") {
+      precipPoints.visible = true;
+      precipMat.color.setHex(0xcbe7ff);
+      precipMat.size = 2.6;
+      precipMat.opacity = 0.72;
+    } else if (envState.weather === "snow") {
+      precipPoints.visible = true;
+      precipMat.color.setHex(0xf8fafc);
+      precipMat.size = 4.6;
+      precipMat.opacity = 0.88;
+    } else {
+      precipPoints.visible = false;
+    }
+  }
+
+  function applySun(hour) {
+    envState.hour = Math.max(0, Math.min(23.75, hour));
+    document.getElementById("sun-slider").value = envState.hour;
+    applyEnvironment();
+  }
+
+  function applyDateIso(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    envState.isoDate = iso;
+    document.getElementById("date-picker").value = iso;
+    document.getElementById("doy-slider").value = dateToDoy(iso);
+    applyEnvironment();
+  }
+
+  function applyWeather(wx, customWindKt = null, customWindDeg = null) {
+    envState.weather = wx;
+    if (customWindKt !== null && Number.isFinite(customWindKt)) {
+      envState.windKt = customWindKt;
+      envState.windCustom = true;
+    } else if (!envState.windCustom) {
+      envState.windKt = DEFAULT_WIND_BY_WEATHER[wx] || 8;
+    }
+    if (customWindDeg !== null && Number.isFinite(customWindDeg)) {
+      envState.windDirDeg = customWindDeg;
+    }
+    document.querySelectorAll("#weather-grid .mini-btn").forEach(b => b.classList.toggle("active", b.dataset.weather === wx));
+    applyEnvironment();
   }
 
   let currentMode = "realistic";
@@ -2406,7 +2840,7 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
     let vOff = 1, out = ["# MacMillan Pier 3D Digital Twin Export (Units: ft, Y = ft MLW)\n"];
     scene.updateMatrixWorld(true);
     scene.traverse((obj) => {
-      if (!obj.isMesh || !obj.visible || obj === waterMesh) return;
+      if (!obj.isMesh || !obj.visible || obj === waterMesh || (obj.userData && obj.userData.noExport)) return;
       const pos = obj.geometry.getAttribute("position");
       if (!pos) return;
       const idx = obj.geometry.getIndex();
@@ -2444,8 +2878,166 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
   }
 
   // -------------------------------------------------------------------------
-  // 20. Wire UI Event Listeners
+  // 20. Wire UI Event Listeners & LIVE Pin (NOAA PVHM3 + Harbor Weather)
   // -------------------------------------------------------------------------
+  const PVHM3_URL = "https://api.water.noaa.gov/nwps/v1/gauges/PVHM3";
+  const OPEN_METEO_URL =
+    "https://api.open-meteo.com/v1/forecast?latitude=42.0497&longitude=-70.1822" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility" +
+    "&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=America%2FNew_York";
+
+  let livePinned = false;
+  let liveRefreshTimer = null;
+  let liveClockTimer = null;
+  let liveFetchSeq = 0;
+
+  async function fetchJsonWithTimeout(url, ms = 12000) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ac.signal });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function mapWmoToWeather(code, rainMm, snowCm, cloudPct, visM) {
+    if ((snowCm && snowCm > 0) || [71, 73, 75, 77, 85, 86].includes(code)) return "snow";
+    if ((rainMm && rainMm > 0) || [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) return "rain";
+    if ([45, 48].includes(code) || (Number.isFinite(visM) && visM < 1800)) return "fog";
+    if (code === 3 || cloudPct >= 80) return "overcast";
+    if (code === 2 || code === 1 || cloudPct >= 28) return "partly_cloudy";
+    return "clear";
+  }
+
+  function wmoDescription(code) {
+    const map = {
+      0: "Clear", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+      45: "Fog", 48: "Rime Fog", 51: "Light Drizzle", 53: "Drizzle", 55: "Dense Drizzle",
+      61: "Light Rain", 63: "Rain", 65: "Heavy Rain", 71: "Light Snow", 73: "Snow", 75: "Heavy Snow",
+      80: "Rain Showers", 81: "Showers", 85: "Snow Showers", 95: "Thunderstorm",
+    };
+    return map[code] || WEATHER_LABELS[mapWmoToWeather(code, 0, 0, 50, 10000)] || "Clear";
+  }
+
+  function fmtEasternStamp(isoStr) {
+    const t = Date.parse(isoStr);
+    if (!Number.isFinite(t)) return "--";
+    return new Date(t).toLocaleString("en-US", {
+      timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hour12: true,
+    });
+  }
+
+  function syncLiveClockOnly() {
+    const pt = getPtownNowParts();
+    applyDateIso(pt.isoDate);
+    applySun(pt.hourFloat);
+    document.getElementById("tod-presets").querySelectorAll(".mini-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("season-presets").querySelectorAll(".mini-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("live-clock").textContent = `${pt.isoDate} ${fmtClockHr(pt.hourFloat)} ${pt.tzAbbr}`;
+  }
+
+  async function refreshLiveConditions() {
+    const seq = ++liveFetchSeq;
+    const tideOut = document.getElementById("live-tide-readout");
+    const wxOut = document.getElementById("live-wx-readout");
+    tideOut.textContent = "Querying PVHM3…";
+    wxOut.textContent = "Querying harbor wx…";
+
+    const [gaugeRes, stageRes, wxRes] = await Promise.allSettled([
+      fetchJsonWithTimeout(PVHM3_URL),
+      fetchJsonWithTimeout(`${PVHM3_URL}/stageflow`, 7000),
+      fetchJsonWithTimeout(OPEN_METEO_URL),
+    ]);
+    if (!livePinned || seq !== liveFetchSeq) return;
+
+    // 1. Tide from NOAA NWPS PVHM3 (datum = MLLW ft -> convert to MLW ft)
+    if (gaugeRes.status === "fulfilled" && gaugeRes.value?.status?.observed) {
+      const g = gaugeRes.value;
+      const obs = g.status.observed;
+      const mllwVal = Number(obs.primary);
+      const datums = g.datums?.vertical?.value || [];
+      const mlwEntry = datums.find(d => String(d.abbrev || "").replace("*", "") === "MLW");
+      const mlwOffset = (mlwEntry && Number.isFinite(Number(mlwEntry.value))) ? Number(mlwEntry.value) : -0.328;
+
+      if (Number.isFinite(mllwVal) && mllwVal > -50) {
+        const valMLW = mllwVal + mlwOffset;
+        let trendTxt = "";
+        if (stageRes.status === "fulfilled" && Array.isArray(stageRes.value?.observed?.data)) {
+          const validPts = stageRes.value.observed.data.filter(p => Number.isFinite(Number(p.primary)) && Number(p.primary) > -50);
+          if (validPts.length >= 6) {
+            const pLast = Number(validPts[validPts.length - 1].primary);
+            const pPrev = Number(validPts[Math.max(0, validPts.length - 6)].primary);
+            const diff = pLast - pPrev;
+            trendTxt = diff > 0.06 ? " ↗" : (diff < -0.06 ? " ↘" : " →");
+          }
+        }
+        document.querySelectorAll(".tide-presets .mini-btn").forEach(b => b.classList.remove("active"));
+        tideSlider.value = Math.max(-2, Math.min(19, valMLW)).toFixed(2);
+        applyTide(valMLW, "LIVE · PVHM3");
+        tideOut.textContent = `${mllwVal >= 0 ? "+" : ""}${mllwVal.toFixed(2)}' MLLW${trendTxt} (${fmtEasternStamp(obs.validTime)})`;
+      } else {
+        tideOut.textContent = "PVHM3 value invalid";
+      }
+    } else {
+      tideOut.textContent = "PVHM3 unavailable";
+    }
+
+    // 2. Weather from Open-Meteo at MacMillan Pier (42.0497 N, -70.1822 W)
+    if (wxRes.status === "fulfilled" && wxRes.value?.current) {
+      const c = wxRes.value.current;
+      const wxMode = mapWmoToWeather(c.weather_code, c.rain, c.snowfall, c.cloud_cover, c.visibility);
+      const wspd = Number(c.wind_speed_10m);
+      const wgust = Number(c.wind_gusts_10m);
+      const wdir = Number(c.wind_direction_10m);
+      applyWeather(wxMode, Number.isFinite(wspd) ? wspd : 6, Number.isFinite(wdir) ? wdir : 225);
+      const gustStr = (Number.isFinite(wgust) && wgust > wspd + 3) ? ` G${Math.round(wgust)}` : "";
+      const tempStr = Number.isFinite(Number(c.temperature_2m)) ? `${Math.round(c.temperature_2m)}°F` : "";
+      wxOut.textContent = `${wmoDescription(c.weather_code)} ${tempStr} · ${Math.round(wspd)} kt${gustStr} ${degToCompass(wdir)}`.trim();
+    } else {
+      wxOut.textContent = "Weather feed unavailable";
+    }
+  }
+
+  function setLivePinned(pin) {
+    livePinned = !!pin;
+    const btn = document.getElementById("btn-live");
+    const sub = document.getElementById("live-btn-sub");
+    const pill = document.getElementById("live-pill");
+    const statusBox = document.getElementById("live-status");
+
+    btn.classList.toggle("active", livePinned);
+    statusBox.classList.toggle("open", livePinned);
+    pill.textContent = livePinned ? "ON" : "OFF";
+    sub.textContent = livePinned ? "Pinned to MacMillan Pier now" : "Pin to MacMillan Pier now";
+
+    if (liveRefreshTimer) { clearInterval(liveRefreshTimer); liveRefreshTimer = null; }
+    if (liveClockTimer) { clearInterval(liveClockTimer); liveClockTimer = null; }
+
+    if (livePinned) {
+      envState.windCustom = false;
+      syncLiveClockOnly();
+      refreshLiveConditions();
+      liveClockTimer = setInterval(() => {
+        if (livePinned && !document.hidden) syncLiveClockOnly();
+      }, 30000);
+      liveRefreshTimer = setInterval(() => {
+        if (livePinned && !document.hidden) {
+          syncLiveClockOnly();
+          refreshLiveConditions();
+        }
+      }, 300000);
+    }
+  }
+
+  document.getElementById("btn-live").addEventListener("click", () => setLivePinned(!livePinned));
+  document.getElementById("btn-live-refresh").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (livePinned) { syncLiveClockOnly(); refreshLiveConditions(); }
+  });
+
   document.getElementById("cam-pills").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-cam]");
     if (btn) setCameraPreset(btn.dataset.cam);
@@ -2453,17 +3045,68 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
 
   const tideSlider = document.getElementById("tide-slider");
   tideSlider.addEventListener("input", () => {
+    if (livePinned) setLivePinned(false);
     document.querySelectorAll(".tide-presets .mini-btn").forEach(b => b.classList.remove("active"));
     applyTide(parseFloat(tideSlider.value), "Custom Tide");
   });
   document.querySelectorAll(".tide-presets .mini-btn").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (livePinned) setLivePinned(false);
       document.querySelectorAll(".tide-presets .mini-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       const v = parseFloat(btn.dataset.tide);
       tideSlider.value = v;
       applyTide(v, btn.dataset.name);
     });
+  });
+
+  document.getElementById("sun-slider").addEventListener("input", (e) => {
+    if (livePinned) setLivePinned(false);
+    document.querySelectorAll("#tod-presets .mini-btn").forEach(b => b.classList.remove("active"));
+    applySun(parseFloat(e.target.value));
+  });
+  document.getElementById("tod-presets").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tod]");
+    if (!btn) return;
+    if (livePinned) setLivePinned(false);
+    document.querySelectorAll("#tod-presets .mini-btn").forEach(b => b.classList.toggle("active", b === btn));
+    const sol = computeSolarPosition(envState.isoDate, 12);
+    const hrs = {
+      dawn: Math.max(4.5, sol.sunriseHr + 0.25),
+      noon: 12.0,
+      sunset: Math.min(21.5, sol.sunsetHr - 0.25),
+      night: 22.0,
+    };
+    applySun(hrs[btn.dataset.tod] ?? 12.0);
+  });
+
+  document.getElementById("doy-slider").addEventListener("input", (e) => {
+    if (livePinned) setLivePinned(false);
+    document.querySelectorAll("#season-presets .mini-btn").forEach(b => b.classList.remove("active"));
+    const yr = parseInt(envState.isoDate.slice(0, 4), 10) || 2026;
+    applyDateIso(doyToIso(yr, parseInt(e.target.value, 10)));
+  });
+  document.getElementById("date-picker").addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    if (livePinned) setLivePinned(false);
+    document.querySelectorAll("#season-presets .mini-btn").forEach(b => b.classList.remove("active"));
+    applyDateIso(e.target.value);
+  });
+  document.getElementById("season-presets").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-doy]");
+    if (!btn) return;
+    if (livePinned) setLivePinned(false);
+    document.querySelectorAll("#season-presets .mini-btn").forEach(b => b.classList.toggle("active", b === btn));
+    const yr = parseInt(envState.isoDate.slice(0, 4), 10) || 2026;
+    applyDateIso(doyToIso(yr, parseInt(btn.dataset.doy, 10)));
+  });
+
+  document.getElementById("weather-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-weather]");
+    if (!btn) return;
+    if (livePinned) setLivePinned(false);
+    envState.windCustom = false;
+    applyWeather(btn.dataset.weather);
   });
 
   document.getElementById("mode-grid").addEventListener("click", (e) => {
@@ -2486,7 +3129,6 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
     }
   });
 
-  document.getElementById("sun-slider").addEventListener("input", (e) => applySun(parseFloat(e.target.value)));
   document.getElementById("water-op").addEventListener("input", (e) => {
     const v = parseFloat(e.target.value);
     document.getElementById("water-op-lbl").textContent = Math.round(v * 100) + "%";
@@ -2527,14 +3169,68 @@ const PIER_DATA = {"meta":{"facility":"MacMillan Pier \u2014 Town of Provincetow
   });
 
   // -------------------------------------------------------------------------
-  // 21. Init & Animation Loop
+  // 21. Init & Animation Loop (Waves, Precipitation, Cloud Drift)
   // -------------------------------------------------------------------------
   applyTide(9.30, "MHW");
+  applyDateIso(envState.isoDate);
   applySun(10.5);
+  applyWeather("clear");
 
   const projVec = new THREE.Vector3();
-  function animate() {
+  let lastFrameMs = performance.now();
+  function animate(nowMs) {
     requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0.001, ((nowMs || performance.now()) - lastFrameMs) * 0.001));
+    lastFrameMs = nowMs || performance.now();
+    const tSec = lastFrameMs * 0.001;
+
+    // Gentle wind-aligned harbor waves on water surface
+    const wPos = waterGeo.attributes.position.array;
+    const waveAmp = 0.06 + Math.min(0.45, envState.windKt * 0.016);
+    const [wxDir, wzDir] = mapCompassToPierXZ(envState.windDirDeg + 180);
+    for (let i = 0; i < wPos.length; i += 3) {
+      const bx = waterBasePos[i];
+      const bz = waterBasePos[i + 2];
+      const phase1 = (bx * wxDir + bz * wzDir) * 0.045 - tSec * (1.2 + envState.windKt * 0.04);
+      const phase2 = (bx * -wzDir + bz * wxDir) * 0.032 + tSec * 0.9;
+      wPos[i + 1] = waveAmp * (Math.sin(phase1) * 0.65 + Math.cos(phase2) * 0.35);
+    }
+    waterGeo.attributes.position.needsUpdate = true;
+
+    // Cloud drift
+    if (cloudGroup.visible) {
+      const driftSpd = (3 + envState.windKt * 0.7) * dt;
+      for (const c of cloudPlanes) {
+        c.mesh.position.x += wxDir * driftSpd * c.speed;
+        c.mesh.position.z += wzDir * driftSpd * c.speed;
+        if (c.mesh.position.x > 1100) c.mesh.position.x -= 1650;
+        if (c.mesh.position.x < -650) c.mesh.position.x += 1650;
+        if (c.mesh.position.z > 1900) c.mesh.position.z -= 2150;
+        if (c.mesh.position.z < -300) c.mesh.position.z += 2150;
+      }
+    }
+
+    // 3D Rain / Snow falling particles
+    if (precipPoints.visible) {
+      const isSnow = envState.weather === "snow";
+      const fallBase = isSnow ? 24 : 185;
+      const windPush = (isSnow ? 0.55 : 0.85) * envState.windKt;
+      const arr = precipGeo.attributes.position.array;
+      for (let i = 0; i < PRECIP_COUNT; i++) {
+        const j = i * 3;
+        const v = precipVel[i];
+        arr[j] += wxDir * windPush * dt + (isSnow ? Math.sin(tSec * 1.8 + i) * 4 * dt : 0);
+        arr[j + 1] -= fallBase * v * dt;
+        arr[j + 2] += wzDir * windPush * dt + (isSnow ? Math.cos(tSec * 1.4 + i) * 4 * dt : 0);
+        if (arr[j + 1] < 0) {
+          arr[j + 1] = 460 + Math.random() * 40;
+          arr[j] = -450 + Math.random() * 1400;
+          arr[j + 2] = -200 + Math.random() * 1750;
+        }
+      }
+      precipGeo.attributes.position.needsUpdate = true;
+    }
+
     ctrl.updateCamera();
     renderer.render(scene, camera);
 

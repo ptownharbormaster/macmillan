@@ -6,6 +6,8 @@ Interactive, survey-accurate 3D digital twin and WebGL viewer of **MacMillan Pie
 
 ## Features
 
+- **LIVE Pier Conditions (`PVHM3` + Weather):** Big **LIVE** toggle pins the simulation to current Provincetown date & time (`America/New_York`), live observed water height from the NOAA NWPS tide gauge at MacMillan Pier ([`PVHM3`](https://water.noaa.gov/gauges/PVHM3), MLLW converted dynamically to MLW), and real-time Provincetown Harbor weather & wind conditions (Open-Meteo, with direct shortcut to WeatherLink).
+- **Time of Day, Time of Year & Weather Chooser:** Astronomical solar ephemeris for `42.0497° N, 70.1822° W` (sunrise/sunset, solar altitude/azimuth, seasonal angle, EST/EDT daylight saving) plus 6 weather presets (`Clear`, `Partly`, `Overcast`, `Fog`, `Rain`, `Snow`) driving 3D clouds, fog, rain/snow particles, night floodlights, and wind-aligned harbor waves.
 - **8 Camera Presets & True North Compass:** Overview, North-Up Top-Down Plan, T-Head & Ferry, East Marina, West Floats, Harbormaster & 16m, Under-Pier Piles, and Approach & Sheds.
 - **Real-Time Tide & Storm Surge Simulator (`-2.0'` to `+19.0'` MLW):** Adjusts harbor water level, floating docks, ferry barges, vessels, articulating gangway pitch angles, pier freeboard, and ADA `1:12` gangway slope alerts.
 - **CCS 2025 50cm Bathymetry & Sonar Vectors:** Toggleable `6 ft` high-resolution sonar layer (`40,385` real sonar nodes, `-21.62` to `+1.05 ft MLW`) with 2-ft contours, click-to-inspect soundings (`m NAVD88`, `ft MLW`/`MLLW`, live water depth), eelgrass boundary polyline, and sonar targets.

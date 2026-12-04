@@ -42,11 +42,13 @@ Self-contained, survey-accurate interactive 3D digital twin and `.obj` mesh of *
 
 ## Interactive Capabilities
 
-1. **8 Camera Presets + True North Compass:** Overview, North-Up Top-Down Plan, T-Head & Ferry, East Marina, West Floats, Harbormaster & 16m, Under-Pier Piles, and Approach & Sheds.
-2. **Real-Time Tide & Storm Surge Simulator (`-2.0'` to `+19.0' MLW`):** Dynamically adjusts water level, floating docks, ferry barges, vessels, articulating gangway pitch angles, pier freeboard, and ADA 1:12 gangway slope alerts.
-3. **4 Visualization Modes:** Realistic, X-Ray Piles (translucent deck exposing all 70 bents & stabilizer units), ASCE Condition Map, and Hypsometric 2025 CCS Bathymetry Contours.
-4. **Foth Phase 1 Modernization Overlay:** Toggleable proposed `+190'` Wave Attenuator extension, North/South commercial fishing float systems, and T-Head Catch-Storage & Ice Facility.
-5. **Engineering Inspector & 3D Measure Tool:** Click any structure or West Float space (`1W–10W`) for dimensions, elevations, condition ratings, and sources; measure 3D/horizontal/vertical distances directly on the model.
+1. **LIVE Conditions Pin (`PVHM3` & Harbor Weather):** Big **LIVE** button pins the twin to current Provincetown date/time (`America/New_York`), live observed water height from NOAA NWPS gauge [`PVHM3`](https://water.noaa.gov/gauges/PVHM3) (MLLW converted dynamically to `MLW` via gauge datum metadata, plus stageflow trend), and live Provincetown Harbor weather & wind (Open-Meteo, with shortcut link to WeatherLink).
+2. **Time of Day, Time of Year & Weather Chooser:** NOAA astronomical solar ephemeris (`42.0497° N, -70.1822° W`) driving true sun direction/elevation, sunrise/sunset readouts, night floodlights, and 6 weather presets (`Clear`, `Partly`, `Overcast`, `Fog`, `Rain`, `Snow`) with 3D cloud deck, precipitation particles, fog density, and wind-driven waves.
+3. **8 Camera Presets + True North Compass:** Overview, North-Up Top-Down Plan, T-Head & Ferry, East Marina, West Floats, Harbormaster & 16m, Under-Pier Piles, and Approach & Sheds.
+4. **Real-Time Tide & Storm Surge Simulator (`-2.0'` to `+19.0' MLW`):** Dynamically adjusts water level, floating docks, ferry barges, vessels, articulating gangway pitch angles, pier freeboard, and ADA 1:12 gangway slope alerts.
+5. **4 Visualization Modes:** Realistic, X-Ray Piles (translucent deck exposing all 70 bents & stabilizer units), ASCE Condition Map, and Hypsometric 2025 CCS Bathymetry Contours.
+6. **Foth Phase 1 Modernization Overlay:** Toggleable proposed `+190'` Wave Attenuator extension, North/South commercial fishing float systems, and T-Head Catch-Storage & Ice Facility.
+7. **Engineering Inspector & 3D Measure Tool:** Click any structure or West Float space (`1W–10W`) for dimensions, elevations, condition ratings, and sources; measure 3D/horizontal/vertical distances directly on the model.
 
 ---
 
