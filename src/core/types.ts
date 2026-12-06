@@ -159,7 +159,9 @@ export type PierLayerKey =
   | "landmarks"
   | "roads"
   | "canopy"
-  | "modernization";
+  | "modernization"
+  | "femaZones"
+  | "adaptationBarriers";
 
 export interface LayerRegistry {
   groups: Record<string, THREE.Group>;
@@ -320,11 +322,216 @@ export interface EnvState {
   windCustom: boolean;
 }
 
+export type FloodMode = "connected" | "mcfrm2030" | "mcfrm2050" | "mcfrm2070";
+
+export type ScenarioId =
+  | "ryder_dune"
+  | "west_end_barriers"
+  | "long_point_dike"
+  | "east_end_corridor";
+
+export type EgressCorridorKey =
+  | "route6"
+  | "commercial"
+  | "bradford"
+  | "west_end"
+  | "east_end";
+
+export interface FloodGridSpec {
+  id: "town" | "core";
+  label: string;
+  nx: number;
+  nz: number;
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  dx: number;
+  dz: number;
+}
+
+export interface FloodScenarioSpec {
+  id: ScenarioId;
+  name: string;
+  shortName: string;
+  crestFt: number;
+  widthFt: number;
+  description: string;
+  polylines: Array<Array<[number, number]>>;
+  townBin: string;
+  coreBin: string;
+}
+
+export interface FloodManifest {
+  version: number;
+  generatedAt: string;
+  conventions: {
+    crs: string;
+    originStatePlaneFtUS: { E0: number; N0: number };
+    navd88InMlwFt: number;
+    int16Binary: { scaleFt: number; offsetFt: number; nodata: number };
+    uint8DepthBinary: {
+      scaleFt: number;
+      offsetFt: number;
+      dryValue: number;
+      maxLandFt: number;
+      openWaterSentinelByte: number;
+    };
+  };
+  grids: {
+    town: FloodGridSpec;
+    core: FloodGridSpec;
+  };
+  layers: {
+    demTown: { file: string };
+    demCore: { file: string };
+    reachBaselineTown: { file: string };
+    reachBaselineCore: { file: string };
+    compoundPitsTown: { file: string };
+    compoundPitsCore: { file: string };
+    mcfrm: {
+      years: number[];
+      outputs: Record<string, { townFile: string; coreFile: string }>;
+    };
+    femaZones: { file: string; count: number; zoneCounts: Record<string, number> };
+    assetExposure: {
+      file: string;
+      buildingCount: number;
+      roadCount: number;
+      totalBldgValUsd: number;
+      totalPropValUsd: number;
+      totalRoadMiles: number;
+    };
+  };
+  scenarios: FloodScenarioSpec[];
+  combinedScenario: {
+    id: "all";
+    name: string;
+    townBin: string;
+    coreBin: string;
+  };
+}
+
+export interface ExposureBuilding {
+  id: string;
+  neighborhood: string;
+  groundNavd88Ft: number;
+  bldgVal: number | null;
+  totalVal: number | null;
+  minReach: number;
+  scenarios: Record<ScenarioId | "all", number>;
+  mcfrm: [number, number, number];
+  pitFt: number;
+  femaZone: string | null;
+  femaBfe?: number;
+}
+
+export interface ExposureRoad {
+  id: string;
+  name: string;
+  cls: RoadClass;
+  lengthFt: number;
+  minElevFt: number;
+  minReach: number;
+  scenarios: Record<ScenarioId | "all", number>;
+  mcfrm: [number, number, number];
+  pitFt: number;
+  femaZone: string | null;
+  femaBfe?: number;
+  tags: EgressCorridorKey[];
+}
+
+export interface AssetExposureData {
+  version: number;
+  summary: {
+    buildingCount: number;
+    roadCount: number;
+    totalBldgValUsd: number;
+    totalPropValUsd: number;
+    totalRoadMiles: number;
+    mcfrmFloodedBuildingCounts: Record<string, number>;
+    pitImpactedBuildingCounts: Record<string, number>;
+    benchmarksByWaterLevelNavd88: Record<string, unknown>;
+  };
+  buildings: ExposureBuilding[];
+  roads: ExposureRoad[];
+}
+
+export interface FemaZoneRecord {
+  zone: "VE" | "AE" | "AO" | "AH";
+  bfe: number | null;
+  depth: number | null;
+  subty: string | null;
+  rings: Array<Array<[number, number]>>;
+}
+
+export interface FemaZonesData {
+  version: number;
+  count: number;
+  zoneCounts: Record<string, number>;
+  zones: FemaZoneRecord[];
+}
+
+export interface CorridorEgressStatus {
+  key: EgressCorridorKey;
+  label: string;
+  floodedSegs: number;
+  totalSegs: number;
+  maxDepthFt: number;
+  impassable: boolean;
+}
+
+export interface ImpactScorecardData {
+  floodMode: FloodMode;
+  waterLevelNAVD88: number;
+  effectiveCoastalTideNAVD88: number;
+  rainfallInHr: number;
+  tideLockFactor: number;
+  totalBuildings: number;
+  totalRoads: number;
+  floodedBuildings: number;
+  floodedBuildingPct: number;
+  exposedValUsd: number;
+  floodedRoadSegs: number;
+  floodedRoadMiles: number;
+  baselineFloodedBuildings: number;
+  baselineExposedValUsd: number;
+  baselineFloodedRoadSegs: number;
+  baselineFloodedRoadMiles: number;
+  savedBuildings: number;
+  savedValUsd: number;
+  savedRoadSegs: number;
+  savedRoadMiles: number;
+  activeScenarios: ScenarioId[];
+  corridors: CorridorEgressStatus[];
+}
+
+export interface FloodAssetTelemetry {
+  floodMode: FloodMode;
+  waterLevelNAVD88: number;
+  rainfallInHr: number;
+  baselineMinReach: number;
+  mitigatedMinReach: number;
+  activeScenarios: ScenarioId[];
+  coastalDepthFt: number;
+  baselineFlooded: boolean;
+  mitigatedFlooded: boolean;
+  savedByBarrier: boolean;
+  mcfrm: [number, number, number];
+  pitFt: number;
+  livePondDepthFt: number;
+  femaZone: string | null;
+  femaBfe?: number;
+}
+
 export interface AppState {
   datum: Datum;
   waterLevelNAVD88: number;
   tideLabel: string;
   mode: VisualizationMode;
+  floodMode: FloodMode;
+  rainfallInHr: number;
+  activeScenarios: ScenarioId[];
   showLabels: boolean;
   waterOpacity: number;
   measureMode: boolean;

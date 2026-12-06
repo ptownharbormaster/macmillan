@@ -12,6 +12,7 @@ import type {
   BuildingRecord,
   CcsTarget,
   Datum,
+  FloodAssetTelemetry,
   InspectorPayload,
   LandmarkRecord,
   PierData,
@@ -32,6 +33,11 @@ export type BuildingResolver = (
   faceIndex: number | null | undefined
 ) => BuildingRecord | null;
 
+export type FloodTelemetryResolver = (
+  id: string,
+  kind: "building" | "road"
+) => FloodAssetTelemetry | null;
+
 export interface InspectorController {
   open: (
     payload: InspectorPayload,
@@ -41,6 +47,7 @@ export interface InspectorController {
   refresh: (ctx: { datum: Datum; waterLevelNAVD88: number }) => void;
   registerHandler: (inspKey: string, handler: CustomInspectorHandler) => void;
   setBuildingResolver: (resolver: BuildingResolver) => void;
+  setFloodTelemetryResolver: (resolver: FloodTelemetryResolver) => void;
 }
 
 const USD_FMT = new Intl.NumberFormat("en-US", {
@@ -74,6 +81,7 @@ export function createInspector(
 
   const customHandlers = new Map<string, CustomInspectorHandler>();
   let buildingResolver: BuildingResolver | null = null;
+  let floodResolver: FloodTelemetryResolver | null = null;
   let lastPayload: InspectorPayload | null = null;
 
   function close(): void {
@@ -89,6 +97,10 @@ export function createInspector(
 
   function setBuildingResolver(resolver: BuildingResolver): void {
     buildingResolver = resolver;
+  }
+
+  function setFloodTelemetryResolver(resolver: FloodTelemetryResolver): void {
+    floodResolver = resolver;
   }
 
   function open(
@@ -123,26 +135,69 @@ export function createInspector(
       const activeGround = formatElev(navd, ctx.datum, 2);
       const peakElev = formatElev(navd + b.ridgeFt, ctx.datum, 1);
 
+      const tel = floodResolver?.(b.id, "building") ?? null;
       const freeboard = navd - ctx.waterLevelNAVD88;
-      const tideBadgeColor =
-        ctx.waterLevelNAVD88 >= navd
-          ? "#ef4444"
-          : ctx.waterLevelNAVD88 >= b.groundMinFt
-          ? "#f59e0b"
-          : "#22c55e";
-      const tideBadgeText =
-        ctx.waterLevelNAVD88 >= navd + b.eaveFt
-          ? `INUNDATED ABOVE EAVE (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' over ground)`
-          : ctx.waterLevelNAVD88 >= navd
-          ? `GROUND FLOOR FLOODING (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' above grade)`
-          : ctx.waterLevelNAVD88 >= b.groundMinFt
-          ? `LOW-GRADE EXPOSURE (${freeboard >= 0 ? "+" : ""}${freeboard.toFixed(1)}' above median grade)`
-          : `+${freeboard.toFixed(1)} ft dry freeboard`;
+
+      let tideBadgeColor = "#22c55e";
+      let tideBadgeText = `+${freeboard.toFixed(1)} ft dry freeboard`;
+
+      if (tel) {
+        if (tel.mitigatedFlooded) {
+          const d = Math.max(tel.coastalDepthFt, tel.livePondDepthFt);
+          tideBadgeColor = d > 2.0 ? "#ef4444" : "#f59e0b";
+          if (tel.floodMode !== "connected") {
+            const yr = tel.floodMode.replace("mcfrm", "");
+            tideBadgeText = `MC-FRM ${yr} FLOOD (+${d.toFixed(1)}' depth)`;
+          } else if (tel.livePondDepthFt >= 0.5 && tel.coastalDepthFt <= 0) {
+            tideBadgeText = `RAIN PONDING (+${tel.livePondDepthFt.toFixed(1)}' depth)`;
+          } else {
+            tideBadgeText =
+              ctx.waterLevelNAVD88 >= navd + b.eaveFt
+                ? `INUNDATED ABOVE EAVE (+${d.toFixed(1)}' depth)`
+                : `FLOODING (+${d.toFixed(1)}' above grade)`;
+          }
+        } else if (tel.savedByBarrier) {
+          tideBadgeColor = "#34d399";
+          tideBadgeText = `PROTECTED BY BARRIER (Reach +${tel.baselineMinReach.toFixed(1)}' → +${tel.mitigatedMinReach.toFixed(1)}')`;
+        } else if (tel.floodMode === "connected" && ctx.waterLevelNAVD88 >= navd) {
+          const barrierMargin = tel.mitigatedMinReach - ctx.waterLevelNAVD88;
+          tideBadgeColor = "#22c55e";
+          tideBadgeText = `HYDROLOGICALLY DRY (Protected to +${tel.mitigatedMinReach.toFixed(1)}' NAVD88, +${barrierMargin.toFixed(1)}' margin)`;
+        }
+      } else {
+        tideBadgeColor =
+          ctx.waterLevelNAVD88 >= navd
+            ? "#ef4444"
+            : ctx.waterLevelNAVD88 >= b.groundMinFt
+            ? "#f59e0b"
+            : "#22c55e";
+        tideBadgeText =
+          ctx.waterLevelNAVD88 >= navd + b.eaveFt
+            ? `INUNDATED ABOVE EAVE (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' over ground)`
+            : ctx.waterLevelNAVD88 >= navd
+            ? `GROUND FLOOR FLOODING (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' above grade)`
+            : ctx.waterLevelNAVD88 >= b.groundMinFt
+            ? `LOW-GRADE EXPOSURE (${freeboard >= 0 ? "+" : ""}${freeboard.toFixed(1)}' above median grade)`
+            : `+${freeboard.toFixed(1)} ft dry freeboard`;
+      }
+
+      const femaHtml = tel
+        ? tel.femaZone
+          ? `<strong>Zone ${escapeHtml(tel.femaZone)}</strong>${tel.femaBfe !== undefined ? ` (BFE +${tel.femaBfe.toFixed(1)}' NAVD88)` : ""}`
+          : "Zone X (Outside 1% SFHA)"
+        : "Loading…";
+      const mcfrmHtml = tel
+        ? `2030: <strong>${tel.mcfrm[0].toFixed(1)}'</strong> &nbsp;·&nbsp; 2050: <strong>${tel.mcfrm[1].toFixed(1)}'</strong> &nbsp;·&nbsp; 2070: <strong>${tel.mcfrm[2].toFixed(1)}'</strong>`
+        : "Loading…";
+      const hydroHtml = tel
+        ? `Surge Reach +${tel.mitigatedMinReach.toFixed(1)}' NAVD88${tel.activeScenarios.length > 0 && tel.mitigatedMinReach > tel.baselineMinReach ? ` (base +${tel.baselineMinReach.toFixed(1)}')` : ""} &nbsp;·&nbsp; Rain Pit ${tel.pitFt.toFixed(1)}'${tel.livePondDepthFt > 0 ? ` (Live ${tel.livePondDepthFt.toFixed(1)}')` : ""}`
+        : "";
 
       const roofLabel = b.roofType.charAt(0).toUpperCase() + b.roofType.slice(1);
       titleEl.textContent = b.addr || `Unaddressed Structure · ${b.id}`;
       bodyEl.innerHTML = `
         <div class="insp-row"><div class="insp-lbl">Tide / Surge Exposure</div><span class="rating-pill" style="background:${tideBadgeColor}">${tideBadgeText}</span></div>
+        <div class="insp-row"><div class="insp-lbl">FEMA NFHL &amp; MC-FRM 1% Flood Depth</div><div>${femaHtml}<br>${mcfrmHtml}${hydroHtml ? `<br><span style="color:var(--muted)">${hydroHtml}</span>` : ""}</div></div>
         <div class="insp-row"><div class="insp-lbl">Land Use</div><div><strong>${escapeHtml(b.useDesc || "Unclassified")}</strong>${b.useCode ? ` <span style="color:var(--muted)">(${escapeHtml(b.useCode)})</span>` : ""}</div></div>
         <div class="insp-row"><div class="insp-lbl">Zoning &amp; Neighborhood</div><div>${escapeHtml(b.zoning || "Unzoned / Seashore")}${b.neighborhood ? ` &nbsp;·&nbsp; ${escapeHtml(b.neighborhood)}` : ""}</div></div>
         <div class="insp-row"><div class="insp-lbl">Stories &amp; Architectural Style</div><div>${b.stories !== null ? `${b.stories} stories` : "Unspecified"} &nbsp;·&nbsp; ${escapeHtml(b.style || "Cape Cod")} &nbsp;·&nbsp; ${Math.round(b.areaSqFt).toLocaleString()} sq ft footprint</div></div>
@@ -248,5 +303,6 @@ export function createInspector(
     refresh,
     registerHandler,
     setBuildingResolver,
+    setFloodTelemetryResolver,
   };
 }

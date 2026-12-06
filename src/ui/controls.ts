@@ -13,8 +13,10 @@ import type {
   AppState,
   ClickableUserData,
   Datum,
+  FloodMode,
   LandmarkRecord,
   PierData,
+  ScenarioId,
   VisualizationMode,
   WeatherKind,
 } from "../core/types";
@@ -24,12 +26,17 @@ import {
   type EnvironmentController,
 } from "../env/environment";
 import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import {
+  MCFRM_OPEN_SEA_LEVEL_NAVD88,
+  type FloodSimulationEngine,
+} from "../sim/floodEngine";
 import type { TownBuildingsController } from "../town/buildings";
 import type { CoastalStructuresController } from "../town/coastalStructures";
 import type { LandmarksController } from "../town/landmarks";
 import type { RoadsAndCanopyController } from "../town/roadsAndCanopy";
 import type { TownTerrainController } from "../town/terrain";
 import type { WaterSurfaceController } from "../town/waterShader";
+import type { ImpactScorecardController } from "./impactScorecard";
 import type { InspectorController } from "./inspector";
 import type { LabelManager } from "./labels";
 import type { MeasureTool } from "./measure";
@@ -62,9 +69,14 @@ export interface AppController {
   inspector: InspectorController;
   measure: MeasureTool;
   search: SearchController;
+  floodEngine: FloodSimulationEngine;
+  impactScorecard: ImpactScorecardController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
   setDatum: (datum: Datum) => void;
   applyMode: (mode: VisualizationMode) => void;
+  applyFloodMode: (mode: FloodMode) => Promise<void>;
+  applyRainfall: (inHr: number) => Promise<void>;
+  applyScenarios: (ids: ScenarioId[]) => Promise<void>;
   registerRaycastTarget: (obj: THREE.Object3D) => void;
 }
 
@@ -83,6 +95,8 @@ export function wireUIAndInteractions(params: {
   inspector: InspectorController;
   measure: MeasureTool;
   search: SearchController;
+  floodEngine: FloodSimulationEngine;
+  impactScorecard: ImpactScorecardController;
 }): AppController {
   const {
     pierData,
@@ -99,10 +113,15 @@ export function wireUIAndInteractions(params: {
     inspector,
     measure,
     search,
+    floodEngine,
+    impactScorecard,
   } = params;
 
   inspector.setBuildingResolver((obj, faceIndex) =>
     obj ? townBuildings.getBuildingFromHit(obj, faceIndex) : null
+  );
+  inspector.setFloodTelemetryResolver((id, kind) =>
+    floodEngine.getAssetTelemetry(id, kind)
   );
 
   const state: AppState = {
@@ -110,6 +129,9 @@ export function wireUIAndInteractions(params: {
     waterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
     tideLabel: "MHW",
     mode: "realistic",
+    floodMode: "connected",
+    rainfallInHr: 0.0,
+    activeScenarios: [],
     showLabels: true,
     waterOpacity: 0.72,
     measureMode: false,
@@ -117,8 +139,17 @@ export function wireUIAndInteractions(params: {
     env: env.state,
   };
 
-  const extraRaycastTargets: THREE.Object3D[] = [];
+  let savedConnectedWaterLevel = state.waterLevelNAVD88;
+  let savedConnectedTideLabel = state.tideLabel;
+
+  const extraRaycastTargets: THREE.Object3D[] = [
+    ...floodEngine.scenarios.clickableObjects,
+    roadsAndCanopy.roadMesh,
+  ];
   const mouse = new THREE.Vector2();
+
+  // Start adaptationBarriers hidden until user toggles a scenario or checks the layer box
+  sceneCtx.layers.setVisible("adaptationBarriers", false);
 
   function registerRaycastTarget(obj: THREE.Object3D): void {
     extraRaycastTargets.push(obj);
@@ -163,6 +194,7 @@ export function wireUIAndInteractions(params: {
     const isNearPier = xp >= -250 && xp <= 600 && zp >= -80 && zp <= 1400;
 
     const hitBldg = townBuildings.getBuildingFromHit(h0.object, h0.faceIndex);
+    const hitRoad = roadsAndCanopy.getRoadFromHit(h0.object, h0.faceIndex);
     const hitUd = h0.object.userData as ClickableUserData | undefined;
     const hitLm =
       hitUd?.inspKey === "townLandmark"
@@ -173,6 +205,8 @@ export function wireUIAndInteractions(params: {
       ? hitLm.name
       : hitBldg
       ? hitBldg.addr || `Struct ${hitBldg.id}`
+      : hitRoad
+      ? hitRoad.name || `Road ${hitRoad.id}`
       : isNearPier
       ? `STA ${formatStation(approxStationTown(pt.x, pt.z, pierData.meta.curve))}`
       : `Town (${pt.x >= 0 ? "+" : ""}${pt.x.toFixed(0)}, ${pt.z >= 0 ? "+" : ""}${pt.z.toFixed(0)})`;
@@ -305,12 +339,147 @@ export function wireUIAndInteractions(params: {
     }
   }
 
+  function renderFloodModeUI(): void {
+    document
+      .querySelectorAll<HTMLElement>("#flood-mode-grid .mini-btn")
+      .forEach((b) =>
+        b.classList.toggle("active", b.dataset.floodMode === state.floodMode)
+      );
+    const badge = document.getElementById("flood-mode-badge");
+    if (badge) {
+      badge.textContent =
+        state.floodMode === "connected"
+          ? "CONNECTED"
+          : state.floodMode === "mcfrm2030"
+          ? "MC-FRM 2030"
+          : state.floodMode === "mcfrm2050"
+          ? "MC-FRM 2050"
+          : "MC-FRM 2070";
+    }
+  }
+
+  function renderRainfallUI(): void {
+    const slider = document.getElementById("rain-slider") as HTMLInputElement | null;
+    if (slider) slider.value = state.rainfallInHr.toFixed(1);
+    const lbl = document.getElementById("rain-label");
+    if (lbl) {
+      if (state.rainfallInHr <= 0) {
+        lbl.textContent = "0.0 in/hr · Dry";
+      } else {
+        const sc = floodEngine.getLastScorecard();
+        const pct = Math.round(sc.tideLockFactor * 100);
+        lbl.textContent = `${state.rainfallInHr.toFixed(1)} in/hr · ${pct}% Tide-Lock`;
+      }
+    }
+  }
+
+  function renderScenarioUI(): void {
+    const activeSet = new Set<ScenarioId>(state.activeScenarios);
+    document
+      .querySelectorAll<HTMLInputElement>("#scenario-list input[data-scenario]")
+      .forEach((chk) => {
+        const sid = chk.dataset.scenario as ScenarioId | undefined;
+        if (sid) chk.checked = activeSet.has(sid);
+      });
+    const cntLbl = document.getElementById("scenario-count-lbl");
+    if (cntLbl) {
+      cntLbl.textContent =
+        state.activeScenarios.length === 0
+          ? "Baseline"
+          : state.activeScenarios.length === 4
+          ? "All 4 Active"
+          : `${state.activeScenarios.length} Active`;
+    }
+  }
+
+  function syncFothCheckboxes(visible: boolean): void {
+    const layerChk = document.querySelector<HTMLInputElement>(
+      '#layer-list input[data-layer="modernization"]'
+    );
+    const syncChk = document.getElementById("chk-foth-sync") as HTMLInputElement | null;
+    if (layerChk) layerChk.checked = visible;
+    if (syncChk) syncChk.checked = visible;
+  }
+
   function applyTideNAVD88(valNAVD88: number, labelName: string | null = null): void {
+    if (state.floodMode !== "connected") {
+      state.floodMode = "connected";
+      renderFloodModeUI();
+    }
     state.waterLevelNAVD88 = valNAVD88;
-    if (labelName) state.tideLabel = labelName;
+    savedConnectedWaterLevel = valNAVD88;
+    if (labelName) {
+      state.tideLabel = labelName;
+      savedConnectedTideLabel = labelName;
+    }
     pier.updateWaterAndFloats(valNAVD88);
     water.setWaterLevel(valNAVD88);
     renderTideUI();
+    void floodEngine
+      .setFloodState({ floodMode: "connected", waterLevelNAVD88: valNAVD88 })
+      .then((sc) => {
+        impactScorecard.update(sc, state.datum);
+        renderRainfallUI();
+        inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
+      });
+  }
+
+  async function applyFloodMode(mode: FloodMode): Promise<void> {
+    if (state.floodMode === "connected" && mode !== "connected") {
+      savedConnectedWaterLevel = state.waterLevelNAVD88;
+      savedConnectedTideLabel = state.tideLabel;
+    }
+    state.floodMode = mode;
+    renderFloodModeUI();
+
+    let nextWater = savedConnectedWaterLevel;
+    if (mode !== "connected") {
+      nextWater = MCFRM_OPEN_SEA_LEVEL_NAVD88[mode];
+      state.tideLabel =
+        mode === "mcfrm2030"
+          ? "MC-FRM 2030"
+          : mode === "mcfrm2050"
+          ? "MC-FRM 2050"
+          : "MC-FRM 2070";
+    } else {
+      state.tideLabel = savedConnectedTideLabel;
+    }
+
+    state.waterLevelNAVD88 = nextWater;
+    pier.updateWaterAndFloats(nextWater);
+    water.setWaterLevel(nextWater);
+    renderTideUI();
+
+    const sc = await floodEngine.setFloodState({
+      floodMode: mode,
+      waterLevelNAVD88: nextWater,
+    });
+    impactScorecard.update(sc, state.datum);
+    renderRainfallUI();
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
+  }
+
+  async function applyRainfall(inHr: number): Promise<void> {
+    state.rainfallInHr = Math.max(0, Math.min(6, inHr));
+    const sc = await floodEngine.setFloodState({ rainfallInHr: state.rainfallInHr });
+    impactScorecard.update(sc, state.datum);
+    renderRainfallUI();
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
+  }
+
+  async function applyScenarios(ids: ScenarioId[]): Promise<void> {
+    const prevCount = state.activeScenarios.length;
+    state.activeScenarios = [...ids];
+    renderScenarioUI();
+    if (ids.length > 0 && prevCount === 0) {
+      sceneCtx.layers.setVisible("adaptationBarriers", true);
+      const barChk = document.querySelector<HTMLInputElement>(
+        '#layer-list input[data-layer="adaptationBarriers"]'
+      );
+      if (barChk) barChk.checked = true;
+    }
+    const sc = await floodEngine.setFloodState({ activeScenarios: ids });
+    impactScorecard.update(sc, state.datum);
     inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
   }
 
@@ -341,6 +510,7 @@ export function wireUIAndInteractions(params: {
       .forEach((b) => b.classList.toggle("active", b.dataset.datum === datum));
     updateDatumPresetButtons();
     renderTideUI();
+    impactScorecard.update(floodEngine.getLastScorecard(), state.datum);
     measure.refreshDatum(datum);
     inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
   }
@@ -603,6 +773,37 @@ export function wireUIAndInteractions(params: {
     env.applyWeather(btn.dataset.weather as WeatherKind);
   });
 
+  document.getElementById("flood-mode-grid")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-flood-mode]");
+    const mode = btn?.dataset.floodMode as FloodMode | undefined;
+    if (mode) void applyFloodMode(mode);
+  });
+
+  document.getElementById("rain-slider")?.addEventListener("input", (e) => {
+    const val = parseFloat((e.target as HTMLInputElement).value);
+    if (Number.isFinite(val)) void applyRainfall(val);
+  });
+
+  document.getElementById("scenario-list")?.addEventListener("change", (e) => {
+    const inp = e.target as HTMLInputElement;
+    if (inp.dataset.syncLayer === "modernization") {
+      sceneCtx.layers.setVisible("modernization", inp.checked);
+      syncFothCheckboxes(inp.checked);
+      return;
+    }
+    if (inp.dataset.scenario) {
+      const checked: ScenarioId[] = [];
+      document
+        .querySelectorAll<HTMLInputElement>("#scenario-list input[data-scenario]")
+        .forEach((el) => {
+          if (el.checked && el.dataset.scenario) {
+            checked.push(el.dataset.scenario as ScenarioId);
+          }
+        });
+      void applyScenarios(checked);
+    }
+  });
+
   document.getElementById("mode-grid")?.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]");
     if (btn?.dataset.mode) applyMode(btn.dataset.mode as VisualizationMode);
@@ -615,6 +816,11 @@ export function wireUIAndInteractions(params: {
     if (layerId === "labels") {
       state.showLabels = inp.checked;
       labels.setContainerVisible(state.showLabels);
+    } else if (layerId === "femaZones") {
+      void floodEngine.setFemaZonesVisible(inp.checked);
+    } else if (layerId === "modernization") {
+      sceneCtx.layers.setVisible("modernization", inp.checked);
+      syncFothCheckboxes(inp.checked);
     } else if (sceneCtx.layers.getLayer(layerId)) {
       sceneCtx.layers.setVisible(layerId, inp.checked);
       if (layerId === "ccsBathy" || layerId === "shore") {
@@ -664,6 +870,10 @@ export function wireUIAndInteractions(params: {
 
   // Initial sync
   updateDatumPresetButtons();
+  renderFloodModeUI();
+  renderRainfallUI();
+  renderScenarioUI();
+  syncFothCheckboxes(sceneCtx.layers.isVisible("modernization"));
   applyTideNAVD88(9.3 - NAVD88_IN_MLW, "MHW");
   env.applyDateIso(env.state.isoDate);
   env.applySun(10.5);
@@ -684,9 +894,14 @@ export function wireUIAndInteractions(params: {
     inspector,
     measure,
     search,
+    floodEngine,
+    impactScorecard,
     applyTideNAVD88,
     setDatum,
     applyMode,
+    applyFloodMode,
+    applyRainfall,
+    applyScenarios,
     registerRaycastTarget,
   };
 }

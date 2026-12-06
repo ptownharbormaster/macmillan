@@ -5,6 +5,7 @@ import { createPierTextures } from "./core/textures";
 import type { PierData } from "./core/types";
 import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
+import { createFloodEngine } from "./sim/floodEngine";
 import { buildTownBuildings } from "./town/buildings";
 import { buildCoastalStructures } from "./town/coastalStructures";
 import { buildLandmarks } from "./town/landmarks";
@@ -12,6 +13,7 @@ import { buildRoadsAndCanopy } from "./town/roadsAndCanopy";
 import { initTownTerrain, type LoadedTileInfo } from "./town/terrain";
 import { createWaterSurface, type WaterSurfaceController } from "./town/waterShader";
 import { wireUIAndInteractions, type AppController } from "./ui/controls";
+import { createImpactScorecard } from "./ui/impactScorecard";
 import { createInspector } from "./ui/inspector";
 import { createLabelManager } from "./ui/labels";
 import { createMeasureTool } from "./ui/measure";
@@ -75,6 +77,8 @@ async function bootstrap(): Promise<AppController> {
   }
   earlyLoadedTiles.length = 0;
 
+  const impactScorecard = createImpactScorecard();
+
   let app!: AppController;
   const env = createEnvironment(sceneCtx, pier, water, textures, {
     onLiveTideNAVD88(waterLevelNAVD88, labelName) {
@@ -82,22 +86,37 @@ async function bootstrap(): Promise<AppController> {
     },
   });
 
-  const search = await createSearchBar({
-    sceneCtx,
-    townBuildings,
-    landmarks,
-    inspector,
-    getInspectorCtx: () =>
-      app
-        ? {
-            datum: app.state.datum,
-            waterLevelNAVD88: app.state.waterLevelNAVD88,
-          }
-        : {
-            datum: "MLW",
-            waterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
-          },
-  });
+  const [search, floodEngine] = await Promise.all([
+    createSearchBar({
+      sceneCtx,
+      townBuildings,
+      landmarks,
+      inspector,
+      getInspectorCtx: () =>
+        app
+          ? {
+              datum: app.state.datum,
+              waterLevelNAVD88: app.state.waterLevelNAVD88,
+            }
+          : {
+              datum: "MLW",
+              waterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+            },
+    }),
+    createFloodEngine({
+      sceneCtx,
+      terrain,
+      water,
+      townBuildings,
+      roadsAndCanopy,
+      labels,
+      inspector,
+      initialWaterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+      onScorecardUpdate(data) {
+        impactScorecard.update(data, app ? app.state.datum : "MLW");
+      },
+    }),
+  ]);
 
   app = wireUIAndInteractions({
     pierData,
@@ -114,6 +133,8 @@ async function bootstrap(): Promise<AppController> {
     inspector,
     measure,
     search,
+    floodEngine,
+    impactScorecard,
   });
 
   // Expose app context cleanly for modular Phases 1-3C extensions & debugging

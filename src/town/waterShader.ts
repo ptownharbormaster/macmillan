@@ -20,6 +20,18 @@ export interface WaterSurfaceController {
   setWind: (windDirDeg: number, windKt: number, timeSec: number) => void;
   ingestTerrainTile: (info: LoadedTileInfo) => void;
   setFloodMaskTexture: (tex: THREE.Texture | null) => void;
+  setMinReachGrids: (
+    townRawI16: Int16Array | null,
+    coreRawI16: Int16Array | null,
+    gridConfig?: {
+      townBounds?: TerrainBounds;
+      coreBounds?: TerrainBounds;
+      nx?: number;
+      nz?: number;
+    }
+  ) => void;
+  setFloodMaskEnabled: (enabled: boolean) => void;
+  getSeabedUniforms: () => Record<string, THREE.IUniform>;
 }
 
 const GRID_SEGMENTS = 240;
@@ -126,7 +138,7 @@ function buildRadiallyConcentratedWaterGeometry(bounds: TerrainBounds): THREE.Bu
   return geo;
 }
 
-const SHARED_DEPTH_GLSL = /* glsl */ `
+export const SHARED_DEPTH_GLSL = /* glsl */ `
 uniform sampler2D uDepthTex;
 uniform vec2 uDepthTexSize;
 uniform vec2 uDepthMin;
@@ -267,17 +279,58 @@ uniform float uDayFactor;
 uniform sampler2D uFloodMaskTex;
 uniform float uUseFloodMask;
 
+uniform sampler2D uReachTownTex;
+uniform vec2 uReachTownSize;
+uniform vec2 uReachTownMin;
+uniform vec2 uReachTownMax;
+uniform vec2 uReachTownSpan;
+
+uniform sampler2D uReachCoreTex;
+uniform vec2 uReachCoreSize;
+uniform vec2 uReachCoreMin;
+uniform vec2 uReachCoreMax;
+uniform vec2 uReachCoreSpan;
+uniform float uHasReachGrids;
+
 ${SHARED_DEPTH_GLSL}
 
 varying vec3 vWorldPos;
 varying vec3 vWaveNormal;
 varying float vWavePhase;
 
+float sampleCellPacked(sampler2D tex, vec2 texSize, vec2 gridMin, vec2 gridSpan, vec2 xz) {
+  vec2 uv = clamp((xz - gridMin) / gridSpan, vec2(0.0), vec2(1.0));
+  vec2 cell = clamp(floor(uv * texSize), vec2(0.0), texSize - 1.0);
+  return decodeElev(texture2D(tex, (cell + 0.5) / texSize));
+}
+
+float sampleMinReach(vec2 xz) {
+  if (
+    xz.x >= uReachCoreMin.x && xz.x <= uReachCoreMax.x &&
+    xz.y >= uReachCoreMin.y && xz.y <= uReachCoreMax.y
+  ) {
+    return sampleCellPacked(uReachCoreTex, uReachCoreSize, uReachCoreMin, uReachCoreSpan, xz);
+  }
+  return sampleCellPacked(uReachTownTex, uReachTownSize, uReachTownMin, uReachTownSpan, xz);
+}
+
 void main() {
   if (uUseFloodMask > 0.5) {
-    vec2 maskUV = clamp((vWorldPos.xz - uDepthMin) / uDepthSize, 0.0, 1.0);
-    if (texture2D(uFloodMaskTex, maskUV).r < 0.5) {
-      discard;
+    if (uHasReachGrids > 0.5) {
+      if (
+        vWorldPos.x >= uReachTownMin.x && vWorldPos.x <= uReachTownMax.x &&
+        vWorldPos.z >= uReachTownMin.y && vWorldPos.z <= uReachTownMax.y
+      ) {
+        float minReach = sampleMinReach(vWorldPos.xz);
+        if (uWaterLevel < minReach - 0.03) {
+          discard;
+        }
+      }
+    } else {
+      vec2 maskUV = clamp((vWorldPos.xz - uDepthMin) / uDepthSize, 0.0, 1.0);
+      if (texture2D(uFloodMaskTex, maskUV).r < 0.5) {
+        discard;
+      }
     }
   }
 
@@ -429,7 +482,7 @@ export async function createWaterSurface(
   }
   const lod2DepthTex = createPackedDataTexture(l2Data, l2W, l2H);
 
-  // Default 1x1 white flood mask (all floodable; Phase 3A swaps in connected flood texture)
+  // Default 1x1 white flood mask + 512x384 dual-grid minReach textures
   const defaultFloodTex = new THREE.DataTexture(
     new Uint8Array([255, 255, 255, 255]),
     1,
@@ -438,6 +491,13 @@ export async function createWaterSurface(
     THREE.UnsignedByteType
   );
   defaultFloodTex.needsUpdate = true;
+
+  const REACH_W = 512;
+  const REACH_H = 384;
+  const reachTownBytes = new Uint8Array(REACH_W * REACH_H * 4);
+  const reachCoreBytes = new Uint8Array(REACH_W * REACH_H * 4);
+  const reachTownTex = createPackedDataTexture(reachTownBytes, REACH_W, REACH_H);
+  const reachCoreTex = createPackedDataTexture(reachCoreBytes, REACH_W, REACH_H);
 
   const uniforms = {
     uTime: { value: 0 },
@@ -456,6 +516,19 @@ export async function createWaterSurface(
     uDayFactor: { value: 1.0 },
     uFloodMaskTex: { value: defaultFloodTex as THREE.Texture },
     uUseFloodMask: { value: 0.0 },
+
+    uReachTownTex: { value: reachTownTex },
+    uReachTownSize: { value: new THREE.Vector2(REACH_W, REACH_H) },
+    uReachTownMin: { value: new THREE.Vector2(-20000, -14000) },
+    uReachTownMax: { value: new THREE.Vector2(12000, 10000) },
+    uReachTownSpan: { value: new THREE.Vector2(32000, 24000) },
+
+    uReachCoreTex: { value: reachCoreTex },
+    uReachCoreSize: { value: new THREE.Vector2(REACH_W, REACH_H) },
+    uReachCoreMin: { value: new THREE.Vector2(-8000, -6000) },
+    uReachCoreMax: { value: new THREE.Vector2(8000, 6000) },
+    uReachCoreSpan: { value: new THREE.Vector2(16000, 12000) },
+    uHasReachGrids: { value: 0.0 },
 
     uDepthTex: { value: depthTex },
     uDepthTexSize: { value: new THREE.Vector2(wd.nx, wd.nz) },
@@ -569,11 +642,89 @@ export async function createWaterSurface(
     setFloodMaskTexture(tex: THREE.Texture | null) {
       if (tex) {
         uniforms.uFloodMaskTex.value = tex;
+        uniforms.uHasReachGrids.value = 0.0;
         uniforms.uUseFloodMask.value = 1.0;
       } else {
         uniforms.uFloodMaskTex.value = defaultFloodTex;
-        uniforms.uUseFloodMask.value = 0.0;
+        if (uniforms.uHasReachGrids.value < 0.5) {
+          uniforms.uUseFloodMask.value = 0.0;
+        }
       }
+    },
+    setMinReachGrids(
+      townRawI16: Int16Array | null,
+      coreRawI16: Int16Array | null,
+      gridConfig?: {
+        townBounds?: TerrainBounds;
+        coreBounds?: TerrainBounds;
+        nx?: number;
+        nz?: number;
+      }
+    ) {
+      if (!townRawI16 || !coreRawI16) {
+        uniforms.uHasReachGrids.value = 0.0;
+        uniforms.uUseFloodMask.value = 0.0;
+        return;
+      }
+      if (gridConfig?.townBounds) {
+        const tb = gridConfig.townBounds;
+        uniforms.uReachTownMin.value.set(tb.xMin, tb.zMin);
+        uniforms.uReachTownMax.value.set(tb.xMax, tb.zMax);
+        uniforms.uReachTownSpan.value.set(tb.xMax - tb.xMin, tb.zMax - tb.zMin);
+      }
+      if (gridConfig?.coreBounds) {
+        const cb = gridConfig.coreBounds;
+        uniforms.uReachCoreMin.value.set(cb.xMin, cb.zMin);
+        uniforms.uReachCoreMax.value.set(cb.xMax, cb.zMax);
+        uniforms.uReachCoreSpan.value.set(cb.xMax - cb.xMin, cb.zMax - cb.zMin);
+      }
+      const expected = REACH_W * REACH_H;
+      const n = Math.min(expected, townRawI16.length, coreRawI16.length);
+      for (let i = 0; i < n; i++) {
+        const rT = townRawI16[i];
+        const uT = ((rT < -32768 ? -32768 : rT > 32767 ? 32767 : rT) + 32768) & 0xffff;
+        const o = i * 4;
+        reachTownBytes[o] = (uT >> 8) & 0xff;
+        reachTownBytes[o + 1] = uT & 0xff;
+        reachTownBytes[o + 2] = 255;
+        reachTownBytes[o + 3] = 255;
+
+        const rC = coreRawI16[i];
+        const uC = ((rC < -32768 ? -32768 : rC > 32767 ? 32767 : rC) + 32768) & 0xffff;
+        reachCoreBytes[o] = (uC >> 8) & 0xff;
+        reachCoreBytes[o + 1] = uC & 0xff;
+        reachCoreBytes[o + 2] = 255;
+        reachCoreBytes[o + 3] = 255;
+      }
+      reachTownTex.needsUpdate = true;
+      reachCoreTex.needsUpdate = true;
+      uniforms.uHasReachGrids.value = 1.0;
+      uniforms.uUseFloodMask.value = 1.0;
+    },
+    setFloodMaskEnabled(enabled: boolean) {
+      uniforms.uUseFloodMask.value = enabled ? 1.0 : 0.0;
+    },
+    getSeabedUniforms() {
+      return {
+        uDepthTex: uniforms.uDepthTex,
+        uDepthTexSize: uniforms.uDepthTexSize,
+        uDepthMin: uniforms.uDepthMin,
+        uDepthSize: uniforms.uDepthSize,
+        uLod1DepthTex: uniforms.uLod1DepthTex,
+        uLod1TexSize: uniforms.uLod1TexSize,
+        uLod1Min: uniforms.uLod1Min,
+        uLod1Max: uniforms.uLod1Max,
+        uLod1Size: uniforms.uLod1Size,
+        uHasLod1: uniforms.uHasLod1,
+        uLod2DepthTex: uniforms.uLod2DepthTex,
+        uLod2TexSize: uniforms.uLod2TexSize,
+        uLod2Min: uniforms.uLod2Min,
+        uLod2Max: uniforms.uLod2Max,
+        uLod2Size: uniforms.uLod2Size,
+        uHasLod2: uniforms.uHasLod2,
+        uFogColor: uniforms.uFogColor,
+        uFogDensity: uniforms.uFogDensity,
+      };
     },
   };
 }

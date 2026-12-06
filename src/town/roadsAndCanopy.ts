@@ -41,6 +41,7 @@ export interface RoadsAndCanopyController {
   treeCount: number;
   setRoadTint: (colorFn: RoadColorFn) => void;
   resetRoadTints: () => void;
+  getRoadFromHit: (obj: THREE.Object3D, faceIndex?: number | null) => RoadSegment | null;
 }
 
 const ROAD_STYLE: Record<
@@ -127,10 +128,12 @@ function makeRoadRibbons(segments: RoadSegment[]): {
   roadMesh: THREE.Mesh;
   markingsMesh: THREE.Mesh;
   roadVertRanges: RoadVertRange[];
+  triToSegmentIdx: Int32Array;
   baseColors: Float32Array;
 } {
   const pos: number[] = [];
   const col: number[] = [];
+  const triToSegmentIdx: number[] = [];
   const roadVertRanges: RoadVertRange[] = [];
 
   const markPos: number[] = [];
@@ -230,6 +233,7 @@ function makeRoadRibbons(segments: RoadSegment[]): {
       for (let k = 0; k < 6; k++) {
         col.push(tmpCol.r, tmpCol.g, tmpCol.b);
       }
+      triToSegmentIdx.push(sIdx, sIdx);
     }
 
     const vEnd = pos.length / 3;
@@ -267,7 +271,12 @@ function makeRoadRibbons(segments: RoadSegment[]): {
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.name = "town-roads-ribbons";
   roadMesh.receiveShadow = true;
-  (roadMesh.userData as ClickableUserData).noExport = true;
+  roadMesh.geometry.computeBoundsTree(
+    { indirect: true } as unknown as Parameters<THREE.BufferGeometry["computeBoundsTree"]>[0]
+  );
+  const roadUd = roadMesh.userData as ClickableUserData;
+  roadUd.inspKey = "townRoad";
+  roadUd.noExport = true;
 
   const markGeo = new THREE.BufferGeometry();
   markGeo.setAttribute("position", new THREE.Float32BufferAttribute(markPos, 3));
@@ -289,7 +298,13 @@ function makeRoadRibbons(segments: RoadSegment[]): {
   markingsMesh.receiveShadow = true;
   (markingsMesh.userData as ClickableUserData).noExport = true;
 
-  return { roadMesh, markingsMesh, roadVertRanges, baseColors };
+  return {
+    roadMesh,
+    markingsMesh,
+    roadVertRanges,
+    triToSegmentIdx: new Int32Array(triToSegmentIdx),
+    baseColors,
+  };
 }
 
 function addCorridorLabels(
@@ -451,7 +466,7 @@ export async function buildRoadsAndCanopy(
   sceneCtx.layers.registerLayer("roads", roadsGroup, true);
   sceneCtx.scene.add(roadsGroup);
 
-  const { roadMesh, markingsMesh, roadVertRanges, baseColors } = makeRoadRibbons(
+  const { roadMesh, markingsMesh, roadVertRanges, triToSegmentIdx, baseColors } = makeRoadRibbons(
     roadsData.segments
   );
   roadsGroup.add(roadMesh, markingsMesh);
@@ -643,6 +658,22 @@ export async function buildRoadsAndCanopy(
   if (deciduousCount > 0) canopyGroup.add(decIm);
   sceneCtx.setupCsmObject(canopyGroup);
 
+  function getRoadFromHit(
+    obj: THREE.Object3D,
+    faceIndex?: number | null
+  ): RoadSegment | null {
+    if (obj !== roadMesh || faceIndex === undefined || faceIndex === null || faceIndex < 0) {
+      return null;
+    }
+    const geomIndex = roadMesh.geometry.index;
+    const origTriIdx = geomIndex
+      ? Math.floor(geomIndex.getX(faceIndex * 3) / 3)
+      : faceIndex;
+    if (origTriIdx < 0 || origTriIdx >= triToSegmentIdx.length) return null;
+    const idx = triToSegmentIdx[origTriIdx];
+    return roadsData.segments[idx] ?? null;
+  }
+
   return {
     roadsGroup,
     canopyGroup,
@@ -653,5 +684,6 @@ export async function buildRoadsAndCanopy(
     treeCount: count,
     setRoadTint,
     resetRoadTints,
+    getRoadFromHit,
   };
 }
