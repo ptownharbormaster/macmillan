@@ -1,0 +1,886 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T04:32:48.727149+00:00",
+  "conventions": {
+    "crs": "EPSG:2249",
+    "originStatePlaneFtUS": {
+      "E0": 1013485.78,
+      "N0": 2846356.57
+    },
+    "axes": "+X = East (E - E0), +Y = Up (ft NAVD88), -Z = North (Z = -(N - N0))",
+    "verticalDatum": "NAVD88",
+    "verticalUnit": "ft",
+    "navd88InMlwFt": 4.95,
+    "rowOrder": "row 0 = zMin (Northmost edge, N_max), increasing toward zMax (Southmost edge, N_min)",
+    "colOrder": "col 0 = xMin (Westmost edge, E_min), increasing toward xMax (Eastmost edge, E_max)",
+    "cellMapping": "cell (row, col) covers [xMin + col*dx, xMin + (col+1)*dx] x [zMin + row*dz, zMin + (row+1)*dz]",
+    "int16Binary": {
+      "dtype": "int16",
+      "endianness": "little",
+      "scaleFt": 0.02,
+      "offsetFt": 0.0,
+      "nodata": -32768,
+      "formula": "int16Value * 0.02"
+    },
+    "uint8DepthBinary": {
+      "dtype": "uint8",
+      "scaleFt": 0.1,
+      "offsetFt": 0.0,
+      "dryValue": 0,
+      "maxLandFt": 25.4,
+      "openWaterSentinelByte": 255,
+      "formula": "uint8Value * 0.1"
+    }
+  },
+  "grids": {
+    "town": {
+      "id": "town",
+      "label": "Town Core (Full Peninsula)",
+      "nx": 512,
+      "nz": 384,
+      "xMin": -20000.0,
+      "xMax": 12000.0,
+      "zMin": -14000.0,
+      "zMax": 10000.0,
+      "dx": 62.5,
+      "dz": 62.5
+    },
+    "core": {
+      "id": "core",
+      "label": "Urban Waterfront",
+      "nx": 512,
+      "nz": 384,
+      "xMin": -8000.0,
+      "xMax": 8000.0,
+      "zMin": -6000.0,
+      "zMax": 6000.0,
+      "dx": 31.25,
+      "dz": 31.25
+    }
+  },
+  "layers": {
+    "demTown": {
+      "file": "dem_town.bin",
+      "grid": "town",
+      "dtype": "int16",
+      "minFt": -205.1,
+      "maxFt": 117.17
+    },
+    "demCore": {
+      "file": "dem_core.bin",
+      "grid": "core",
+      "dtype": "int16",
+      "minFt": -114.11,
+      "maxFt": 108.67
+    },
+    "reachBaselineTown": {
+      "file": "reach_baseline_town.bin",
+      "grid": "town",
+      "dtype": "int16"
+    },
+    "reachBaselineCore": {
+      "file": "reach_baseline_core.bin",
+      "grid": "core",
+      "dtype": "int16"
+    },
+    "compoundPitsTown": {
+      "file": "compound_pits_town.bin",
+      "grid": "town",
+      "dtype": "uint8",
+      "minRaw": 0,
+      "maxRaw": 255,
+      "nonzeroCount": 31535
+    },
+    "compoundPitsCore": {
+      "file": "compound_pits_core.bin",
+      "grid": "core",
+      "dtype": "uint8",
+      "minRaw": 0,
+      "maxRaw": 238,
+      "nonzeroCount": 38791
+    },
+    "mcfrm": {
+      "years": [
+        2030,
+        2050,
+        2070
+      ],
+      "serviceMetadata": {
+        "2030": {
+          "serviceUrl": "https://gis.eea.mass.gov/imgsvr/rest/services/Imagery/mcfrm_2030_d1/ImageServer",
+          "srs": "EPSG:26986",
+          "nativePixelSizeM": 2.0,
+          "pixelType": "F32",
+          "noDataValues": [
+            3.3999999521443642e+38
+          ],
+          "openWaterSentinel": 9999,
+          "verifiedPixelUnit": "ft (depth above ground; min nonzero 0.16404 ft = 0.05 m)",
+          "townNativeSize": [
+            4908,
+            3689
+          ]
+        },
+        "2050": {
+          "serviceUrl": "https://gis.eea.mass.gov/imgsvr/rest/services/Imagery/mcfrm_2050_d1/ImageServer",
+          "srs": "EPSG:26986",
+          "nativePixelSizeM": 2.0,
+          "pixelType": "F32",
+          "noDataValues": [
+            3.3999999521443642e+38
+          ],
+          "openWaterSentinel": 9999,
+          "verifiedPixelUnit": "ft (depth above ground; min nonzero 0.16404 ft = 0.05 m)",
+          "townNativeSize": [
+            4908,
+            3689
+          ]
+        },
+        "2070": {
+          "serviceUrl": "https://gis.eea.mass.gov/imgsvr/rest/services/Imagery/mcfrm_2070_d1/ImageServer",
+          "srs": "EPSG:26986",
+          "nativePixelSizeM": 2.0,
+          "pixelType": "F32",
+          "noDataValues": [
+            3.3999999521443642e+38
+          ],
+          "openWaterSentinel": 9999,
+          "verifiedPixelUnit": "ft (depth above ground; min nonzero 0.16404 ft = 0.05 m)",
+          "townNativeSize": [
+            4908,
+            3689
+          ]
+        }
+      },
+      "outputs": {
+        "2030": {
+          "townFile": "mcfrm_2030_town.bin",
+          "coreFile": "mcfrm_2030_core.bin",
+          "townFloodLandCells": 24881,
+          "coreFloodLandCells": 8508,
+          "townStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 107627
+          },
+          "coreStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 99560
+          }
+        },
+        "2050": {
+          "townFile": "mcfrm_2050_town.bin",
+          "coreFile": "mcfrm_2050_core.bin",
+          "townFloodLandCells": 27894,
+          "coreFloodLandCells": 12221,
+          "townStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 112806
+          },
+          "coreStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 103273
+          }
+        },
+        "2070": {
+          "townFile": "mcfrm_2070_town.bin",
+          "coreFile": "mcfrm_2070_core.bin",
+          "townFloodLandCells": 30714,
+          "coreFloodLandCells": 24370,
+          "townStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 117643
+          },
+          "coreStats": {
+            "minRaw": 0,
+            "maxRaw": 255,
+            "nonzeroCount": 115422
+          }
+        }
+      }
+    },
+    "femaZones": {
+      "file": "fema_zones.json",
+      "count": 72,
+      "zoneCounts": {
+        "AE": 50,
+        "VE": 14,
+        "AO": 8
+      }
+    },
+    "assetExposure": {
+      "file": "asset_exposure.json",
+      "buildingCount": 3282,
+      "roadCount": 785,
+      "totalBldgValUsd": 11506779280,
+      "totalPropValUsd": 13377303980,
+      "totalRoadMiles": 61.38,
+      "femaBuildingCounts": {
+        "AE": 447,
+        "VE": 175,
+        "AO": 61
+      },
+      "femaRoadCounts": {
+        "AE": 210,
+        "VE": 41,
+        "AO": 6
+      },
+      "corridorRoadCounts": {
+        "west_end": 395,
+        "east_end": 120,
+        "route6": 43,
+        "bradford": 70,
+        "commercial": 79
+      },
+      "mcfrmFloodedBuildingCounts": {
+        "2030": 801,
+        "2050": 1070,
+        "2070": 1406
+      },
+      "pitImpactedBuildingCounts": {
+        "gt0_5ft": 605,
+        "gt1_0ft": 475
+      },
+      "benchmarksByWaterLevelNavd88": {
+        "8.5": {
+          "baselineFloodedBuildings": 23,
+          "baselineExposedValUsd": 73848000,
+          "baselineFloodedRoadSegs": 8,
+          "baselineFloodedRoadMiles": 1.18,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 22,
+              "savedBuildings": 1,
+              "savedValUsd": 4502200,
+              "floodedRoadSegs": 8,
+              "savedRoadSegs": 0,
+              "savedRoadMiles": 0.0
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 9,
+              "savedBuildings": 14,
+              "savedValUsd": 48148500,
+              "floodedRoadSegs": 5,
+              "savedRoadSegs": 3,
+              "savedRoadMiles": 0.3
+            },
+            "long_point_dike": {
+              "floodedBuildings": 23,
+              "savedBuildings": 0,
+              "savedValUsd": 0,
+              "floodedRoadSegs": 8,
+              "savedRoadSegs": 0,
+              "savedRoadMiles": 0.0
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 23,
+              "savedBuildings": 0,
+              "savedValUsd": 0,
+              "floodedRoadSegs": 8,
+              "savedRoadSegs": 0,
+              "savedRoadMiles": 0.0
+            },
+            "all": {
+              "floodedBuildings": 8,
+              "savedBuildings": 15,
+              "savedValUsd": 52650700,
+              "floodedRoadSegs": 5,
+              "savedRoadSegs": 3,
+              "savedRoadMiles": 0.3
+            }
+          }
+        },
+        "9.5": {
+          "baselineFloodedBuildings": 352,
+          "baselineExposedValUsd": 1903219660,
+          "baselineFloodedRoadSegs": 127,
+          "baselineFloodedRoadMiles": 16.66,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 255,
+              "savedBuildings": 97,
+              "savedValUsd": 338044900,
+              "floodedRoadSegs": 105,
+              "savedRoadSegs": 22,
+              "savedRoadMiles": 1.1
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 276,
+              "savedBuildings": 76,
+              "savedValUsd": 315425800,
+              "floodedRoadSegs": 99,
+              "savedRoadSegs": 28,
+              "savedRoadMiles": 1.48
+            },
+            "long_point_dike": {
+              "floodedBuildings": 333,
+              "savedBuildings": 19,
+              "savedValUsd": 275892760,
+              "floodedRoadSegs": 126,
+              "savedRoadSegs": 1,
+              "savedRoadMiles": 0.02
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 232,
+              "savedBuildings": 120,
+              "savedValUsd": 524918000,
+              "floodedRoadSegs": 93,
+              "savedRoadSegs": 34,
+              "savedRoadMiles": 2.2
+            },
+            "all": {
+              "floodedBuildings": 39,
+              "savedBuildings": 313,
+              "savedValUsd": 1466675260,
+              "floodedRoadSegs": 37,
+              "savedRoadSegs": 90,
+              "savedRoadMiles": 4.99
+            }
+          }
+        },
+        "10.5": {
+          "baselineFloodedBuildings": 622,
+          "baselineExposedValUsd": 3020933020,
+          "baselineFloodedRoadSegs": 189,
+          "baselineFloodedRoadMiles": 21.27,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 476,
+              "savedBuildings": 146,
+              "savedValUsd": 527175900,
+              "floodedRoadSegs": 150,
+              "savedRoadSegs": 39,
+              "savedRoadMiles": 2.16
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 514,
+              "savedBuildings": 108,
+              "savedValUsd": 451089200,
+              "floodedRoadSegs": 160,
+              "savedRoadSegs": 29,
+              "savedRoadMiles": 1.53
+            },
+            "long_point_dike": {
+              "floodedBuildings": 600,
+              "savedBuildings": 22,
+              "savedValUsd": 334951420,
+              "floodedRoadSegs": 188,
+              "savedRoadSegs": 1,
+              "savedRoadMiles": 0.02
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 362,
+              "savedBuildings": 260,
+              "savedValUsd": 874753100,
+              "floodedRoadSegs": 126,
+              "savedRoadSegs": 63,
+              "savedRoadMiles": 4.88
+            },
+            "all": {
+              "floodedBuildings": 84,
+              "savedBuildings": 538,
+              "savedValUsd": 2208788020,
+              "floodedRoadSegs": 52,
+              "savedRoadSegs": 137,
+              "savedRoadMiles": 8.79
+            }
+          }
+        },
+        "11.5": {
+          "baselineFloodedBuildings": 716,
+          "baselineExposedValUsd": 3467620420,
+          "baselineFloodedRoadSegs": 197,
+          "baselineFloodedRoadMiles": 21.55,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 551,
+              "savedBuildings": 165,
+              "savedValUsd": 577304700,
+              "floodedRoadSegs": 157,
+              "savedRoadSegs": 40,
+              "savedRoadMiles": 2.18
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 589,
+              "savedBuildings": 127,
+              "savedValUsd": 530455300,
+              "floodedRoadSegs": 168,
+              "savedRoadSegs": 29,
+              "savedRoadMiles": 1.53
+            },
+            "long_point_dike": {
+              "floodedBuildings": 692,
+              "savedBuildings": 24,
+              "savedValUsd": 342492420,
+              "floodedRoadSegs": 196,
+              "savedRoadSegs": 1,
+              "savedRoadMiles": 0.02
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 413,
+              "savedBuildings": 303,
+              "savedValUsd": 1084923000,
+              "floodedRoadSegs": 129,
+              "savedRoadSegs": 68,
+              "savedRoadMiles": 5.11
+            },
+            "all": {
+              "floodedBuildings": 94,
+              "savedBuildings": 622,
+              "savedValUsd": 2560406020,
+              "floodedRoadSegs": 54,
+              "savedRoadSegs": 143,
+              "savedRoadMiles": 9.02
+            }
+          }
+        },
+        "12.5": {
+          "baselineFloodedBuildings": 792,
+          "baselineExposedValUsd": 3908843700,
+          "baselineFloodedRoadSegs": 210,
+          "baselineFloodedRoadMiles": 22.67,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 615,
+              "savedBuildings": 177,
+              "savedValUsd": 643224100,
+              "floodedRoadSegs": 169,
+              "savedRoadSegs": 41,
+              "savedRoadMiles": 2.25
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 652,
+              "savedBuildings": 140,
+              "savedValUsd": 578222100,
+              "floodedRoadSegs": 181,
+              "savedRoadSegs": 29,
+              "savedRoadMiles": 1.53
+            },
+            "long_point_dike": {
+              "floodedBuildings": 788,
+              "savedBuildings": 4,
+              "savedValUsd": 23172000,
+              "floodedRoadSegs": 209,
+              "savedRoadSegs": 1,
+              "savedRoadMiles": 0.02
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 452,
+              "savedBuildings": 340,
+              "savedValUsd": 1268508900,
+              "floodedRoadSegs": 132,
+              "savedRoadSegs": 78,
+              "savedRoadMiles": 6.11
+            },
+            "all": {
+              "floodedBuildings": 128,
+              "savedBuildings": 664,
+              "savedValUsd": 2538357700,
+              "floodedRoadSegs": 56,
+              "savedRoadSegs": 154,
+              "savedRoadMiles": 10.11
+            }
+          }
+        },
+        "13.5": {
+          "baselineFloodedBuildings": 1051,
+          "baselineExposedValUsd": 4779405280,
+          "baselineFloodedRoadSegs": 315,
+          "baselineFloodedRoadMiles": 28.65,
+          "scenarios": {
+            "ryder_dune": {
+              "floodedBuildings": 859,
+              "savedBuildings": 192,
+              "savedValUsd": 698244600,
+              "floodedRoadSegs": 275,
+              "savedRoadSegs": 40,
+              "savedRoadMiles": 2.09
+            },
+            "west_end_barriers": {
+              "floodedBuildings": 1051,
+              "savedBuildings": 0,
+              "savedValUsd": 0,
+              "floodedRoadSegs": 315,
+              "savedRoadSegs": 0,
+              "savedRoadMiles": 0.0
+            },
+            "long_point_dike": {
+              "floodedBuildings": 1051,
+              "savedBuildings": 0,
+              "savedValUsd": 0,
+              "floodedRoadSegs": 315,
+              "savedRoadSegs": 0,
+              "savedRoadMiles": 0.0
+            },
+            "east_end_corridor": {
+              "floodedBuildings": 674,
+              "savedBuildings": 377,
+              "savedValUsd": 1369728900,
+              "floodedRoadSegs": 229,
+              "savedRoadSegs": 86,
+              "savedRoadMiles": 6.4
+            },
+            "all": {
+              "floodedBuildings": 482,
+              "savedBuildings": 569,
+              "savedValUsd": 2067973500,
+              "floodedRoadSegs": 189,
+              "savedRoadSegs": 126,
+              "savedRoadMiles": 8.49
+            }
+          }
+        }
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "ryder_dune",
+      "name": "Ryder St / Lopes Square Dune & Seawall Berm",
+      "shortName": "Ryder Dune +14'",
+      "crestFt": 14.0,
+      "widthFt": 45.0,
+      "description": "Engineered coastal dune berm, sheet-pile seawall, and MacMillan Pier approach floodgate (+14.0' NAVD88) sealing the Ryder St / Lopes Square / Town Hall harbor entry corridor.",
+      "polylines": [
+        [
+          [
+            -1620.0,
+            1480.0
+          ],
+          [
+            -1250.0,
+            1100.0
+          ],
+          [
+            -820.0,
+            560.0
+          ],
+          [
+            -420.0,
+            260.0
+          ],
+          [
+            -240.0,
+            15.0
+          ],
+          [
+            60.0,
+            -15.0
+          ],
+          [
+            180.0,
+            -450.0
+          ],
+          [
+            360.0,
+            -860.0
+          ],
+          [
+            500.0,
+            -1240.0
+          ]
+        ]
+      ],
+      "townBin": "scenarios/ryder_dune_town.bin",
+      "coreBin": "scenarios/ryder_dune_core.bin"
+    },
+    {
+      "id": "west_end_barriers",
+      "name": "West End Commercial St / Shank Painter Deployable Barriers",
+      "shortName": "West End +13.5'",
+      "crestFt": 13.5,
+      "widthFt": 45.0,
+      "description": "Harborfront seawall raising and deployable flood barriers (+13.5' NAVD88) protecting West End Commercial St, USCG Station / Flyer's Boatyard shoreline, Bradford St, and Shank Painter.",
+      "polylines": [
+        [
+          [
+            -1620.0,
+            1480.0
+          ],
+          [
+            -1780.0,
+            1980.0
+          ],
+          [
+            -1960.0,
+            2480.0
+          ],
+          [
+            -2260.0,
+            3080.0
+          ],
+          [
+            -2520.0,
+            3660.0
+          ],
+          [
+            -2780.0,
+            4260.0
+          ],
+          [
+            -3040.0,
+            4880.0
+          ],
+          [
+            -3280.0,
+            5180.0
+          ]
+        ]
+      ],
+      "townBin": "scenarios/west_end_barriers_town.bin",
+      "coreBin": "scenarios/west_end_barriers_core.bin"
+    },
+    {
+      "id": "long_point_dike",
+      "name": "Long Point Dike Reinforcement & Tidal Gate",
+      "shortName": "Long Pt Dike +13.5'",
+      "crestFt": 13.5,
+      "widthFt": 45.0,
+      "description": "Armor-stone crest raising and tidal check-gate (+13.5' NAVD88) along West End Breakwater and Long Point Dike sealing overtopping pathways into the West End Moors & Salt Meadow.",
+      "polylines": [
+        [
+          [
+            -2900.0,
+            4220.0
+          ],
+          [
+            -3080.0,
+            4680.0
+          ],
+          [
+            -3260.0,
+            5060.0
+          ],
+          [
+            -3299.0,
+            5167.0
+          ],
+          [
+            -3298.9,
+            5167.37
+          ],
+          [
+            -3296.6,
+            5213.03
+          ],
+          [
+            -3287.17,
+            5247.04
+          ],
+          [
+            -2835.75,
+            6769.54
+          ],
+          [
+            -2544.88,
+            7764.29
+          ],
+          [
+            -2330.05,
+            8481.21
+          ],
+          [
+            -2313.66,
+            8526.19
+          ],
+          [
+            -2303.8,
+            8560.95
+          ],
+          [
+            -2125.7,
+            8820.95
+          ],
+          [
+            -1981.18,
+            9029.13
+          ],
+          [
+            -1892.77,
+            9162.7
+          ],
+          [
+            -1831.28,
+            9254.69
+          ],
+          [
+            -1707.56,
+            9357.64
+          ],
+          [
+            -1668.58,
+            9386.85
+          ],
+          [
+            -1570.43,
+            9468.0
+          ],
+          [
+            -1523.92,
+            9506.57
+          ],
+          [
+            -1426.75,
+            9589.27
+          ],
+          [
+            -1280.41,
+            9720.81
+          ],
+          [
+            -1133.39,
+            9834.48
+          ],
+          [
+            -1107.08,
+            9857.51
+          ],
+          [
+            -947.57,
+            10002.19
+          ],
+          [
+            -864.03,
+            10071.89
+          ],
+          [
+            -804.24,
+            10119.88
+          ],
+          [
+            -735.76,
+            10176.27
+          ],
+          [
+            -684.55,
+            10221.73
+          ],
+          [
+            -615.43,
+            10278.9
+          ],
+          [
+            -600.0,
+            10280.0
+          ],
+          [
+            -150.0,
+            10180.0
+          ],
+          [
+            50.0,
+            10050.0
+          ]
+        ]
+      ],
+      "townBin": "scenarios/long_point_dike_town.bin",
+      "coreBin": "scenarios/long_point_dike_core.bin"
+    },
+    {
+      "id": "east_end_corridor",
+      "name": "East End Commercial St / Route 6 Corridor & Revetment",
+      "shortName": "East End +14'",
+      "crestFt": 14.0,
+      "widthFt": 50.0,
+      "description": "Coastal revetment, bulkhead raising, and Route 6 / East Harbor spillway flood protection (+14.0' NAVD88) shielding East End Commercial St, Bradford St, and Route 6 evacuation approaches.",
+      "polylines": [
+        [
+          [
+            550.0,
+            -1280.0
+          ],
+          [
+            1150.0,
+            -1680.0
+          ],
+          [
+            1950.0,
+            -2260.0
+          ],
+          [
+            2800.0,
+            -2760.0
+          ],
+          [
+            3600.0,
+            -3120.0
+          ],
+          [
+            4200.0,
+            -3340.0
+          ],
+          [
+            5200.0,
+            -3660.0
+          ],
+          [
+            6200.0,
+            -3960.0
+          ],
+          [
+            7200.0,
+            -4220.0
+          ],
+          [
+            8000.0,
+            -4550.0
+          ],
+          [
+            8800.0,
+            -4600.0
+          ],
+          [
+            9800.0,
+            -4550.0
+          ],
+          [
+            10250.0,
+            -4750.0
+          ],
+          [
+            10050.0,
+            -5450.0
+          ],
+          [
+            9550.0,
+            -5520.0
+          ],
+          [
+            9000.0,
+            -5650.0
+          ]
+        ],
+        [
+          [
+            8450.0,
+            -4950.0
+          ],
+          [
+            9000.0,
+            -5400.0
+          ],
+          [
+            9550.0,
+            -5520.0
+          ]
+        ]
+      ],
+      "townBin": "scenarios/east_end_corridor_town.bin",
+      "coreBin": "scenarios/east_end_corridor_core.bin"
+    }
+  ],
+  "combinedScenario": {
+    "id": "all",
+    "name": "All 4 Coastal Resilience Projects Combined",
+    "townBin": "scenarios/all_town.bin",
+    "coreBin": "scenarios/all_core.bin"
+  },
+  "bundleSizeBytes": {
+    "raw": 8433607,
+    "gzipTransfer": 3880628
+  }
+}

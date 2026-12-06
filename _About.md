@@ -1,21 +1,23 @@
-# MacMillan Pier 3D Digital Twin
+# Town of Provincetown & MacMillan Pier 3D Digital Twin
 
-Self-contained, survey-accurate interactive 3D digital twin and `.obj` mesh of **MacMillan Pier** (Provincetown, MA), compiled from the Town's authoritative engineering plans, GIS layers, and condition surveys.
+Interactive, survey-accurate 3D digital twin and WebGL coastal engineering, flood-resilience, marine operations, and town planning simulator for the **Town of Provincetown** and **MacMillan Pier** (Provincetown, MA).
 
-**Last Built:** December 4, 2026
+**Last Built:** December 6, 2026
 
 ---
 
-## Key Files
+## Architecture & Key Files
 
-- `index.html` — GitHub Pages entry point (identical self-contained copy of `MacMillan_Pier_3D_Digital_Twin.html`).
-- `MacMillan_Pier_3D_Digital_Twin.html` — Self-contained interactive Three.js WebGL application (zero external network dependencies; opens directly via `file://` in any modern browser).
-- `MacMillan_Pier_3D_Model.obj` — Standard 3D mesh export (US feet, `+Y` up in feet MLW, named object groups for Blender, QGIS 3D, SketchUp, or CAD).
-- `README.md` — Public GitHub repository overview and live site link.
-- `.nojekyll` — Disables Jekyll processing on GitHub Pages so static assets serve directly.
-- `build/build_digital_twin.py` — Deterministic Python build script that samples real GIS/bathymetry sources, generates the `.obj`, and compiles the HTML.
-- `build/viewer_template.html` — Source HTML/CSS/Three.js template.
-- `build/vendor/three.min.js` — Vendored Three.js r128 UMD bundle for offline execution.
+- `index.html` & `src/styles/main.css` — Application shell, top camera/search bar, left engineering drawer, floating Inspector, Town Impact Scorecard HUD, 3D callout labels layer, and compass.
+- `src/main.ts` — Parallel async asset loader, Three.js `r174` render loop (`60 fps` target with software-renderer adaptive pacing), and module orchestration.
+- `src/core/` — Canonical coordinate & datum transforms (`coords.ts`), Three.js scene/CSM/BVH initialization (`scene.ts`), procedural textures (`textures.ts`), and shared TypeScript contracts (`types.ts`).
+- `src/pier/buildMacMillanPier.ts` — Survey-accurate MacMillan Pier & 2019 Marina builder (70 pile bents, wave attenuator, West Float spaces `1W–10W`, `54'` watersheet grid, 16 MacMillan Wharf, ferry barges, CCS 2025 50cm bathymetry & sonar targets, Foth Phase 1 overlay).
+- `src/town/` — Streamed LOD0/1/2 terrain tiles (`terrain.ts`), GPU coastal water shader with shoreline foam & hydrological connectivity masking (`waterShader.ts`), 6 coastal structures (`coastalStructures.ts`), `3,282` MassGIS buildings w/ parcel attributes (`buildings.ts`), `11` hero architectural landmarks (`landmarks.ts`), and `785` road/trail/runway ribbons + `7,767` instanced trees (`roadsAndCanopy.ts`).
+- `src/sim/` — Coastal flood simulation & MA CZM MC-FRM / rainfall / FEMA engine (`floodEngine.ts`), adaptation barrier scenario manager (`scenarios.ts`), full-harbor wave exposure / UKC / moorings / eelgrass / flashing Nav Aids / dynamic vessels (`marineOps.ts`), solar shadow day-sweep (`solarAnalysis.ts`), 72-ray BVH viewshed & proposed massing sandbox (`viewshed.ts`), flood-aware Dijkstra emergency routing (`routing.ts`), and Town X-Ray underground infrastructure + GeoJSON importer (`townXray.ts`).
+- `src/env/environment.ts` — Astronomical solar ephemeris (`42.0497° N, 70.1822° W`), weather/atmosphere/precipitation system, and live NOAA `PVHM3` + `KPVC` METAR + Open-Meteo Weather & Marine feeds.
+- `src/ui/` — UI controls & pointer interactions (`controls.ts`), Asset Inspector (`inspector.ts`), Town Impact Scorecard HUD (`impactScorecard.ts`), fuzzy search (`search.ts`), 3D callout labels (`labels.ts`), 3D measure tool (`measure.ts`), and ROI `.glb`/`.obj` exporter (`roiExport.ts`).
+- `pipeline/` & `scripts/` — Deterministic Python GIS open-data build pipeline and verification suites producing compact binary/JSON runtime assets under `public/data/`.
+- `.github/workflows/deploy-pages.yml` — Automated GitHub Actions build (`tsc --noEmit` + `vite build`) and GitHub Pages deployment.
 
 ---
 
@@ -28,32 +30,28 @@ Self-contained, survey-accurate interactive 3D digital twin and `.obj` mesh of *
 
 ## Authoritative Data Sources & Datums
 
-- **Coordinate Reference Frame:** Locked to Massachusetts State Plane Mainland US Survey Feet (`EPSG:2249`), straight shaft bearing `S 50°47'51" E` (`129.2025°`), with `R = 1,200 ft` horizontal curve (`PC 1+98.18`, `PT 4+37.81`, `Δ = 11°26'30"`).
-- **Vertical Datum:** Mean Low Water (`MLW = 0.0 ft`), with NOAA Station `8446121` & BCE tidal offsets: `MLLW -0.33'`, `NGVD29 +4.10'`, `NAVD88 +4.95'`, `MHW +9.30'`, `MHHW +9.75'`, `HTL +11.60'`, `100-Yr Storm Surge +18.95'`.
-- **Fixed Pier & Ferry Barge:** Fay, Spofford & Thorndike 2003 As-Built Plans (`TP-090` Sheets 1–4, 10–11, 16–18, 26, 29, 34–35) — all 70 pile bents, concrete pile caps, steel pipe/TaperTube piles with 16" PVC jackets, 4 below-deck stabilizer units, North (`270'`) & South (`208'`) Finger Piers, Harbormaster Building (`30'×20'`), and `87'×30'` + `40'×16'` Steel Ferry Barges.
-- **2019 Marina & Wave Attenuator:** Bourne Consulting Engineering / GEI Stamped Drawings (`33925-01` Sheets 7–10, Sept/Dec 2018) — exact State Plane Control Points `A–I` for the `592'-9"` bent concrete Wave Attenuator (`18× 36"` piles @ `+20.0' MLW`), North & South Concrete Main Floats, timber fingers, and `50'`/`80'` gangways.
-- **West Side Float Spaces (`1W–10W`):** `Media, Data, and Maps/Pier & Harbor GIS/02 Working Data/MacMillan Pier/MacMillan West Float Spaces 2026-10-21.gpkg` and `MacMillan Pier/Float Spaces/2026.10.21 - West Side Float Space Marking Plan.pdf`.
-- **Harbor Floor Bathymetry & Sonar Vectors:** Sourced directly from the unmodified canonical delivery at `Media, Data, and Maps/Pier & Harbor GIS/01 Source Data/CCS 2025 Harbor Survey/2025 CCS Harbor Survey Full Data/QGIS/`:
-  - `Raster/2025_PtownH_bathy_50cm_rev0.tif` — CCS 2025 50cm bathymetric grid (`EPSG:6348` UTM 19N, `NAVD88` meters → `MLW` feet), rendered as a dedicated `6 ft` toggleable layer (**CCS 2025 50cm Bathymetry**, `40,385` raw sonar nodes, `-21.62` to `+1.05 ft MLW`) preserving exact sonar footprint and pier shadow boundaries, styled with the CCS QGIS Turbo ramp and 2-ft contours, plus click-to-inspect soundings in `m NAVD88`, `ft MLW`/`MLLW`, and live water depth.
-  - `Vector/2025_Ptown_Eelgrass_rev0.shp` & `Vector/Mooring_field_rev0.shp` — Toggleable **CCS Eelgrass & Sonar Targets** layer (`1` eelgrass boundary polyline and `79` clickable sonar contacts draped onto the seabed within the pier window).
-- **Condition Ratings, 16 MacMillan Wharf & Modernization Overlay:** 2016 BCE Condition Report, 2022 GEI Memo, Jan 2026 Foth 16 MacMillan Pile Inspection, Zillow listing (`186982575_zpid`) & BluWater architectural floor/dock plans (`~7,872 sq ft` L-shaped mixed-use complex, 3rd-floor cedar penthouse, 4 west dormers, and `121'×92'-6"` private slip basin), and Oct 28, 2026 Foth *MacMillan Pier Enhancement Program — Phase 1*.
+- **Canonical Coordinate Frame:** Massachusetts State Plane Mainland US Survey Feet (`EPSG:2249`), origin `(E0 = 1013485.78, 0.0 ft NAVD88, N0 = 2846356.57)`. Pier straight shaft bearing `S 50°47'51" E` (`129.2025°`), `R = 1,200 ft` horizontal curve (`PC 1+98.18`, `PT 4+37.81`, `Δ = 11°26'30"`).
+- **Vertical Datums:** `NAVD88 = 0.0 ft` canonical internally, with NOAA Station `8446121` & BCE tidal offsets (`MLW = NAVD88 + 4.95'`, `MLLW = NAVD88 + 5.28'`, `MHW +9.30' MLW`, `MHHW +9.75' MLW`, `HTL +11.60' MLW`, `100-Yr Storm Surge +18.95' MLW`).
+- **MacMillan Pier & Harbor Survey Sources:** 2003 FST As-Built Plans (`TP-090`), 2018 BCE/GEI Marina & Wave Attenuator Drawings (`33925-01`), 2025 CCS 50cm Harbor Bathymetry, Eelgrass & Sonar Surveys, 2026 Town West Float Marking Plan (`1W–10W`), 2016 BCE / 2022 GEI / 2023–2026 Foth inspection reports, and Foth *MacMillan Pier Enhancement Program — Phase 1*.
+- **Town & Regional Open-Data GIS Sources:** USGS 3DEP 1m LiDAR (`MA_CentralEastern_2021_B21`), NOAA CUDEM 1/9 & 1/3 arc-sec topobathy, MassGIS 2023 Orthoimagery, MassGIS Building Structures (`3,282`) & Standardized Assessors' Parcels, MassDOT Roads & OSM trails, MA CZM MC-FRM (`2030/2050/2070`), FEMA NFHL Flood Hazard Zones (`VE/AE/AO`), MassDEP Eelgrass (`592.85 acres`), and USCG Light List Aids to Navigation.
 
 ---
 
-## Interactive Capabilities
-
-1. **LIVE Conditions Pin (`PVHM3` & Harbor Weather):** Big **LIVE** button pins the twin to current Provincetown date/time (`America/New_York`), live observed water height from NOAA NWPS gauge [`PVHM3`](https://water.noaa.gov/gauges/PVHM3) (MLLW converted dynamically to `MLW` via gauge datum metadata, plus stageflow trend), and live Provincetown Harbor weather & wind (Open-Meteo, with shortcut link to WeatherLink).
-2. **Time of Day, Time of Year & Weather Chooser:** NOAA astronomical solar ephemeris (`42.0497° N, -70.1822° W`) driving true sun direction/elevation, sunrise/sunset readouts, night floodlights, and 6 weather presets (`Clear`, `Partly`, `Overcast`, `Fog`, `Rain`, `Snow`) with 3D cloud deck, precipitation particles, fog density, and wind-driven waves.
-3. **8 Camera Presets + True North Compass:** Overview, North-Up Top-Down Plan, T-Head & Ferry, East Marina, West Floats, Harbormaster & 16m, Under-Pier Piles, and Approach & Sheds.
-4. **Real-Time Tide & Storm Surge Simulator (`-2.0'` to `+19.0' MLW`):** Dynamically adjusts water level, floating docks, ferry barges, vessels, articulating gangway pitch angles, pier freeboard, and ADA 1:12 gangway slope alerts.
-5. **4 Visualization Modes:** Realistic, X-Ray Piles (translucent deck exposing all 70 bents & stabilizer units), ASCE Condition Map, and Hypsometric 2025 CCS Bathymetry Contours.
-6. **Foth Phase 1 Modernization Overlay:** Toggleable proposed `+190'` Wave Attenuator extension, North/South commercial fishing float systems, and T-Head Catch-Storage & Ice Facility.
-7. **Engineering Inspector & 3D Measure Tool:** Click any structure or West Float space (`1W–10W`) for dimensions, elevations, condition ratings, and sources; measure 3D/horizontal/vertical distances directly on the model.
-
----
-
-## Rebuild Command
+## Build & Verification Commands
 
 ```bash
-python3 "Interactive Tools/MacMillan Pier 3D Digital Twin/build/build_digital_twin.py"
+npm install
+npm run dev
+npx tsc --noEmit && npm run build
+npm run preview
+npm run verify:coords
+```
+
+Python verification suite:
+
+```bash
+python3 scripts/verify_terrain.py
+python3 scripts/verify_buildings_roads.py
+python3 scripts/verify_flood.py
+python3 scripts/verify_marine.py
 ```

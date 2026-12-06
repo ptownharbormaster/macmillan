@@ -1,0 +1,554 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T02:29:11.799516+00:00",
+  "conventions": {
+    "crs": "EPSG:2249",
+    "originStatePlaneFtUS": {
+      "E0": 1013485.78,
+      "N0": 2846356.57
+    },
+    "axes": "+X = East (E - E0), +Y = Up (ft NAVD88), -Z = North (Z = -(N - N0))",
+    "verticalDatum": "NAVD88",
+    "verticalUnit": "ft",
+    "navd88InMlwFt": 4.95,
+    "mToFt": 3.280839895,
+    "heightmapBinary": {
+      "dtype": "int16",
+      "endianness": "little",
+      "scaleFt": 0.02,
+      "offsetFt": 0.0,
+      "nodata": -32768,
+      "elevationFtFormula": "int16Value * scaleFt + offsetFt",
+      "rowOrder": "row 0 = zMin (Northmost edge, N_max), increasing toward zMax (Southmost edge, N_min)",
+      "colOrder": "col 0 = xMin (Westmost edge, E_min), increasing toward xMax (Eastmost edge, E_max)",
+      "nodeSampling": "fencepost vertices: x(col) = xMin + col*dx, z(row) = zMin + row*dz where dx = tileWidthFt/(nx-1)"
+    },
+    "webpTextures": {
+      "colorSpace": "sRGB",
+      "rowOrder": "row 0 = zMin (Northmost edge), increasing toward zMax (Southmost edge)",
+      "colOrder": "col 0 = xMin (Westmost edge), increasing toward xMax (Eastmost edge)",
+      "threeJsFlipY": true,
+      "note": "With THREE.PlaneGeometry(W, H, nx-1, nz-1).rotateX(-Math.PI/2) and Texture.flipY=true, UV (0,1) maps to (xMin,zMin) = image top-left (row 0, col 0)."
+    }
+  },
+  "sources": {
+    "usgs3dep1m": {
+      "project": "MA_CentralEastern_2021_B21",
+      "tiles": [
+        "x39y466",
+        "x39y467",
+        "x40y465",
+        "x40y466",
+        "x40y467",
+        "x41y465",
+        "x41y466"
+      ],
+      "crs": "EPSG:26919",
+      "verticalDatum": "NAVD88 (m)"
+    },
+    "noaaCudem": {
+      "dataset": "NCEI CUDEM 2021v1 (1/9 arc-sec & 1/3 arc-sec Topobathy)",
+      "files": [
+        "ncei13_n42x25_w070x50_2021v1.tif",
+        "ncei19_n42x25_w070x25_2021v1.tif",
+        "ncei19_n42x00_w070x25_2021v1.tif",
+        "ncei19_n42x00_w070x50_2021v1.tif",
+        "ncei19_n42x00_w070x00_2021v1.tif"
+      ],
+      "crs": "EPSG:4269",
+      "verticalDatum": "NAVD88 (m)"
+    },
+    "ccs2025": {
+      "fixture": "public/data/pier/macmillan_pier.json (ccsBathy 6ft + dredged pier shadow prior)",
+      "localOverride": null
+    },
+    "orthos": {
+      "service": "https://tiles.arcgis.com/tiles/hGdibHYSPO59RG1h/arcgis/rest/services/orthos2023/MapServer",
+      "zoomLevels": {
+        "lod0": 14,
+        "lod1": 16,
+        "lod2": 17
+      },
+      "offshoreFallback": "Smooth bathymetric hypsometric shading + hillshade"
+    },
+    "coastalStructures": "coastal_structures.json",
+    "datumChecks": {
+      "usgs": {
+        "USGS_1M_19_x39y466_MA_CentralEastern_2021_B21.tif": {
+          "crs": "EPSG:26919",
+          "units": "metre",
+          "nodata": -999999.0,
+          "verticalDatumAssumed": "NAVD88 (USGS 3DEP standard)",
+          "hasUnitMetre": true
+        },
+        "USGS_1M_19_x39y467_MA_CentralEastern_2021_B21.tif": {
+          "crs": "EPSG:26919",
+          "units": "metre",
+          "nodata": -999999.0,
+          "verticalDatumAssumed": "NAVD88 (USGS 3DEP standard)",
+          "hasUnitMetre": true
+        }
+      },
+      "cudem": {
+        "ncei13_n42x25_w070x50_2021v1.tif": {
+          "crs": "EPSG:4269",
+          "imageDescription": "Topography-Bathymetry; NAVD88",
+          "nodata": -999999.0,
+          "confirmedNAVD88": true
+        },
+        "ncei19_n42x25_w070x25_2021v1.tif": {
+          "crs": "EPSG:4269",
+          "imageDescription": "Topography-Bathymetry; NAVD88",
+          "nodata": -999999.0,
+          "confirmedNAVD88": true
+        },
+        "ncei19_n42x00_w070x25_2021v1.tif": {
+          "crs": "EPSG:4269",
+          "imageDescription": "Topography-Bathymetry; NAVD88",
+          "nodata": -999999.0,
+          "confirmedNAVD88": true
+        },
+        "ncei19_n42x00_w070x50_2021v1.tif": {
+          "crs": "EPSG:4269",
+          "imageDescription": "Topography-Bathymetry; NAVD88",
+          "nodata": -999999.0,
+          "confirmedNAVD88": true
+        },
+        "ncei19_n42x00_w070x00_2021v1.tif": {
+          "crs": "EPSG:4269",
+          "imageDescription": "Topography-Bathymetry; NAVD88",
+          "nodata": -999999.0,
+          "confirmedNAVD88": true
+        }
+      }
+    }
+  },
+  "waterDepthGrid": {
+    "file": "water_depth_grid.bin",
+    "dtype": "int16",
+    "endianness": "little",
+    "scaleFt": 0.02,
+    "offsetFt": 0.0,
+    "nodata": -32768,
+    "nx": 256,
+    "nz": 256,
+    "bounds": {
+      "xMin": -36000.0,
+      "xMax": 28000.0,
+      "zMin": -30000.0,
+      "zMax": 34000.0
+    },
+    "minFt": -212.63,
+    "maxFt": 107.22,
+    "encoding": "seabed_elevation_navd88_ft (waterDepthFt = waterLevelNavd88Ft - elevNavd88Ft)"
+  },
+  "lods": {
+    "lod2": {
+      "bounds": {
+        "xMin": -8000.0,
+        "xMax": 8000.0,
+        "zMin": -6000.0,
+        "zMax": 6000.0
+      },
+      "cols": 4,
+      "rows": 3,
+      "tileWidthFt": 4000.0,
+      "tileHeightFt": 4000.0,
+      "nx": 161,
+      "nz": 161,
+      "dx": 25.0,
+      "dz": 25.0,
+      "texSize": 512,
+      "tiles": [
+        {
+          "row": 0,
+          "col": 0,
+          "bounds": {
+            "xMin": -8000.0,
+            "xMax": -4000.0,
+            "zMin": -6000.0,
+            "zMax": -2000.0
+          },
+          "heightmap": "lod2/lod2_r0_c0.bin",
+          "texture": "lod2/lod2_r0_c0.webp",
+          "minFt": 4.02,
+          "maxFt": 98.93
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 0.0,
+            "zMin": -6000.0,
+            "zMax": -2000.0
+          },
+          "heightmap": "lod2/lod2_r0_c1.bin",
+          "texture": "lod2/lod2_r0_c1.webp",
+          "minFt": 3.67,
+          "maxFt": 89.03
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "bounds": {
+            "xMin": 0.0,
+            "xMax": 4000.0,
+            "zMin": -6000.0,
+            "zMax": -2000.0
+          },
+          "heightmap": "lod2/lod2_r0_c2.bin",
+          "texture": "lod2/lod2_r0_c2.webp",
+          "minFt": -7.17,
+          "maxFt": 112.97
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 8000.0,
+            "zMin": -6000.0,
+            "zMax": -2000.0
+          },
+          "heightmap": "lod2/lod2_r0_c3.bin",
+          "texture": "lod2/lod2_r0_c3.webp",
+          "minFt": -15.11,
+          "maxFt": 86.72
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "bounds": {
+            "xMin": -8000.0,
+            "xMax": -4000.0,
+            "zMin": -2000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod2/lod2_r1_c0.bin",
+          "texture": "lod2/lod2_r1_c0.webp",
+          "minFt": 2.93,
+          "maxFt": 66.78
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 0.0,
+            "zMin": -2000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod2/lod2_r1_c1.bin",
+          "texture": "lod2/lod2_r1_c1.webp",
+          "minFt": -17.71,
+          "maxFt": 90.0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "bounds": {
+            "xMin": 0.0,
+            "xMax": 4000.0,
+            "zMin": -2000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod2/lod2_r1_c2.bin",
+          "texture": "lod2/lod2_r1_c2.webp",
+          "minFt": -39.62,
+          "maxFt": 75.67
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 8000.0,
+            "zMin": -2000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod2/lod2_r1_c3.bin",
+          "texture": "lod2/lod2_r1_c3.webp",
+          "minFt": -52.64,
+          "maxFt": -6.78
+        },
+        {
+          "row": 2,
+          "col": 0,
+          "bounds": {
+            "xMin": -8000.0,
+            "xMax": -4000.0,
+            "zMin": 2000.0,
+            "zMax": 6000.0
+          },
+          "heightmap": "lod2/lod2_r2_c0.bin",
+          "texture": "lod2/lod2_r2_c0.webp",
+          "minFt": -13.37,
+          "maxFt": 67.86
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 0.0,
+            "zMin": 2000.0,
+            "zMax": 6000.0
+          },
+          "heightmap": "lod2/lod2_r2_c1.bin",
+          "texture": "lod2/lod2_r2_c1.webp",
+          "minFt": -53.1,
+          "maxFt": 87.57
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "bounds": {
+            "xMin": 0.0,
+            "xMax": 4000.0,
+            "zMin": 2000.0,
+            "zMax": 6000.0
+          },
+          "heightmap": "lod2/lod2_r2_c2.bin",
+          "texture": "lod2/lod2_r2_c2.webp",
+          "minFt": -78.16,
+          "maxFt": -6.7
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 8000.0,
+            "zMin": 2000.0,
+            "zMax": 6000.0
+          },
+          "heightmap": "lod2/lod2_r2_c3.bin",
+          "texture": "lod2/lod2_r2_c3.webp",
+          "minFt": -114.44,
+          "maxFt": 8.74
+        }
+      ]
+    },
+    "lod1": {
+      "bounds": {
+        "xMin": -20000.0,
+        "xMax": 12000.0,
+        "zMin": -14000.0,
+        "zMax": 10000.0
+      },
+      "cols": 4,
+      "rows": 3,
+      "tileWidthFt": 8000.0,
+      "tileHeightFt": 8000.0,
+      "nx": 129,
+      "nz": 129,
+      "dx": 62.5,
+      "dz": 62.5,
+      "texSize": 512,
+      "tiles": [
+        {
+          "row": 0,
+          "col": 0,
+          "bounds": {
+            "xMin": -20000.0,
+            "xMax": -12000.0,
+            "zMin": -14000.0,
+            "zMax": -6000.0
+          },
+          "heightmap": "lod1/lod1_r0_c0.bin",
+          "texture": "lod1/lod1_r0_c0.webp",
+          "minFt": -205.12,
+          "maxFt": 47.05
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "bounds": {
+            "xMin": -12000.0,
+            "xMax": -4000.0,
+            "zMin": -14000.0,
+            "zMax": -6000.0
+          },
+          "heightmap": "lod1/lod1_r0_c1.bin",
+          "texture": "lod1/lod1_r0_c1.webp",
+          "minFt": -166.86,
+          "maxFt": 94.42
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 4000.0,
+            "zMin": -14000.0,
+            "zMax": -6000.0
+          },
+          "heightmap": "lod1/lod1_r0_c2.bin",
+          "texture": "lod1/lod1_r0_c2.webp",
+          "minFt": -36.95,
+          "maxFt": 116.53
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 12000.0,
+            "zMin": -14000.0,
+            "zMax": -6000.0
+          },
+          "heightmap": "lod1/lod1_r0_c3.bin",
+          "texture": "lod1/lod1_r0_c3.webp",
+          "minFt": -43.84,
+          "maxFt": 117.86
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "bounds": {
+            "xMin": -20000.0,
+            "xMax": -12000.0,
+            "zMin": -6000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod1/lod1_r1_c0.bin",
+          "texture": "lod1/lod1_r1_c0.webp",
+          "minFt": -199.17,
+          "maxFt": 34.66
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "bounds": {
+            "xMin": -12000.0,
+            "xMax": -4000.0,
+            "zMin": -6000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod1/lod1_r1_c1.bin",
+          "texture": "lod1/lod1_r1_c1.webp",
+          "minFt": -23.29,
+          "maxFt": 98.85
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 4000.0,
+            "zMin": -6000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod1/lod1_r1_c2.bin",
+          "texture": "lod1/lod1_r1_c2.webp",
+          "minFt": -39.61,
+          "maxFt": 113.31
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 12000.0,
+            "zMin": -6000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod1/lod1_r1_c3.bin",
+          "texture": "lod1/lod1_r1_c3.webp",
+          "minFt": -52.62,
+          "maxFt": 97.4
+        },
+        {
+          "row": 2,
+          "col": 0,
+          "bounds": {
+            "xMin": -20000.0,
+            "xMax": -12000.0,
+            "zMin": 2000.0,
+            "zMax": 10000.0
+          },
+          "heightmap": "lod1/lod1_r2_c0.bin",
+          "texture": "lod1/lod1_r2_c0.webp",
+          "minFt": -185.57,
+          "maxFt": -19.69
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "bounds": {
+            "xMin": -12000.0,
+            "xMax": -4000.0,
+            "zMin": 2000.0,
+            "zMax": 10000.0
+          },
+          "heightmap": "lod1/lod1_r2_c1.bin",
+          "texture": "lod1/lod1_r2_c1.webp",
+          "minFt": -159.98,
+          "maxFt": 67.65
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "bounds": {
+            "xMin": -4000.0,
+            "xMax": 4000.0,
+            "zMin": 2000.0,
+            "zMax": 10000.0
+          },
+          "heightmap": "lod1/lod1_r2_c2.bin",
+          "texture": "lod1/lod1_r2_c2.webp",
+          "minFt": -110.75,
+          "maxFt": 87.42
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "bounds": {
+            "xMin": 4000.0,
+            "xMax": 12000.0,
+            "zMin": 2000.0,
+            "zMax": 10000.0
+          },
+          "heightmap": "lod1/lod1_r2_c3.bin",
+          "texture": "lod1/lod1_r2_c3.webp",
+          "minFt": -112.77,
+          "maxFt": 19.27
+        }
+      ]
+    },
+    "lod0": {
+      "bounds": {
+        "xMin": -36000.0,
+        "xMax": 28000.0,
+        "zMin": -30000.0,
+        "zMax": 34000.0
+      },
+      "cols": 1,
+      "rows": 1,
+      "tileWidthFt": 64000.0,
+      "tileHeightFt": 64000.0,
+      "nx": 257,
+      "nz": 257,
+      "dx": 250.0,
+      "dz": 250.0,
+      "texSize": 1024,
+      "tiles": [
+        {
+          "row": 0,
+          "col": 0,
+          "bounds": {
+            "xMin": -36000.0,
+            "xMax": 28000.0,
+            "zMin": -30000.0,
+            "zMax": 34000.0
+          },
+          "heightmap": "lod0/lod0_r0_c0.bin",
+          "texture": "lod0/lod0_r0_c0.webp",
+          "minFt": -213.95,
+          "maxFt": 114.45
+        }
+      ]
+    }
+  }
+}
