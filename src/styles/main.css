@@ -1360,3 +1360,225 @@ input[type="range"] {
   color: #fca5a5;
 }
 
+/* Phase 3C: Town Planning, Routing, X-Ray & ROI Export */
+.subpanel {
+  background: rgba(7, 17, 30, 0.48);
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  border-radius: 7px;
+  padding: 7px 8px;
+  margin-top: 7px;
+}
+
+.subpanel:first-of-type {
+  margin-top: 0;
+}
+
+.subpanel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #cbd5e1;
+  margin-bottom: 5px;
+}
+
+.subpanel-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.preset-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.solar-sweep-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.solar-sweep-row .action-btn {
+  flex: 1;
+  padding: 5px 6px;
+  font-size: 10.5px;
+}
+
+.speed-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 96px;
+  flex-shrink: 0;
+}
+
+.sub-readout {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--text);
+  background: rgba(4, 12, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
+  padding: 4px 6px;
+  word-break: break-word;
+}
+
+.massing-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 4px 0 3px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.massing-place-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.massing-place-btns .mini-btn {
+  padding: 2px 6px;
+  font-size: 9.5px;
+}
+
+.massing-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 5px;
+}
+
+.slider-line {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.slider-line strong {
+  color: #fff;
+}
+
+.slider-line input[type="range"] {
+  margin: 0;
+}
+
+.routing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.routing-row {
+  border-radius: 5px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.routing-row.clear {
+  background: rgba(34, 197, 94, 0.11);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.routing-row.detour {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.routing-row.severed {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.routing-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.routing-name {
+  font-size: 10px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.routing-badge {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.routing-row.clear .routing-badge {
+  color: #4ade80;
+}
+
+.routing-row.detour .routing-badge {
+  color: #fcd34d;
+}
+
+.routing-row.severed .routing-badge {
+  color: #fca5a5;
+}
+
+.routing-meta {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.xray-import-row {
+  display: flex;
+  margin-bottom: 5px;
+}
+
+.file-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+.roi-panel {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(7, 17, 30, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 7px;
+}
+
+.roi-panel.open {
+  display: flex;
+}
+
+.roi-select {
+  width: 100%;
+  background: rgba(9, 20, 36, 0.95);
+  border: 1px solid rgba(148, 197, 255, 0.28);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 10.5px;
+  padding: 4px 6px;
+  outline: none;
+}
+

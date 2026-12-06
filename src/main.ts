@@ -7,6 +7,10 @@ import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
 import { createFloodEngine } from "./sim/floodEngine";
 import { createMarineOps, type MarineOpsController } from "./sim/marineOps";
+import { createEmergencyRoutingEngine } from "./sim/routing";
+import { createSolarAnalysis } from "./sim/solarAnalysis";
+import { createTownXrayController } from "./sim/townXray";
+import { createViewshedAndMassing } from "./sim/viewshed";
 import { buildTownBuildings } from "./town/buildings";
 import { buildCoastalStructures } from "./town/coastalStructures";
 import { buildLandmarks } from "./town/landmarks";
@@ -18,6 +22,7 @@ import { createImpactScorecard } from "./ui/impactScorecard";
 import { createInspector } from "./ui/inspector";
 import { createLabelManager } from "./ui/labels";
 import { createMeasureTool } from "./ui/measure";
+import { createRoiExporter } from "./ui/roiExport";
 import { createSearchBar } from "./ui/search";
 
 async function loadPierData(): Promise<PierData> {
@@ -138,6 +143,67 @@ async function bootstrap(): Promise<AppController> {
   ]);
   marineOpsRef = marineOps;
 
+  const getAppCtx = () =>
+    app
+      ? {
+          datum: app.state.datum,
+          waterLevelNAVD88: app.state.waterLevelNAVD88,
+        }
+      : {
+          datum: "MLW" as const,
+          waterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+        };
+
+  const solarAnalysis = createSolarAnalysis({
+    env,
+    onStopLive() {
+      if (env.isLivePinned()) {
+        if (app) app.state.livePinned = false;
+        env.setLivePinned(false);
+      }
+    },
+  });
+
+  const viewshed = createViewshedAndMassing({
+    sceneCtx,
+    terrain,
+    townBuildings,
+    landmarks,
+    floodEngine,
+    env,
+    inspector,
+    getCtx: getAppCtx,
+  });
+
+  const routing = createEmergencyRoutingEngine({
+    sceneCtx,
+    roadsAndCanopy,
+    floodEngine,
+    inspector,
+    labels,
+  });
+
+  const townXray = createTownXrayController({
+    sceneCtx,
+    roadsAndCanopy,
+    floodEngine,
+    landmarks,
+    inspector,
+    labels,
+  });
+
+  const roiExport = createRoiExporter({
+    sceneCtx,
+    pier,
+    terrain,
+    townBuildings,
+    landmarks,
+    coastalStructures,
+    roadsAndCanopy,
+    viewshed,
+    townXray,
+  });
+
   app = wireUIAndInteractions({
     pierData,
     sceneCtx,
@@ -156,6 +222,11 @@ async function bootstrap(): Promise<AppController> {
     floodEngine,
     marineOps,
     impactScorecard,
+    solarAnalysis,
+    viewshed,
+    routing,
+    townXray,
+    roiExport,
   });
 
   // Expose app context cleanly for modular Phases 1-3C extensions & debugging
@@ -169,6 +240,7 @@ async function bootstrap(): Promise<AppController> {
     const tSec = curMs * 0.001;
 
     const t0 = performance.now();
+    solarAnalysis.update(dt);
     env.updateFrame(dt, tSec);
     const nightBoost = env.getNightBoost();
     landmarks.updateLandmarks(tSec, nightBoost);

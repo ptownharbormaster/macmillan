@@ -28,14 +28,18 @@ import {
   type EnvironmentController,
 } from "../env/environment";
 import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import type { FloodSimulationEngine } from "../sim/floodEngine";
 import {
   MCFRM_OPEN_SEA_LEVEL_NAVD88,
-  type FloodSimulationEngine,
 } from "../sim/floodEngine";
 import {
   MARINE_WIND_PRESETS,
   type MarineOpsController,
 } from "../sim/marineOps";
+import type { EmergencyRoutingController } from "../sim/routing";
+import type { SolarAnalysisController } from "../sim/solarAnalysis";
+import type { TownXrayController } from "../sim/townXray";
+import type { ViewshedAndMassingController } from "../sim/viewshed";
 import type { TownBuildingsController } from "../town/buildings";
 import type { CoastalStructuresController } from "../town/coastalStructures";
 import type { LandmarksController } from "../town/landmarks";
@@ -46,6 +50,7 @@ import type { ImpactScorecardController } from "./impactScorecard";
 import type { InspectorController } from "./inspector";
 import type { LabelManager } from "./labels";
 import type { MeasureTool } from "./measure";
+import type { RoiExporterController } from "./roiExport";
 import type { SearchController } from "./search";
 
 const PRESET_DISPLAY_NAMES: Record<string, string> = {
@@ -78,6 +83,11 @@ export interface AppController {
   floodEngine: FloodSimulationEngine;
   marineOps: MarineOpsController;
   impactScorecard: ImpactScorecardController;
+  solarAnalysis: SolarAnalysisController;
+  viewshed: ViewshedAndMassingController;
+  routing: EmergencyRoutingController;
+  townXray: TownXrayController;
+  roiExport: RoiExporterController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
   setDatum: (datum: Datum) => void;
   applyMode: (mode: VisualizationMode) => void;
@@ -106,6 +116,11 @@ export function wireUIAndInteractions(params: {
   floodEngine: FloodSimulationEngine;
   marineOps: MarineOpsController;
   impactScorecard: ImpactScorecardController;
+  solarAnalysis: SolarAnalysisController;
+  viewshed: ViewshedAndMassingController;
+  routing: EmergencyRoutingController;
+  townXray: TownXrayController;
+  roiExport: RoiExporterController;
 }): AppController {
   const {
     pierData,
@@ -125,6 +140,11 @@ export function wireUIAndInteractions(params: {
     floodEngine,
     marineOps,
     impactScorecard,
+    solarAnalysis,
+    viewshed,
+    routing,
+    townXray,
+    roiExport,
   } = params;
 
   inspector.setBuildingResolver((obj, faceIndex) =>
@@ -184,6 +204,9 @@ export function wireUIAndInteractions(params: {
       ...coastalStructures.clickableObjects,
       ...landmarks.clickableObjects,
       ...townBuildings.clickableObjects,
+      ...viewshed.clickableObjects,
+      ...routing.clickableObjects,
+      ...townXray.clickableObjects,
       ...extraRaycastTargets,
       ...terrain.getRaycastTargets(),
     ].filter(isVisibleInHierarchy);
@@ -261,9 +284,32 @@ export function wireUIAndInteractions(params: {
   function handleSceneClick(e: PointerEvent): void {
     const hits = getHit(e);
     if (!hits.length) return;
+    if (viewshed.handleScenePick(hits[0].point)) {
+      return;
+    }
     if (measure.isActive()) {
       measure.addPoint(hits[0].point, state.datum);
       return;
+    }
+    if (state.mode === "xray" && sceneCtx.layers.isVisible("townXray")) {
+      const xrayHit = hits.find(
+        (h) => (h.object.userData as ClickableUserData | undefined)?.inspKey === "townUtility"
+      );
+      if (xrayHit && xrayHit.distance - hits[0].distance < 85) {
+        const ud = xrayHit.object.userData as ClickableUserData;
+        inspector.open(
+          {
+            inspKey: ud.inspKey!,
+            customData: ud.customData,
+            hitPoint: xrayHit.point,
+            faceIndex: xrayHit.faceIndex,
+            instanceId: xrayHit.instanceId ?? null,
+            hitObject: xrayHit.object,
+          },
+          { datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 }
+        );
+        return;
+      }
     }
     const hitObj = hits.find(
       (h) => (h.object.userData as ClickableUserData | undefined)?.inspKey
@@ -597,6 +643,7 @@ export function wireUIAndInteractions(params: {
     updateDatumPresetButtons();
     renderTideUI();
     impactScorecard.update(floodEngine.getLastScorecard(), state.datum);
+    viewshed.refreshFloodExposure();
     measure.refreshDatum(datum);
     inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
   }
@@ -612,6 +659,11 @@ export function wireUIAndInteractions(params: {
       m.opacity = isXray ? 0.26 : 1.0;
       m.depthWrite = !isXray;
     });
+    terrain.setXrayMode(isXray);
+    roadsAndCanopy.setXrayMode(isXray);
+    if (isXray) {
+      townXray.setVisible(true);
+    }
 
     const isCond = mode === "condition";
     pier.conditionMeshes.forEach(({ mesh, origMat, ratingColor }) => {
@@ -666,67 +718,13 @@ export function wireUIAndInteractions(params: {
     document.getElementById("legend-bar")?.classList.toggle("open", showLegend);
   }
 
-  function exportOBJ(): void {
-    let vOff = 1;
-    const out: string[] = [
-      "# MacMillan Pier 3D Digital Twin Export (Units: US ft, Town World Frame EPSG:2249 relative to E0/N0, +Y = ft NAVD88, -Z = North)\n",
-    ];
-    sceneCtx.scene.updateMatrixWorld(true);
-    sceneCtx.scene.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (
-        !mesh.isMesh ||
-        !mesh.visible ||
-        mesh === water.mesh ||
-        (mesh.userData as ClickableUserData | undefined)?.noExport
-      ) {
-        return;
-      }
-      const pos = mesh.geometry.getAttribute("position");
-      if (!pos) return;
-      const idx = mesh.geometry.getIndex();
-      const v = new THREE.Vector3();
-      const mat = mesh.matrixWorld;
-      const imMesh = mesh as THREE.InstancedMesh;
-      const count = imMesh.isInstancedMesh ? imMesh.count : 1;
-      for (let inst = 0; inst < count; inst++) {
-        let m = mat;
-        if (imMesh.isInstancedMesh) {
-          const im = new THREE.Matrix4();
-          imMesh.getMatrixAt(inst, im);
-          m = new THREE.Matrix4().multiplyMatrices(mat, im);
-        }
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(m);
-          out.push(`v ${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.z.toFixed(2)}\n`);
-        }
-        if (idx) {
-          for (let i = 0; i < idx.count; i += 3) {
-            out.push(
-              `f ${vOff + idx.getX(i)} ${vOff + idx.getX(i + 1)} ${vOff + idx.getX(i + 2)}\n`
-            );
-          }
-        } else {
-          for (let i = 0; i < pos.count; i += 3) {
-            out.push(`f ${vOff + i} ${vOff + i + 1} ${vOff + i + 2}\n`);
-          }
-        }
-        vOff += pos.count;
-      }
-    });
-    const blob = new Blob(out, { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "MacMillan_Pier_3D_Snapshot.obj";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  }
-
   // Wire UI Events
   document.getElementById("btn-live")?.addEventListener("click", () => {
     const next = !env.isLivePinned();
+    if (next) solarAnalysis.pause();
     state.livePinned = next;
     env.setLivePinned(next);
+    solarAnalysis.refreshReadout();
   });
   document.getElementById("btn-live-refresh")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -777,6 +775,7 @@ export function wireUIAndInteractions(params: {
   });
 
   document.getElementById("sun-slider")?.addEventListener("input", (e) => {
+    solarAnalysis.pause();
     if (env.isLivePinned()) {
       state.livePinned = false;
       env.setLivePinned(false);
@@ -785,11 +784,14 @@ export function wireUIAndInteractions(params: {
       .querySelectorAll("#tod-presets .mini-btn")
       .forEach((b) => b.classList.remove("active"));
     env.applySun(parseFloat((e.target as HTMLInputElement).value));
+    solarAnalysis.refreshReadout();
+    viewshed.refreshFloodExposure();
   });
 
   document.getElementById("tod-presets")?.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-tod]");
     if (!btn?.dataset.tod) return;
+    solarAnalysis.pause();
     if (env.isLivePinned()) {
       state.livePinned = false;
       env.setLivePinned(false);
@@ -805,6 +807,8 @@ export function wireUIAndInteractions(params: {
       night: 22.0,
     };
     env.applySun(hrs[btn.dataset.tod] ?? 12.0);
+    solarAnalysis.refreshReadout();
+    viewshed.refreshFloodExposure();
   });
 
   document.getElementById("doy-slider")?.addEventListener("input", (e) => {
@@ -819,6 +823,8 @@ export function wireUIAndInteractions(params: {
     env.applyDateIso(
       doyToIso(yr, parseInt((e.target as HTMLInputElement).value, 10))
     );
+    solarAnalysis.refreshReadout();
+    viewshed.refreshFloodExposure();
   });
 
   document.getElementById("date-picker")?.addEventListener("change", (e) => {
@@ -832,6 +838,8 @@ export function wireUIAndInteractions(params: {
       .querySelectorAll("#season-presets .mini-btn")
       .forEach((b) => b.classList.remove("active"));
     env.applyDateIso(val);
+    solarAnalysis.refreshReadout();
+    viewshed.refreshFloodExposure();
   });
 
   document.getElementById("season-presets")?.addEventListener("click", (e) => {
@@ -846,6 +854,8 @@ export function wireUIAndInteractions(params: {
       .forEach((b) => b.classList.toggle("active", b === btn));
     const yr = parseInt(env.state.isoDate.slice(0, 4), 10) || 2026;
     env.applyDateIso(doyToIso(yr, parseInt(btn.dataset.doy, 10)));
+    solarAnalysis.refreshReadout();
+    viewshed.refreshFloodExposure();
   });
 
   document.getElementById("weather-grid")?.addEventListener("click", (e) => {
@@ -942,6 +952,10 @@ export function wireUIAndInteractions(params: {
     } else if (layerId === "modernization") {
       sceneCtx.layers.setVisible("modernization", inp.checked);
       syncFothCheckboxes(inp.checked);
+    } else if (layerId === "emergencyRoutes") {
+      routing.setVisible(inp.checked);
+    } else if (layerId === "townXray") {
+      townXray.setVisible(inp.checked);
     } else if (sceneCtx.layers.getLayer(layerId)) {
       sceneCtx.layers.setVisible(layerId, inp.checked);
       if (layerId === "ccsBathy" || layerId === "shore") {
@@ -950,6 +964,25 @@ export function wireUIAndInteractions(params: {
           (sceneCtx.layers.isVisible("ccsBathy") || sceneCtx.layers.isVisible("shore"));
         document.getElementById("legend-bar")?.classList.toggle("open", showLegend);
       }
+    }
+  });
+
+  document.getElementById("input-xray-geojson")?.addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      townXray.importGeoJsonText(text, file.name);
+      townXray.setVisible(true);
+      applyMode("xray");
+    } catch (err) {
+      const statusEl = document.getElementById("xray-import-status");
+      if (statusEl) {
+        statusEl.textContent = `GeoJSON error: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    } finally {
+      input.value = "";
     }
   });
 
@@ -967,7 +1000,6 @@ export function wireUIAndInteractions(params: {
   document.getElementById("btn-expand")?.addEventListener("click", () => {
     document.getElementById("drawer")?.classList.remove("collapsed");
   });
-  document.getElementById("btn-export-obj")?.addEventListener("click", exportOBJ);
 
   function syncLayoutOffsets(): void {
     const tb = document.querySelector(".topbar");
@@ -1000,6 +1032,8 @@ export function wireUIAndInteractions(params: {
   env.applyDateIso(env.state.isoDate);
   env.applySun(10.5);
   env.applyWeather("clear");
+  solarAnalysis.refreshReadout();
+  viewshed.refreshFloodExposure();
 
   return {
     state,
@@ -1019,6 +1053,11 @@ export function wireUIAndInteractions(params: {
     floodEngine,
     marineOps,
     impactScorecard,
+    solarAnalysis,
+    viewshed,
+    routing,
+    townXray,
+    roiExport,
     applyTideNAVD88,
     setDatum,
     applyMode,

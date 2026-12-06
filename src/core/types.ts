@@ -168,7 +168,9 @@ export type PierLayerKey =
   | "moorings"
   | "eelgrass"
   | "navAids"
-  | "vesselTraffic";
+  | "vesselTraffic"
+  | "emergencyRoutes"
+  | "townXray";
 
 export interface LayerRegistry {
   groups: Record<string, THREE.Group>;

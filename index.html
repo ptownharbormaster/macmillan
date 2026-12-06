@@ -240,12 +240,112 @@
       </div>
     </div>
 
+    <!-- Town Planning, Routing & X-Ray -->
+    <div class="section" id="town-planning-section">
+      <div class="section-title">
+        <span>Town Planning, Routing &amp; X-Ray</span>
+      </div>
+
+      <!-- Solar Shadow Study -->
+      <div class="subpanel" id="solar-study-subpanel">
+        <div class="subpanel-head">
+          <span>Solar Shadow Study</span>
+          <span class="subpanel-tag">42.05°N</span>
+        </div>
+        <div class="preset-row-3" id="solar-presets">
+          <button class="mini-btn" data-solar-preset="06-21" type="button">Jun 21 Summer</button>
+          <button class="mini-btn" data-solar-preset="12-21" type="button">Dec 21 Winter</button>
+          <button class="mini-btn" data-solar-preset="03-20" type="button">Mar 20 Equinox</button>
+        </div>
+        <div class="solar-sweep-row">
+          <button class="action-btn" id="btn-solar-sweep" type="button">▶ Play Day Sweep</button>
+          <div class="speed-group" id="solar-speed-grid">
+            <button class="mini-btn active" data-solar-speed="1" type="button">1x</button>
+            <button class="mini-btn" data-solar-speed="2" type="button">2x</button>
+            <button class="mini-btn" data-solar-speed="4" type="button">4x</button>
+          </div>
+        </div>
+        <div class="sub-readout" id="solar-study-readout">Alt --° · Shadow --</div>
+      </div>
+
+      <!-- 3D BVH Viewshed / Sightline -->
+      <div class="subpanel" id="viewshed-subpanel">
+        <div class="subpanel-head">
+          <span>Viewshed &amp; Sightline (BVH)</span>
+        </div>
+        <div class="tool-row" style="margin-bottom:5px">
+          <button class="action-btn" id="btn-viewshed-pick" type="button">👁 Click 3D Vantage</button>
+          <button class="mini-btn" id="btn-viewshed-clear" type="button">Clear Rays</button>
+        </div>
+        <div class="preset-row-3" id="viewshed-presets">
+          <button class="mini-btn" data-viewshed="pilgrim_from_pier" type="button">Monument (Pier)</button>
+          <button class="mini-btn" data-viewshed="high_pole_panorama" type="button">High Pole Hill</button>
+          <button class="mini-btn" data-viewshed="commercial_harbor" type="button">Commercial St</button>
+        </div>
+        <div class="sub-readout" id="viewshed-readout">Place vantage or pick preset for 72-ray BVH sightline analysis.</div>
+      </div>
+
+      <!-- Proposed Development Massing Sandbox -->
+      <div class="subpanel" id="massing-subpanel">
+        <div class="subpanel-head">
+          <span>Proposed Massing Sandbox</span>
+        </div>
+        <div class="layer-list" id="massing-sample-list">
+          <label class="chk"><span class="chk-left"><input type="checkbox" data-massing="workforce_housing"><span class="swatch" style="background:#38bdf8"></span>Shank Painter Housing (3-Story)</span></label>
+          <label class="chk"><span class="chk-left"><input type="checkbox" data-massing="ryder_pavilion"><span class="swatch" style="background:#f59e0b"></span>Ryder St Visitor Pavilion</span></label>
+          <label class="chk"><span class="chk-left"><input type="checkbox" data-massing="bradford_infill"><span class="swatch" style="background:#a78bfa"></span>Bradford St Mixed-Use Infill</span></label>
+        </div>
+        <div class="massing-custom-head">
+          <label class="chk" style="padding:2px 0"><span class="chk-left"><input type="checkbox" id="chk-custom-massing"><span class="swatch" style="background:#22d3ee"></span>Custom Block</span></label>
+          <div class="massing-place-btns">
+            <button class="mini-btn" id="btn-massing-place-cam" type="button" title="Place custom massing at camera target">At Target</button>
+            <button class="mini-btn" id="btn-massing-pick" type="button" title="Click 3D scene to place custom massing">Click 3D</button>
+          </div>
+        </div>
+        <div class="massing-sliders">
+          <div class="slider-line"><span>W <strong id="massing-w-lbl">64'</strong></span><input type="range" id="massing-w" min="20" max="160" step="2" value="64"></div>
+          <div class="slider-line"><span>D <strong id="massing-d-lbl">44'</strong></span><input type="range" id="massing-d" min="20" max="160" step="2" value="44"></div>
+          <div class="slider-line"><span>H <strong id="massing-h-lbl">28'</strong></span><input type="range" id="massing-h" min="12" max="65" step="1" value="28"></div>
+          <div class="slider-line"><span>Rot <strong id="massing-rot-lbl">40°</strong></span><input type="range" id="massing-rot" min="0" max="355" step="5" value="40"></div>
+        </div>
+        <div class="sub-readout" id="massing-exposure-readout">Massing elevation &amp; FEMA readout</div>
+      </div>
+
+      <!-- Flood-Aware Emergency & Evacuation Routing -->
+      <div class="subpanel" id="routing-subpanel">
+        <div class="subpanel-head">
+          <span>Emergency &amp; Evac Routing</span>
+          <span id="routing-summary-badge" style="font-family:var(--mono);font-size:9.5px;color:#4ade80">ALL CLEAR</span>
+        </div>
+        <div class="layer-list" style="margin-bottom:5px">
+          <label class="chk"><span class="chk-left"><input type="checkbox" id="chk-emergency-routes" checked><span class="swatch" style="background:#22c55e"></span>Show 3D Route Corridors</span></label>
+          <label class="chk"><span class="chk-left"><input type="checkbox" id="chk-routing-override"><span class="swatch" style="background:#f59e0b"></span>Emergency Override (Ignore 1-Way)</span></label>
+        </div>
+        <div class="routing-list" id="routing-lifelines"></div>
+      </div>
+
+      <!-- Town X-Ray Underground Utilities -->
+      <div class="subpanel" id="xray-subpanel">
+        <div class="subpanel-head">
+          <span>Town X-Ray Underground</span>
+        </div>
+        <label class="chk" style="margin-bottom:5px">
+          <span class="chk-left"><input type="checkbox" id="chk-town-xray"><span class="swatch" style="background:#e879f9"></span>Underground Sewer, Outfalls &amp; Porous</span>
+        </label>
+        <div class="xray-import-row">
+          <label class="action-btn file-btn" for="input-xray-geojson">📂 Load Utilities GeoJSON</label>
+          <input type="file" id="input-xray-geojson" accept=".geojson,.json" hidden>
+        </div>
+        <div class="sub-readout" id="xray-import-status">Open Schema · Click pipes/outfalls to inspect</div>
+      </div>
+    </div>
+
     <!-- Display Mode -->
     <div class="section">
       <div class="section-title"><span>Visualization Mode</span></div>
       <div class="mode-grid" id="mode-grid">
         <button class="mini-btn active" data-mode="realistic">Realistic</button>
-        <button class="mini-btn" data-mode="xray">X-Ray Piles</button>
+        <button class="mini-btn" data-mode="xray">X-Ray Ground</button>
         <button class="mini-btn" data-mode="condition">Condition Map</button>
         <button class="mini-btn" data-mode="bathy">Bathymetry</button>
       </div>
@@ -276,6 +376,8 @@
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="modernization"><span class="swatch" style="background:#06b6d4"></span>Foth Phase 1 Proposal (2026)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="femaZones"><span class="swatch" style="background:#f97316"></span>FEMA Flood Zones (VE/AE/AO)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="adaptationBarriers"><span class="swatch" style="background:#10b981"></span>Proposed Flood Barriers</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="emergencyRoutes" checked><span class="swatch" style="background:#22c55e"></span>Emergency &amp; Evac Routes</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="townXray"><span class="swatch" style="background:#e879f9"></span>Town Underground Utilities (X-Ray)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="moorings" checked><span class="swatch" style="background:#38bdf8"></span>Mooring Fields &amp; Swing Circles</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="eelgrass"><span class="swatch" style="background:#10b981"></span>MassDEP Eelgrass Beds</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="navAids" checked><span class="swatch" style="background:#4ade80"></span>Nav Aids &amp; Flashing Buoys</span></label>
@@ -290,12 +392,31 @@
       <input type="range" id="water-op" min="0.15" max="0.95" step="0.05" value="0.72">
     </div>
 
-    <!-- Tools -->
+    <!-- Tools & ROI 3D Exporter -->
     <div class="section">
       <div class="section-title"><span>Engineering Tools</span></div>
       <div class="tool-row">
-        <button class="action-btn" id="btn-measure">📏 Measure 3D</button>
-        <button class="action-btn" id="btn-export-obj">⬇ Export .OBJ</button>
+        <button class="action-btn" id="btn-measure" type="button">📏 Measure 3D</button>
+        <button class="action-btn" id="btn-export-roi" type="button">⬇ Export 3D ROI</button>
+      </div>
+      <div class="roi-panel" id="roi-export-panel">
+        <label class="env-sub-lbl" for="roi-scope">Region of Interest Scope</label>
+        <select id="roi-scope" class="roi-select">
+          <option value="pier">MacMillan Pier Hero</option>
+          <option value="camera">Camera View (1,000' Radius)</option>
+          <option value="center">Town Center</option>
+          <option value="west">West End</option>
+          <option value="east">East End</option>
+          <option value="peninsula">Whole Peninsula (Buildings + Landmarks)</option>
+        </select>
+        <label class="chk" style="margin:2px 0">
+          <span class="chk-left"><input type="checkbox" id="chk-roi-terrain" checked>Include Terrain &amp; Roads in ROI</span>
+        </label>
+        <div class="tool-row">
+          <button class="action-btn" id="btn-roi-glb" type="button">⬇ Export .GLB</button>
+          <button class="action-btn" id="btn-roi-obj" type="button">⬇ Export .OBJ</button>
+        </div>
+        <div class="sub-readout" id="roi-export-status">Select ROI scope and format (.glb / .obj)</div>
       </div>
     </div>
   </div>

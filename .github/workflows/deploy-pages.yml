@@ -2,7 +2,7 @@ name: Deploy Provincetown Digital Twin to GitHub Pages
 
 on:
   push:
-    branches: ["main", "feat/provincetown-digital-twin"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:

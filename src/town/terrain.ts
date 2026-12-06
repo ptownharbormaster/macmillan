@@ -101,6 +101,7 @@ export interface TownTerrainController {
   group: THREE.Group;
   sampleElevationNAVD88: (x: number, z: number) => number | null;
   setBathymetryMode: (enabled: boolean) => void;
+  setXrayMode: (enabled: boolean) => void;
   getRaycastTargets: () => THREE.Object3D[];
   isTerrainMesh: (obj: THREE.Object3D) => boolean;
   update: (cameraPos: THREE.Vector3, targetPos: THREE.Vector3) => void;
@@ -308,6 +309,7 @@ export async function initTownTerrain(
   sceneCtx.setupCsmMaterial(bathyMat);
 
   let bathyModeActive = false;
+  let xrayModeActive = false;
   const terrainMeshes = new Set<THREE.Object3D>();
   const tilesByLod: Record<TerrainLodId, TerrainTileState[]> = {
     lod0: [],
@@ -580,6 +582,9 @@ export async function initTownTerrain(
         map: tile.orthoTex,
         roughness: 0.92,
         metalness: 0.02,
+        transparent: xrayModeActive,
+        opacity: xrayModeActive ? 0.44 : 1.0,
+        depthWrite: !xrayModeActive,
         polygonOffset: tile.lod !== "lod2",
         polygonOffsetFactor: tile.lod === "lod0" ? 2 : tile.lod === "lod1" ? 1 : 0,
         polygonOffsetUnits: tile.lod === "lod0" ? 2 : tile.lod === "lod1" ? 1 : 0,
@@ -592,6 +597,7 @@ export async function initTownTerrain(
       mesh.position.set(tile.centerX, 0, tile.centerZ);
       mesh.receiveShadow = true;
       mesh.castShadow = false;
+      mesh.renderOrder = xrayModeActive ? 1 : 0;
       mesh.userData.noExport = true;
       mesh.userData.isTownTerrain = true;
       tile.mesh = mesh;
@@ -764,6 +770,28 @@ export async function initTownTerrain(
     }
   }
 
+  function setXrayMode(enabled: boolean): void {
+    xrayModeActive = enabled;
+    bathyMat.transparent = enabled;
+    bathyMat.opacity = enabled ? 0.44 : 1.0;
+    bathyMat.depthWrite = !enabled;
+    bathyMat.needsUpdate = true;
+
+    for (const lod of ["lod0", "lod1", "lod2"] as TerrainLodId[]) {
+      for (const t of tilesByLod[lod]) {
+        if (t.orthoMat) {
+          t.orthoMat.transparent = enabled;
+          t.orthoMat.opacity = enabled ? 0.44 : 1.0;
+          t.orthoMat.depthWrite = !enabled;
+          t.orthoMat.needsUpdate = true;
+        }
+        if (t.mesh) {
+          t.mesh.renderOrder = enabled ? 1 : 0;
+        }
+      }
+    }
+  }
+
   function getRaycastTargets(): THREE.Object3D[] {
     const out: THREE.Object3D[] = [];
     for (const lod of ["lod2", "lod1", "lod0"] as TerrainLodId[]) {
@@ -826,6 +854,7 @@ export async function initTownTerrain(
     group: terrainGroup,
     sampleElevationNAVD88,
     setBathymetryMode,
+    setXrayMode,
     getRaycastTargets,
     isTerrainMesh,
     update,

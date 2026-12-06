@@ -42,6 +42,55 @@ export function townToStatePlane(x: number, z: number): [number, number] {
   return [E0 + x, N0 - z];
 }
 
+// Exact NAD83 / Massachusetts Mainland (EPSG:2249) Lambert Conformal Conic constants
+const LCC_DEG = Math.PI / 180;
+const LCC_A = 6378137.0;
+const LCC_F = 1 / 298.257222101;
+const LCC_E = Math.sqrt(2 * LCC_F - LCC_F * LCC_F);
+const LCC_PHI1 = (41 + 43 / 60) * LCC_DEG;
+const LCC_PHI2 = (42 + 41 / 60) * LCC_DEG;
+const LCC_PHI0 = 41.0 * LCC_DEG;
+const LCC_LAM0 = -71.5 * LCC_DEG;
+const LCC_FE = 200000.0;
+const LCC_FN = 750000.0;
+const LCC_M_TO_FTUS = 3937 / 1200;
+
+function lccM(phi: number): number {
+  const s = Math.sin(phi);
+  return Math.cos(phi) / Math.sqrt(1 - LCC_E * LCC_E * s * s);
+}
+
+function lccT(phi: number): number {
+  const s = Math.sin(phi);
+  return Math.tan(Math.PI / 4 - phi / 2) / Math.pow((1 - LCC_E * s) / (1 + LCC_E * s), LCC_E / 2);
+}
+
+const LCC_M1 = lccM(LCC_PHI1);
+const LCC_M2 = lccM(LCC_PHI2);
+const LCC_T1 = lccT(LCC_PHI1);
+const LCC_T2 = lccT(LCC_PHI2);
+const LCC_T0 = lccT(LCC_PHI0);
+const LCC_N = (Math.log(LCC_M1) - Math.log(LCC_M2)) / (Math.log(LCC_T1) - Math.log(LCC_T2));
+const LCC_F_CONST = LCC_M1 / (LCC_N * Math.pow(LCC_T1, LCC_N));
+const LCC_RHO0 = LCC_A * LCC_F_CONST * Math.pow(LCC_T0, LCC_N);
+
+/** Convert WGS84 (lonDeg, latDeg) EPSG:4326 -> EPSG:2249 [Easting, Northing] US Survey ft. */
+export function lonLatToStatePlane2249(lonDeg: number, latDeg: number): [number, number] {
+  const phi = latDeg * LCC_DEG;
+  const lam = lonDeg * LCC_DEG;
+  const rho = LCC_A * LCC_F_CONST * Math.pow(lccT(phi), LCC_N);
+  const theta = LCC_N * (lam - LCC_LAM0);
+  const eMeters = LCC_FE + rho * Math.sin(theta);
+  const nMeters = LCC_FN + LCC_RHO0 - rho * Math.cos(theta);
+  return [eMeters * LCC_M_TO_FTUS, nMeters * LCC_M_TO_FTUS];
+}
+
+/** Convert WGS84 (lonDeg, latDeg) EPSG:4326 -> Town Canonical World [X_east, Z_south] ft. */
+export function lonLatToTownXZ(lonDeg: number, latDeg: number): [number, number] {
+  const [e, n] = lonLatToStatePlane2249(lonDeg, latDeg);
+  return statePlaneToTown(e, n);
+}
+
 /** Convert MacMillan Pier local (x_p, y_mlw, z_p) -> Town World [X, Y_navd88, Z] ft. */
 export function pierLocalToTown(xp: number, ypMlw: number, zp: number): [number, number, number] {
   const dz = zp - S0;

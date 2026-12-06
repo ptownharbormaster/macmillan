@@ -41,6 +41,7 @@ export interface RoadsAndCanopyController {
   treeCount: number;
   setRoadTint: (colorFn: RoadColorFn) => void;
   resetRoadTints: () => void;
+  setXrayMode: (enabled: boolean) => void;
   getRoadFromHit: (obj: THREE.Object3D, faceIndex?: number | null) => RoadSegment | null;
 }
 
@@ -674,6 +675,23 @@ export async function buildRoadsAndCanopy(
     return roadsData.segments[idx] ?? null;
   }
 
+  function setXrayMode(enabled: boolean): void {
+    const rMat = roadMesh.material as THREE.MeshStandardMaterial;
+    const mMat = markingsMesh.material as THREE.MeshStandardMaterial;
+    rMat.transparent = enabled;
+    rMat.opacity = enabled ? 0.45 : 1.0;
+    rMat.depthWrite = !enabled;
+    rMat.needsUpdate = true;
+
+    mMat.transparent = enabled;
+    mMat.opacity = enabled ? 0.45 : 1.0;
+    mMat.depthWrite = !enabled;
+    mMat.needsUpdate = true;
+
+    roadMesh.renderOrder = enabled ? 1 : 0;
+    markingsMesh.renderOrder = enabled ? 1 : 0;
+  }
+
   return {
     roadsGroup,
     canopyGroup,
@@ -684,6 +702,7 @@ export async function buildRoadsAndCanopy(
     treeCount: count,
     setRoadTint,
     resetRoadTints,
+    setXrayMode,
     getRoadFromHit,
   };
 }

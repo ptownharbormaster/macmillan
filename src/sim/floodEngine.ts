@@ -307,6 +307,20 @@ function appendSubdividedEdge(
   }
 }
 
+export interface PointExposureSample {
+  groundNavd88Ft: number;
+  baselineMinReachFt: number;
+  mitigatedMinReachFt: number;
+  liveCoastalDepthFt: number;
+  livePondDepthFt: number;
+  flooded: boolean;
+  savedByBarrier: boolean;
+  femaZone: string | null;
+  femaBfe: number | null;
+  mcfrmActiveDepthFt: number;
+  pitMaxFt: number;
+}
+
 export interface FloodSimulationEngine {
   manifest: FloodManifest;
   exposure: AssetExposureData;
@@ -327,6 +341,7 @@ export interface FloodSimulationEngine {
     activeScenarios?: ScenarioId[];
   }) => Promise<ImpactScorecardData>;
   setFemaZonesVisible: (visible: boolean) => Promise<void>;
+  ensureFemaZonesLoaded: () => Promise<void>;
   getAssetTelemetry: (
     id: string,
     kind: "building" | "road"
@@ -334,6 +349,8 @@ export interface FloodSimulationEngine {
   getBuildingTelemetry: (b: BuildingRecord) => FloodAssetTelemetry | null;
   getRoadTelemetry: (r: RoadSegment) => FloodAssetTelemetry | null;
   sampleDemElevationNAVD88: (x: number, z: number) => number;
+  samplePointExposure: (x: number, z: number) => PointExposureSample;
+  onFloodChange: (cb: (data: ImpactScorecardData) => void) => () => void;
 }
 
 export async function createFloodEngine(params: {
@@ -788,18 +805,87 @@ export async function createFloodEngine(params: {
     });
   }
 
-  async function setFemaZonesVisible(visible: boolean): Promise<void> {
-    sceneCtx.layers.setVisible("femaZones", visible);
-    if (!visible) return;
-    if (!femaLoadPromise) {
-      femaLoadPromise = fetch(`${baseUrl}${manifest.layers.femaZones.file}`)
+  interface IndexedFemaZone {
+    zone: string;
+    bfe: number | null;
+    xMin: number;
+    xMax: number;
+    zMin: number;
+    zMax: number;
+    rings: Array<Array<[number, number]>>;
+  }
+  const indexedFemaZones: IndexedFemaZone[] = [];
+  let femaDataBuilt = false;
+
+  function pointInRingXZ(x: number, z: number, ring: Array<[number, number]>): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const zi = ring[i][1];
+      const xj = ring[j][0];
+      const zj = ring[j][1];
+      const hit = zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-12) + xi;
+      if (hit) inside = !inside;
+    }
+    return inside;
+  }
+
+  function indexFemaData(data: FemaZonesData): void {
+    if (indexedFemaZones.length > 0) return;
+    for (const zRec of data.zones) {
+      if (!zRec.rings.length || zRec.rings[0].length < 3) continue;
+      let xMin = Infinity;
+      let xMax = -Infinity;
+      let zMin = Infinity;
+      let zMax = -Infinity;
+      for (const [px, pz] of zRec.rings[0]) {
+        if (px < xMin) xMin = px;
+        if (px > xMax) xMax = px;
+        if (pz < zMin) zMin = pz;
+        if (pz > zMax) zMax = pz;
+      }
+      indexedFemaZones.push({
+        zone: zRec.zone,
+        bfe: zRec.bfe,
+        xMin,
+        xMax,
+        zMin,
+        zMax,
+        rings: zRec.rings,
+      });
+    }
+  }
+
+  let femaJsonPromise: Promise<FemaZonesData> | null = null;
+  async function fetchFemaJson(): Promise<FemaZonesData> {
+    if (!femaJsonPromise) {
+      femaJsonPromise = fetch(`${baseUrl}${manifest.layers.femaZones.file}`)
         .then((r) => {
           if (!r.ok) throw new Error(`Failed to fetch fema_zones.json (${r.status})`);
           return r.json() as Promise<FemaZonesData>;
         })
         .then((data) => {
-          buildFemaZoneMeshes(data);
+          indexFemaData(data);
+          return data;
         });
+    }
+    return femaJsonPromise;
+  }
+
+  async function ensureFemaZonesLoaded(): Promise<void> {
+    await fetchFemaJson();
+  }
+
+  async function setFemaZonesVisible(visible: boolean): Promise<void> {
+    sceneCtx.layers.setVisible("femaZones", visible);
+    if (!visible) return;
+    if (!femaLoadPromise) {
+      femaLoadPromise = fetchFemaJson().then((data) => {
+        if (!femaDataBuilt) {
+          femaDataBuilt = true;
+          buildFemaZoneMeshes(data);
+        }
+      });
     }
     await femaLoadPromise;
   }
@@ -812,6 +898,9 @@ export async function createFloodEngine(params: {
   let currentRainfall = 0.0;
   let currentActiveScenarios: ScenarioId[] = [];
   let currentRainScale = 0.0;
+  let activeReachTown: Int16Array = reachBaseTown;
+  let activeReachCore: Int16Array = reachBaseCore;
+  const floodChangeListeners = new Set<(data: ImpactScorecardData) => void>();
 
   const bldgFloodedDepth = new Map<string, number>();
   const bldgSavedSet = new Set<string>();
@@ -1060,6 +1149,7 @@ export async function createFloodEngine(params: {
 
     lastScorecard = scorecard;
     onScorecardUpdate?.(scorecard);
+    for (const cb of floodChangeListeners) cb(scorecard);
     return scorecard;
   }
 
@@ -1092,9 +1182,13 @@ export async function createFloodEngine(params: {
       let reachPair: ScenarioReachPair;
       if (currentFloodMode === "connected") {
         reachPair = await scenarios.setActiveScenarios(currentActiveScenarios);
+        activeReachTown = reachPair.town;
+        activeReachCore = reachPair.core;
       } else {
         // In MC-FRM mode keep marine sea surface masked to baseline coastal edge while showing MC-FRM overland depths
-        await scenarios.setActiveScenarios(currentActiveScenarios);
+        const scReach = await scenarios.setActiveScenarios(currentActiveScenarios);
+        activeReachTown = scReach.town;
+        activeReachCore = scReach.core;
         reachPair = { town: reachBaseTown, core: reachBaseCore };
       }
       if (seq !== latestUpdateSeq) return lastScorecard;
@@ -1293,6 +1387,101 @@ export async function createFloodEngine(params: {
     };
   });
 
+  function samplePointExposure(x: number, z: number): PointExposureSample {
+    const groundNavd88Ft = sampleDemElevationNAVD88(x, z);
+    const inCore =
+      x >= coreSpec.xMin &&
+      x <= coreSpec.xMax &&
+      z >= coreSpec.zMin &&
+      z <= coreSpec.zMax;
+    const spec = inCore ? coreSpec : townSpec;
+    const ix = Math.max(0, Math.min(spec.nx - 1, Math.floor((x - spec.xMin) / spec.dx)));
+    const iz = Math.max(0, Math.min(spec.nz - 1, Math.floor((z - spec.zMin) / spec.dz)));
+    const cellIdx = iz * spec.nx + ix;
+
+    const baseGrid = inCore ? reachBaseCore : reachBaseTown;
+    const mitGrid = inCore ? activeReachCore : activeReachTown;
+    const pitGrid = inCore ? pitsCore : pitsTown;
+    const overlayBytes = inCore ? overlayCoreBytes : overlayTownBytes;
+
+    const baselineMinReachFt = baseGrid[cellIdx] * scaleI16;
+    const mitigatedMinReachFt = mitGrid[cellIdx] * scaleI16;
+    const pitMaxFt = pitGrid[cellIdx] * 0.1;
+    const livePondDepthFt = currentRainScale > 0 ? pitMaxFt * currentRainScale : 0;
+    const isConnected = currentFloodMode === "connected";
+    const W = currentWaterLevel;
+
+    const mcByte = overlayBytes[cellIdx * 4];
+    const mcOpen = overlayBytes[cellIdx * 4 + 1] > 128;
+    const mcfrmActiveDepthFt =
+      currentFloodMode === "connected"
+        ? 0
+        : mcOpen
+        ? Math.max(0, MCFRM_OPEN_SEA_LEVEL_NAVD88[currentFloodMode] - groundNavd88Ft)
+        : mcByte * 0.1;
+
+    const liveCoastalDepthFt = isConnected
+      ? mitigatedMinReachFt <= W
+        ? Math.max(0, W - groundNavd88Ft)
+        : 0
+      : mcfrmActiveDepthFt;
+
+    const baseFlooded = isConnected
+      ? baselineMinReachFt <= W || livePondDepthFt >= POND_IMPACT_THRESHOLD_FT
+      : mcfrmActiveDepthFt > 0 || livePondDepthFt >= POND_IMPACT_THRESHOLD_FT;
+    const flooded = isConnected
+      ? mitigatedMinReachFt <= W || livePondDepthFt >= POND_IMPACT_THRESHOLD_FT
+      : mcfrmActiveDepthFt > 0 || livePondDepthFt >= POND_IMPACT_THRESHOLD_FT;
+
+    let femaZone: string | null = null;
+    let femaBfe: number | null = null;
+    if (indexedFemaZones.length > 0) {
+      const pri: Record<string, number> = { VE: 3, AO: 2, AH: 2, AE: 1 };
+      let bestP = 0;
+      for (let i = 0; i < indexedFemaZones.length; i++) {
+        const fz = indexedFemaZones[i];
+        if (x < fz.xMin || x > fz.xMax || z < fz.zMin || z > fz.zMax) continue;
+        if (!pointInRingXZ(x, z, fz.rings[0])) continue;
+        let inHole = false;
+        for (let h = 1; h < fz.rings.length; h++) {
+          if (pointInRingXZ(x, z, fz.rings[h])) {
+            inHole = true;
+            break;
+          }
+        }
+        if (inHole) continue;
+        const p = pri[fz.zone] || 1;
+        if (p > bestP || (p === bestP && (fz.bfe ?? -999) > (femaBfe ?? -999))) {
+          bestP = p;
+          femaZone = fz.zone;
+          femaBfe = fz.bfe;
+        }
+      }
+    } else {
+      void ensureFemaZonesLoaded();
+    }
+
+    return {
+      groundNavd88Ft,
+      baselineMinReachFt,
+      mitigatedMinReachFt,
+      liveCoastalDepthFt,
+      livePondDepthFt,
+      flooded,
+      savedByBarrier:
+        isConnected && currentActiveScenarios.length > 0 && baseFlooded && !flooded,
+      femaZone,
+      femaBfe,
+      mcfrmActiveDepthFt,
+      pitMaxFt,
+    };
+  }
+
+  function onFloodChange(cb: (data: ImpactScorecardData) => void): () => void {
+    floodChangeListeners.add(cb);
+    return () => floodChangeListeners.delete(cb);
+  }
+
   // Initial computation at startup water level
   recomputeImpactAndTint();
 
@@ -1311,9 +1500,12 @@ export async function createFloodEngine(params: {
     getLastScorecard: () => lastScorecard,
     setFloodState,
     setFemaZonesVisible,
+    ensureFemaZonesLoaded,
     getAssetTelemetry,
     getBuildingTelemetry: (b) => getAssetTelemetry(b.id, "building"),
     getRoadTelemetry: (r) => getAssetTelemetry(r.id, "road"),
     sampleDemElevationNAVD88,
+    samplePointExposure,
+    onFloodChange,
   };
 }
