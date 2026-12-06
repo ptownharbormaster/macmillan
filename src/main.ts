@@ -1,0 +1,90 @@
+import "./styles/main.css";
+import { initScene } from "./core/scene";
+import { createPierTextures } from "./core/textures";
+import type { PierData } from "./core/types";
+import { createEnvironment } from "./env/environment";
+import { buildMacMillanPier } from "./pier/buildMacMillanPier";
+import { wireUIAndInteractions, type AppController } from "./ui/controls";
+import { createInspector } from "./ui/inspector";
+import { createLabelManager } from "./ui/labels";
+import { createMeasureTool } from "./ui/measure";
+
+async function loadPierData(): Promise<PierData> {
+  const url = `${import.meta.env.BASE_URL}data/pier/macmillan_pier.json`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to load MacMillan Pier fixture (${res.status}) from ${url}`);
+  }
+  return (await res.json()) as PierData;
+}
+
+async function bootstrap(): Promise<AppController> {
+  const wrap = document.getElementById("canvas-wrap");
+  const labelsLayer = document.getElementById("labels-layer");
+  if (!wrap || !labelsLayer) {
+    throw new Error("Missing #canvas-wrap or #labels-layer mount points");
+  }
+
+  const pierData = await loadPierData();
+  const sceneCtx = initScene(wrap);
+  const textures = createPierTextures();
+  const labels = createLabelManager(labelsLayer);
+  const pier = buildMacMillanPier(sceneCtx, pierData, textures, labels);
+  const inspector = createInspector(pierData, pier);
+  const measure = createMeasureTool(sceneCtx.scene);
+
+  let app!: AppController;
+  const env = createEnvironment(sceneCtx, pier, textures, {
+    onLiveTideNAVD88(waterLevelNAVD88, labelName) {
+      app.applyTideNAVD88(waterLevelNAVD88, labelName);
+    },
+  });
+
+  app = wireUIAndInteractions({
+    pierData,
+    sceneCtx,
+    pier,
+    env,
+    labels,
+    inspector,
+    measure,
+  });
+
+  // Expose app context cleanly for modular Phases 1-3C extensions & debugging
+  (window as unknown as { __PTOWN_APP__?: AppController }).__PTOWN_APP__ = app;
+
+  let lastFrameMs = performance.now();
+  function animate(nowMs: number): void {
+    const curMs = nowMs || performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (curMs - lastFrameMs) * 0.001));
+    lastFrameMs = curMs;
+    const tSec = curMs * 0.001;
+
+    const t0 = performance.now();
+    env.updateFrame(dt, tSec);
+    sceneCtx.controls.updateCamera();
+    sceneCtx.renderer.render(sceneCtx.scene, sceneCtx.camera);
+    labels.update(
+      sceneCtx.camera,
+      app.state.showLabels,
+      (id) => sceneCtx.layers.isVisible(id)
+    );
+    const frameCost = performance.now() - t0;
+    if (frameCost > 35) {
+      setTimeout(() => requestAnimationFrame(animate), 45);
+    } else {
+      requestAnimationFrame(animate);
+    }
+  }
+
+  requestAnimationFrame(animate);
+  return app;
+}
+
+bootstrap().catch((err) => {
+  console.error("MacMillan Pier Digital Twin failed to initialize:", err);
+  const readout = document.getElementById("hover-readout");
+  if (readout) {
+    readout.textContent = `Load error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+});
