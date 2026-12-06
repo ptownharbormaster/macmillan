@@ -28,9 +28,21 @@ const PIER_CAM_PRESETS_LOCAL: Record<string, CameraPreset> = {
   approach: { target: [-15, 18, 190], radius: 340, theta: -0.95, phi: 1.1 },
 };
 
-export const CAM_PRESETS: Record<string, CameraPreset> = Object.fromEntries(
-  Object.entries(PIER_CAM_PRESETS_LOCAL).map(([k, p]) => [k, pierPresetToTown(p)])
-);
+const TOWN_CAM_PRESETS: Record<string, CameraPreset> = {
+  townOverview: { target: [-3500, 30, 1200], radius: 19500, theta: 0.24, phi: 1.04 },
+  waterfront: { target: [-250, 15, 700], radius: 4800, theta: 0.36, phi: 1.06 },
+  westEnd: { target: [-2100, 15, 3900], radius: 4200, theta: 0.48, phi: 1.06 },
+  longPoint: { target: [-800, 12, 8500], radius: 5400, theta: 0.32, phi: 1.06 },
+  racePoint: { target: [-10800, 35, -4800], radius: 9200, theta: -0.58, phi: 1.08 },
+  eastEnd: { target: [5500, 20, -2200], radius: 6000, theta: 0.42, phi: 1.06 },
+};
+
+export const CAM_PRESETS: Record<string, CameraPreset> = {
+  ...Object.fromEntries(
+    Object.entries(PIER_CAM_PRESETS_LOCAL).map(([k, p]) => [k, pierPresetToTown(p)])
+  ),
+  ...TOWN_CAM_PRESETS,
+};
 
 export interface SunProxy {
   position: THREE.Vector3;
@@ -61,6 +73,7 @@ export interface SceneContext {
   raycaster: THREE.Raycaster;
   controls: OrbitControlsState;
   layers: LayerRegistry;
+  isSoftwareRenderer: boolean;
   setupCsmMaterial: (mat: THREE.Material) => void;
   setupCsmObject: (obj: THREE.Object3D) => void;
   computeBvhForObject: (obj: THREE.Object3D) => void;
@@ -96,7 +109,13 @@ export function createLayerRegistry(): LayerRegistry {
       if (groups[id]) groups[id].visible = visible;
     },
     isVisible(id: string): boolean {
-      return groups[id] ? groups[id].visible : false;
+      let cur: THREE.Object3D | null = groups[id] ?? null;
+      if (!cur) return false;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
     },
   };
 }
@@ -122,13 +141,13 @@ export function initScene(container: HTMLElement): SceneContext {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bd0f5);
-  scene.fog = new THREE.FogExp2(0x9bd0f5, 0.00018);
+  scene.fog = new THREE.FogExp2(0x9bd0f5, 0.000022);
 
   const camera = new THREE.PerspectiveCamera(
     46,
     window.innerWidth / window.innerHeight,
     2,
-    60000
+    115000
   );
 
   // Hemispherical sky/water ambient fill (Three r174 physical units)
@@ -285,6 +304,14 @@ export function initScene(container: HTMLElement): SceneContext {
         this.target.z + this.radius * sp * Math.cos(this.theta)
       );
       camera.lookAt(this.target);
+      camera.updateMatrixWorld(true);
+
+      const desiredNear = Math.max(2, Math.min(45, this.radius * 0.002));
+      if (Math.abs(desiredNear - camera.near) > 0.5) {
+        camera.near = desiredNear;
+        camera.updateProjectionMatrix();
+        csm.updateFrustums();
+      }
 
       const camDirX = this.target.x - camera.position.x;
       const camDirZ = this.target.z - camera.position.z;
@@ -344,7 +371,7 @@ export function initScene(container: HTMLElement): SceneContext {
     (e) => {
       e.preventDefault();
       const factor = 1 + e.deltaY * 0.0011;
-      controls.tRadius = Math.max(35, Math.min(26000, controls.tRadius * factor));
+      controls.tRadius = Math.max(35, Math.min(36000, controls.tRadius * factor));
     },
     { passive: false }
   );
@@ -393,6 +420,7 @@ export function initScene(container: HTMLElement): SceneContext {
     raycaster,
     controls,
     layers,
+    isSoftwareRenderer,
     setupCsmMaterial,
     setupCsmObject,
     computeBvhForObject,

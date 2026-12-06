@@ -3,7 +3,6 @@ import {
   NAVD88_IN_MLW,
   PIER_ROT_Y,
   S0,
-  pierLocalXZToTown,
   pierPoint,
   pierWestEdge,
   townXZToPierLocal,
@@ -19,16 +18,12 @@ import type {
 } from "../core/types";
 import type { LabelManager } from "../ui/labels";
 
+export const CCS_BATHY_OFFSET_FT = 0.2;
+
 export interface MacMillanPierBuild {
   pierRoot: THREE.Group;
   pierInner: THREE.Group;
-  waterMesh: THREE.Mesh;
-  waterGeo: THREE.PlaneGeometry;
-  waterBasePos: Float32Array;
-  waterMat: THREE.MeshStandardMaterial;
-  bathyMesh: THREE.Mesh;
-  bathyRealColors: Float32Array;
-  bathyContourColors: Float32Array;
+  shoreRoot: THREE.Group;
   ccsBathyMesh: THREE.Mesh | null;
   ccsBathyTurboColors: Float32Array | null;
   ccsBathyNaturalColors: Float32Array | null;
@@ -360,7 +355,6 @@ export function buildMacMillanPier(
     ["vessels", true],
     ["ccsBathy", true],
     ["ccsVectors", false],
-    ["shore", true],
     ["modernization", false],
   ];
 
@@ -371,6 +365,13 @@ export function buildMacMillanPier(
     pierInner.add(grp);
     layerGroups[key] = grp;
   }
+
+  // Mount Town Terrain & Coastal Context in Canonical Town World Space
+  const shoreRoot = new THREE.Group();
+  shoreRoot.name = "town-shore-context";
+  layers.registerLayer("shore", shoreRoot, true);
+  scene.add(shoreRoot);
+  layerGroups.shore = shoreRoot;
 
   const clickableObjects: THREE.Object3D[] = [];
   const deckMaterials: THREE.MeshStandardMaterial[] = [];
@@ -454,118 +455,14 @@ export function buildMacMillanPier(
   }
 
   // -------------------------------------------------------------------------
-  // 1. Base Shore Context + High-Res CCS 2025 50cm Bathymetry + Vectors
+  // 1. High-Res CCS 2025 50cm Bathymetry + Vectors (Placeholder Phase 0 shore
+  //    geometry removed; Town Terrain & Coastal Structures stream into `shore`)
   // -------------------------------------------------------------------------
-  let bathyMesh!: THREE.Mesh;
-  let bathyRealColors!: Float32Array;
-  let bathyContourColors!: Float32Array;
   let ccsBathyMesh: THREE.Mesh | null = null;
   let ccsBathyTurboColors: Float32Array | null = null;
   let ccsBathyNaturalColors: Float32Array | null = null;
 
   {
-    const b = pierData.bathymetry;
-    const nx = b.nx;
-    const nz = b.nz;
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(nx * nz * 3);
-    bathyRealColors = new Float32Array(nx * nz * 3);
-    bathyContourColors = new Float32Array(nx * nz * 3);
-    const indices: number[] = [];
-
-    for (let iz = 0; iz < nz; iz++) {
-      const z = b.zMin + iz * b.dz;
-      for (let ix = 0; ix < nx; ix++) {
-        const x = b.xMin + ix * b.dx;
-        const y = b.values[iz * nx + ix];
-        const idx = iz * nx + ix;
-        positions[idx * 3] = x;
-        positions[idx * 3 + 1] = y;
-        positions[idx * 3 + 2] = z;
-
-        const c = new THREE.Color();
-        if (y > 2.5) c.setHex(0xd6c39c);
-        else if (y > -1.0) c.setHex(0xbba97f);
-        else if (y > -6.0) c.setHex(0x3a6f67);
-        else if (y > -12.0) c.setHex(0x214f5c);
-        else c.setHex(0x133346);
-        bathyRealColors[idx * 3] = c.r;
-        bathyRealColors[idx * 3 + 1] = c.g;
-        bathyRealColors[idx * 3 + 2] = c.b;
-
-        const cc = new THREE.Color();
-        sampleTurbo(y, cc);
-        bathyContourColors[idx * 3] = cc.r;
-        bathyContourColors[idx * 3 + 1] = cc.g;
-        bathyContourColors[idx * 3 + 2] = cc.b;
-      }
-    }
-    for (let iz = 0; iz < nz - 1; iz++) {
-      for (let ix = 0; ix < nx - 1; ix++) {
-        const a = iz * nx + ix;
-        const bb = a + 1;
-        const c = a + nx;
-        const d = c + 1;
-        indices.push(a, c, d, a, d, bb);
-      }
-    }
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(bathyRealColors.slice(), 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-
-    const mat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.02,
-    });
-    bathyMesh = new THREE.Mesh(geo, mat);
-    bathyMesh.receiveShadow = true;
-    layerGroups.shore.add(bathyMesh);
-
-    const matAsphLot = new THREE.MeshStandardMaterial({ color: 0x3f4650, roughness: 0.88 });
-    const matWall = new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.85 });
-    const lot = new THREE.Mesh(new THREE.BoxGeometry(360, 4, 380), matAsphLot);
-    lot.position.set(-200, 12.2, 95);
-    lot.receiveShadow = true;
-    layerGroups.shore.add(lot);
-
-    const wallS = new THREE.Mesh(new THREE.BoxGeometry(360, 12, 4), matWall);
-    wallS.position.set(-200, 9.0, 285);
-    layerGroups.shore.add(wallS);
-    const wallE = new THREE.Mesh(new THREE.BoxGeometry(4, 12, 290), matWall);
-    wallE.position.set(-22, 9.0, 140);
-    layerGroups.shore.add(wallE);
-
-    const matStripe = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-    for (let x = -340; x <= -50; x += 14) {
-      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 18), matStripe);
-      s1.position.set(x, 14.25, 250);
-      layerGroups.shore.add(s1);
-      const s2 = s1.clone();
-      s2.position.set(x, 14.25, 190);
-      layerGroups.shore.add(s2);
-    }
-
-    const plaza = new THREE.Mesh(new THREE.BoxGeometry(520, 4, 120), matWall);
-    plaza.position.set(60, 12.6, -60);
-    layerGroups.shore.add(plaza);
-
-    const brkMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.95 });
-    const brk1 = new THREE.Mesh(new THREE.BoxGeometry(34, 16, 1300), brkMat);
-    brk1.position.set(1180, 7.0, 950);
-    layerGroups.shore.add(brk1);
-
-    const cabMat = new THREE.MeshStandardMaterial({
-      color: 0x57534e,
-      roughness: 0.9,
-      transparent: true,
-      opacity: 0.72,
-    });
-    const cabPier = new THREE.Mesh(new THREE.BoxGeometry(46, 3, 1150), cabMat);
-    cabPier.position.set(-390, 14.5, 860);
-    layerGroups.shore.add(cabPier);
-
     // CCS 2025 50cm High-Res Bathymetry Layer
     const cb = pierData.ccsBathy;
     if (cb && ccsRawGrid) {
@@ -583,7 +480,7 @@ export function buildMacMillanPier(
           const x = cb.xMin + ix * cb.dx;
           const k = iz * cnx + ix;
           const raw = ccsRawGrid[k];
-          const y = raw === cb.nodata ? -10.0 : raw * cb.scale + 0.15;
+          const y = raw === cb.nodata ? -10.0 : raw * cb.scale + CCS_BATHY_OFFSET_FT;
           cPos[k * 3] = x;
           cPos[k * 3 + 1] = y;
           cPos[k * 3 + 2] = z;
@@ -1309,6 +1206,7 @@ export function buildMacMillanPier(
         depthWrite: false,
       });
       const sheetMesh = new THREE.Mesh(sheetGeo, sheetMat);
+      sheetMesh.renderOrder = 2;
       layerGroups.watersheet.add(sheetMesh);
       tideDynamic.push({
         onTide(_wyNavd, wyMlw) {
@@ -1964,27 +1862,6 @@ export function buildMacMillanPier(
     addGhostBox(250, 26, 1252, 50, 18, 20, "PROP: Catch-Storage & Ice Bldg");
   }
 
-  // -------------------------------------------------------------------------
-  // 11. World-Space Water Surface (Ready for Phase 1 Shader Replacement)
-  // -------------------------------------------------------------------------
-  const waterGeo = new THREE.PlaneGeometry(2800, 2800, 64, 64);
-  waterGeo.rotateX(-Math.PI / 2);
-  const waterBasePos = Float32Array.from(waterGeo.attributes.position.array);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x0b4f6c,
-    roughness: 0.18,
-    metalness: 0.35,
-    transparent: true,
-    opacity: 0.72,
-    side: THREE.DoubleSide,
-  });
-  const [waterCenterX, waterCenterZ] = pierLocalXZToTown(210, 750);
-  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-  waterMesh.position.set(waterCenterX, 9.3 - NAVD88_IN_MLW, waterCenterZ);
-  waterMesh.receiveShadow = true;
-  (waterMesh.userData as ClickableUserData).noExport = true;
-  scene.add(waterMesh);
-
   // Structural 3D Callout Labels (transformed into Town World Space via addPierLabel)
   labels.addPierLabel("T-Head (379'×60')", 210, 26, 1252);
   labels.addPierLabel("Steel Ferry Barge", -42, 26, 1254);
@@ -1997,15 +1874,16 @@ export function buildMacMillanPier(
   labels.addPierLabel("North Floating Dock", 230, 22, 606);
   labels.addPierLabel("South Floating Dock", 215, 22, 796);
   labels.addPierLabel("Artist Trap Sheds", 10, 34, 180);
+  labels.addPierLabel("MacMillan Pier", 140, 120, 1080, "town-landmark", "pierDeck", {
+    minDistFt: 4600,
+  });
 
-  // Finalize CSM & three-mesh-bvh across pier meshes + water
+  // Finalize CSM & three-mesh-bvh across pier meshes
   sceneCtx.setupCsmObject(pierRoot);
-  sceneCtx.setupCsmMaterial(waterMat);
   sceneCtx.computeBvhForObject(pierRoot);
 
   function updateWaterAndFloats(waterNAVD88: number): void {
     const waterMLW = waterNAVD88 + NAVD88_IN_MLW;
-    waterMesh.position.y = waterNAVD88;
     for (const item of tideDynamic) {
       item.onTide(waterNAVD88, waterMLW);
     }
@@ -2014,13 +1892,7 @@ export function buildMacMillanPier(
   return {
     pierRoot,
     pierInner,
-    waterMesh,
-    waterGeo,
-    waterBasePos,
-    waterMat,
-    bathyMesh,
-    bathyRealColors,
-    bathyContourColors,
+    shoreRoot,
     ccsBathyMesh,
     ccsBathyTurboColors,
     ccsBathyNaturalColors,

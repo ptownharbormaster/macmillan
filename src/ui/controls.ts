@@ -5,6 +5,7 @@ import {
   convertElevation,
   formatStation,
   toNavd88,
+  townXZToPierLocal,
   townToStatePlane,
 } from "../core/coords";
 import type { SceneContext } from "../core/scene";
@@ -21,7 +22,10 @@ import {
   doyToIso,
   type EnvironmentController,
 } from "../env/environment";
-import type { MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import type { CoastalStructuresController } from "../town/coastalStructures";
+import type { TownTerrainController } from "../town/terrain";
+import type { WaterSurfaceController } from "../town/waterShader";
 import type { InspectorController } from "./inspector";
 import type { LabelManager } from "./labels";
 import type { MeasureTool } from "./measure";
@@ -42,6 +46,9 @@ export interface AppController {
   state: AppState;
   sceneCtx: SceneContext;
   pier: MacMillanPierBuild;
+  terrain: TownTerrainController;
+  water: WaterSurfaceController;
+  coastalStructures: CoastalStructuresController;
   env: EnvironmentController;
   labels: LabelManager;
   inspector: InspectorController;
@@ -56,12 +63,26 @@ export function wireUIAndInteractions(params: {
   pierData: PierData;
   sceneCtx: SceneContext;
   pier: MacMillanPierBuild;
+  terrain: TownTerrainController;
+  water: WaterSurfaceController;
+  coastalStructures: CoastalStructuresController;
   env: EnvironmentController;
   labels: LabelManager;
   inspector: InspectorController;
   measure: MeasureTool;
 }): AppController {
-  const { pierData, sceneCtx, pier, env, labels, inspector, measure } = params;
+  const {
+    pierData,
+    sceneCtx,
+    pier,
+    terrain,
+    water,
+    coastalStructures,
+    env,
+    labels,
+    inspector,
+    measure,
+  } = params;
 
   const state: AppState = {
     datum: "MLW",
@@ -97,7 +118,8 @@ export function wireUIAndInteractions(params: {
     sceneCtx.raycaster.setFromCamera(mouse, sceneCtx.camera);
     const targets = [
       ...pier.clickableObjects,
-      pier.bathyMesh,
+      ...coastalStructures.clickableObjects,
+      ...terrain.getRaycastTargets(),
       ...extraRaycastTargets,
     ].filter(isVisibleInHierarchy);
     return sceneCtx.raycaster.intersectObjects(targets, false);
@@ -109,16 +131,21 @@ export function wireUIAndInteractions(params: {
     const h0 = hits[0];
     const pt = h0.point; // Town World Space: X=East, Y=ft NAVD88, Z=South
     const isCcs = h0.object === pier.ccsBathyMesh;
-    const elevNavd = isCcs ? pt.y - 0.15 : pt.y;
+    const isTerrain = terrain.isTerrainMesh(h0.object);
+    const elevNavd = isCcs ? pt.y - CCS_BATHY_OFFSET_FT : pt.y;
     const elevMlw = convertElevation(elevNavd, "MLW");
     const elevActive = convertElevation(elevNavd, state.datum);
     const [spE, spN] = townToStatePlane(pt.x, pt.z);
-    const staStr = formatStation(
-      approxStationTown(pt.x, pt.z, pierData.meta.curve)
-    );
+    const [xp, zp] = townXZToPierLocal(pt.x, pt.z);
+    const isNearPier = xp >= -250 && xp <= 600 && zp >= -80 && zp <= 1400;
+
+    const locPrefix = isNearPier
+      ? `STA ${formatStation(approxStationTown(pt.x, pt.z, pierData.meta.curve))}`
+      : `Town (${pt.x >= 0 ? "+" : ""}${pt.x.toFixed(0)}, ${pt.z >= 0 ? "+" : ""}${pt.z.toFixed(0)})`;
+
     const depth = state.waterLevelNAVD88 - elevNavd;
     const depthTxt =
-      h0.object === pier.bathyMesh || isCcs
+      isTerrain || isCcs
         ? depth > 0
           ? ` | Depth ${depth.toFixed(1)}'`
           : " | Dry"
@@ -135,7 +162,7 @@ export function wireUIAndInteractions(params: {
 
     const hoverEl = document.getElementById("hover-readout");
     if (hoverEl) {
-      hoverEl.textContent = `STA ${staStr} | El ${elevDetail}${depthTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
+      hoverEl.textContent = `${locPrefix} | El ${elevDetail}${depthTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
     }
   }
 
@@ -246,6 +273,7 @@ export function wireUIAndInteractions(params: {
     state.waterLevelNAVD88 = valNAVD88;
     if (labelName) state.tideLabel = labelName;
     pier.updateWaterAndFloats(valNAVD88);
+    water.setWaterLevel(valNAVD88);
     renderTideUI();
   }
 
@@ -261,7 +289,7 @@ export function wireUIAndInteractions(params: {
 
     const legTitle = document.getElementById("legend-title");
     const legRange = document.getElementById("legend-range");
-    if (legTitle) legTitle.textContent = `CCS 2025 Bathymetry (ft ${state.datum}):`;
+    if (legTitle) legTitle.textContent = `Topobathy (ft ${state.datum}):`;
     if (legRange) {
       const minV = convertElevation(-22.0 - NAVD88_IN_MLW, state.datum);
       const maxV = convertElevation(2.0 - NAVD88_IN_MLW, state.datum);
@@ -318,13 +346,7 @@ export function wireUIAndInteractions(params: {
       if (chk) chk.checked = true;
     }
 
-    const colAttr = pier.bathyMesh.geometry.getAttribute(
-      "color"
-    ) as THREE.BufferAttribute;
-    (colAttr.array as Float32Array).set(
-      isBathy ? pier.bathyContourColors : pier.bathyRealColors
-    );
-    colAttr.needsUpdate = true;
+    terrain.setBathymetryMode(isBathy);
 
     if (
       pier.ccsBathyMesh &&
@@ -341,13 +363,13 @@ export function wireUIAndInteractions(params: {
     }
 
     const waterOpInput = document.getElementById("water-op") as HTMLInputElement | null;
-    pier.waterMat.opacity = isBathy
-      ? 0.18
-      : parseFloat(waterOpInput?.value || "0.72");
+    water.setOpacity(
+      isBathy ? 0.18 : parseFloat(waterOpInput?.value || "0.72")
+    );
 
-    document
-      .getElementById("legend-bar")
-      ?.classList.toggle("open", isBathy && Boolean(ccsGroup?.visible));
+    const showLegend =
+      isBathy && (sceneCtx.layers.isVisible("ccsBathy") || sceneCtx.layers.isVisible("shore"));
+    document.getElementById("legend-bar")?.classList.toggle("open", showLegend);
   }
 
   function exportOBJ(): void {
@@ -361,7 +383,7 @@ export function wireUIAndInteractions(params: {
       if (
         !mesh.isMesh ||
         !mesh.visible ||
-        mesh === pier.waterMesh ||
+        mesh === water.mesh ||
         (mesh.userData as ClickableUserData | undefined)?.noExport
       ) {
         return;
@@ -557,10 +579,11 @@ export function wireUIAndInteractions(params: {
       labels.setContainerVisible(state.showLabels);
     } else if (sceneCtx.layers.getLayer(layerId)) {
       sceneCtx.layers.setVisible(layerId, inp.checked);
-      if (layerId === "ccsBathy") {
-        document
-          .getElementById("legend-bar")
-          ?.classList.toggle("open", state.mode === "bathy" && inp.checked);
+      if (layerId === "ccsBathy" || layerId === "shore") {
+        const showLegend =
+          state.mode === "bathy" &&
+          (sceneCtx.layers.isVisible("ccsBathy") || sceneCtx.layers.isVisible("shore"));
+        document.getElementById("legend-bar")?.classList.toggle("open", showLegend);
       }
     }
   });
@@ -570,7 +593,7 @@ export function wireUIAndInteractions(params: {
     state.waterOpacity = v;
     const lbl = document.getElementById("water-op-lbl");
     if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
-    if (state.mode !== "bathy") pier.waterMat.opacity = v;
+    if (state.mode !== "bathy") water.setOpacity(v);
   });
 
   document.getElementById("btn-collapse")?.addEventListener("click", () => {
@@ -612,6 +635,9 @@ export function wireUIAndInteractions(params: {
     state,
     sceneCtx,
     pier,
+    terrain,
+    water,
+    coastalStructures,
     env,
     labels,
     inspector,

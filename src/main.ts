@@ -4,6 +4,9 @@ import { createPierTextures } from "./core/textures";
 import type { PierData } from "./core/types";
 import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
+import { buildCoastalStructures } from "./town/coastalStructures";
+import { initTownTerrain, type LoadedTileInfo } from "./town/terrain";
+import { createWaterSurface, type WaterSurfaceController } from "./town/waterShader";
 import { wireUIAndInteractions, type AppController } from "./ui/controls";
 import { createInspector } from "./ui/inspector";
 import { createLabelManager } from "./ui/labels";
@@ -33,8 +36,33 @@ async function bootstrap(): Promise<AppController> {
   const inspector = createInspector(pierData, pier);
   const measure = createMeasureTool(sceneCtx.scene);
 
+  let waterRef: WaterSurfaceController | null = null;
+  const earlyLoadedTiles: LoadedTileInfo[] = [];
+
+  const terrain = await initTownTerrain(sceneCtx, {
+    parentGroup: pier.shoreRoot,
+    isSoftwareRenderer: sceneCtx.isSoftwareRenderer,
+    onTileLoaded(info) {
+      if (waterRef) {
+        waterRef.ingestTerrainTile(info);
+      } else {
+        earlyLoadedTiles.push(info);
+      }
+    },
+  });
+
+  const [water, coastalStructures] = await Promise.all([
+    createWaterSurface(sceneCtx, terrain.manifest),
+    buildCoastalStructures(sceneCtx, pier.shoreRoot, terrain, inspector, labels),
+  ]);
+  waterRef = water;
+  for (const info of earlyLoadedTiles) {
+    water.ingestTerrainTile(info);
+  }
+  earlyLoadedTiles.length = 0;
+
   let app!: AppController;
-  const env = createEnvironment(sceneCtx, pier, textures, {
+  const env = createEnvironment(sceneCtx, pier, water, textures, {
     onLiveTideNAVD88(waterLevelNAVD88, labelName) {
       app.applyTideNAVD88(waterLevelNAVD88, labelName);
     },
@@ -44,6 +72,9 @@ async function bootstrap(): Promise<AppController> {
     pierData,
     sceneCtx,
     pier,
+    terrain,
+    water,
+    coastalStructures,
     env,
     labels,
     inspector,
@@ -63,6 +94,7 @@ async function bootstrap(): Promise<AppController> {
     const t0 = performance.now();
     env.updateFrame(dt, tSec);
     sceneCtx.controls.updateCamera();
+    terrain.update(sceneCtx.camera.position, sceneCtx.controls.target);
     sceneCtx.renderer.render(sceneCtx.scene, sceneCtx.camera);
     labels.update(
       sceneCtx.camera,

@@ -2,6 +2,11 @@ import * as THREE from "three";
 import { pierLocalToTown } from "../core/coords";
 import type { Label3D } from "../core/types";
 
+export interface LabelOptions {
+  minDistFt?: number;
+  maxDistFt?: number;
+}
+
 export interface LabelManager {
   addLabelWorld: (
     text: string,
@@ -9,7 +14,8 @@ export interface LabelManager {
     yNavd88: number,
     z: number,
     cls?: string,
-    layerId?: string
+    layerId?: string,
+    opts?: LabelOptions
   ) => Label3D;
   addPierLabel: (
     text: string,
@@ -17,7 +23,8 @@ export interface LabelManager {
     ypMlw: number,
     zp: number,
     cls?: string,
-    layerId?: string
+    layerId?: string,
+    opts?: LabelOptions
   ) => Label3D;
   setContainerVisible: (visible: boolean) => void;
   update: (
@@ -38,18 +45,24 @@ export function createLabelManager(container: HTMLElement): LabelManager {
     yNavd88: number,
     z: number,
     cls = "",
-    layerId?: string
+    layerId?: string,
+    opts: LabelOptions = {}
   ): Label3D {
     const el = document.createElement("div");
     el.className = cls ? `lbl3d ${cls}` : "lbl3d";
     el.textContent = text;
     container.appendChild(el);
+    const isFloat = cls.includes("float-space");
+    const isLandmark = cls.includes("town-landmark");
+    const defaultMax = isFloat ? 2400 : isLandmark ? undefined : 4600;
     const entry: Label3D = {
       text,
       pos: new THREE.Vector3(x, yNavd88, z),
       el,
       isProposed: cls.includes("proposed"),
       layerId,
+      minDistFt: opts.minDistFt,
+      maxDistFt: opts.maxDistFt ?? defaultMax,
     };
     labels.push(entry);
     return entry;
@@ -61,10 +74,11 @@ export function createLabelManager(container: HTMLElement): LabelManager {
     ypMlw: number,
     zp: number,
     cls = "",
-    layerId?: string
+    layerId?: string,
+    opts?: LabelOptions
   ): Label3D {
     const [wx, wy, wz] = pierLocalToTown(xp, ypMlw, zp);
-    return addLabelWorld(text, wx, wy, wz, cls, layerId);
+    return addLabelWorld(text, wx, wy, wz, cls, layerId, opts);
   }
 
   function setContainerVisible(visible: boolean): void {
@@ -86,6 +100,14 @@ export function createLabelManager(container: HTMLElement): LabelManager {
         continue;
       }
       if (lbl.layerId && !isLayerVisible(lbl.layerId)) {
+        lbl.el.style.display = "none";
+        continue;
+      }
+      const dist = camera.position.distanceTo(lbl.pos);
+      if (
+        (lbl.minDistFt !== undefined && dist < lbl.minDistFt) ||
+        (lbl.maxDistFt !== undefined && dist > lbl.maxDistFt)
+      ) {
         lbl.el.style.display = "none";
         continue;
       }

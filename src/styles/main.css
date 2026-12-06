@@ -87,37 +87,62 @@ canvas {
   letter-spacing: 0.5px;
 }
 
+.brand > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .brand h1 {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.2px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand .sub {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  max-width: 245px;
 }
 
 .cam-pills {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.cam-row {
+  display: flex;
   align-items: center;
   gap: 3px;
   flex-wrap: nowrap;
-  justify-content: center;
+}
+
+.cam-grp-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.55px;
+  color: var(--muted);
+  min-width: 34px;
+  text-align: right;
+  padding-right: 3px;
 }
 
 .pill {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  padding: 4px 7px;
-  font-size: 10.5px;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 10px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -140,17 +165,22 @@ canvas {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .telemetry {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--accent);
   background: rgba(2, 132, 199, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.25);
   border-radius: 6px;
   padding: 4px 8px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
 }
 
 /* Left Drawer */
@@ -847,6 +877,12 @@ input[type="range"] {
   border-color: rgba(6, 182, 212, 0.8);
   color: #67e8f9;
   background: rgba(8, 51, 68, 0.85);
+}
+
+.lbl3d.town-landmark {
+  border-color: rgba(45, 212, 191, 0.6);
+  color: #ccfbf1;
+  background: rgba(9, 26, 40, 0.86);
 }
 
 .hint-bar {

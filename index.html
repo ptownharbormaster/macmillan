@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MacMillan Pier — 3D Digital Twin | Provincetown, MA</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230284c7'/><text x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='14' fill='white'>PT</text></svg>">
 </head>
 <body>
 
@@ -12,26 +13,38 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="brand-badge">MP</div>
+    <div class="brand-badge">PT</div>
     <div>
-      <h1>MacMillan Pier — 3D Digital Twin</h1>
-      <div class="sub">Provincetown, MA · EPSG:2249 · Town Frame: NAVD88 = 0.0 ft (MLW = -4.95 ft)</div>
+      <h1>Provincetown &amp; MacMillan Pier</h1>
+      <div class="sub">EPSG:2249 · Town Frame: NAVD88 = 0.0 ft (MLW = -4.95 ft)</div>
     </div>
   </div>
 
   <div class="cam-pills" id="cam-pills">
-    <button class="pill active" data-cam="overview">Overview</button>
-    <button class="pill" data-cam="ortho">Top-Down Plan</button>
-    <button class="pill" data-cam="thead">T-Head &amp; Ferry</button>
-    <button class="pill" data-cam="marina">East Marina</button>
-    <button class="pill" data-cam="west">West Floats</button>
-    <button class="pill" data-cam="main">Harbormaster &amp; 16m</button>
-    <button class="pill" data-cam="under">Under-Pier Piles</button>
-    <button class="pill" data-cam="approach">Approach &amp; Sheds</button>
+    <div class="cam-row">
+      <span class="cam-grp-lbl">Town</span>
+      <button class="pill" data-cam="townOverview">Whole Town</button>
+      <button class="pill" data-cam="waterfront">Waterfront</button>
+      <button class="pill" data-cam="westEnd">West End</button>
+      <button class="pill" data-cam="longPoint">Long Point</button>
+      <button class="pill" data-cam="racePoint">Race Point</button>
+      <button class="pill" data-cam="eastEnd">East End</button>
+    </div>
+    <div class="cam-row">
+      <span class="cam-grp-lbl">Pier</span>
+      <button class="pill active" data-cam="overview">Overview</button>
+      <button class="pill" data-cam="ortho">Plan</button>
+      <button class="pill" data-cam="thead">T-Head</button>
+      <button class="pill" data-cam="marina">East Marina</button>
+      <button class="pill" data-cam="west">West Floats</button>
+      <button class="pill" data-cam="main">Harbormaster &amp; 16m</button>
+      <button class="pill" data-cam="under">Under-Pier</button>
+      <button class="pill" data-cam="approach">Approach</button>
+    </div>
   </div>
 
   <div class="topbar-right">
-    <div class="telemetry" id="hover-readout">Move cursor over pier / harbor</div>
+    <div class="telemetry" id="hover-readout">Move cursor over town / pier / harbor</div>
   </div>
 </header>
 
@@ -174,7 +187,8 @@
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="vessels" checked><span class="swatch" style="background:#f8fafc"></span>Representative Vessels</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsBathy" checked><span class="swatch" style="background:#14b8a6"></span>CCS 2025 50cm Bathymetry</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsVectors"><span class="swatch" style="background:#22c55e"></span>CCS Eelgrass &amp; Sonar Targets</span></label>
-        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="shore" checked><span class="swatch" style="background:#d6c39c"></span>Shore, Beach &amp; Harbor Context</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="shore" checked><span class="swatch" style="background:#d6c39c"></span>Town Terrain &amp; Coastal Context</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="coastalStructures" checked><span class="swatch" style="background:#a8a29e"></span>Breakwaters, Dike &amp; Wharves</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="modernization"><span class="swatch" style="background:#06b6d4"></span>Foth Phase 1 Proposal (2026)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="labels" checked><span class="swatch" style="background:#93c5fd"></span>3D Callout Labels</span></label>
       </div>

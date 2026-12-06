@@ -1,13 +1,10 @@
 import * as THREE from "three";
-import {
-  NAVD88_IN_MLW,
-  azDegToTownXZ,
-  pierLocalToTown,
-} from "../core/coords";
+import { NAVD88_IN_MLW, azDegToTownXZ } from "../core/coords";
 import type { SceneContext } from "../core/scene";
 import type { PierTextures } from "../core/textures";
 import type { EnvState, WeatherKind } from "../core/types";
 import type { MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import type { WaterSurfaceController } from "../town/waterShader";
 
 export const PIER_LAT = 42.0497;
 export const PIER_LON = -70.1822;
@@ -311,13 +308,55 @@ export interface EnvironmentCallbacks {
   onLiveTideNAVD88: (waterLevelNAVD88: number, labelName: string) => void;
 }
 
+function wrapAround(val: number, center: number, span: number): number {
+  const half = span * 0.5;
+  const rel = val - center + half;
+  const wrapped = ((rel % span) + span) % span;
+  return center - half + wrapped;
+}
+
+const SKY_DOME_VERTEX = /* glsl */ `
+varying vec3 vWorldDir;
+void main() {
+  vWorldDir = position;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const SKY_DOME_FRAGMENT = /* glsl */ `
+uniform vec3 uZenithColor;
+uniform vec3 uHorizonColor;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform float uDayFactor;
+
+varying vec3 vWorldDir;
+
+void main() {
+  vec3 dir = normalize(vWorldDir);
+  float h = clamp(dir.y, 0.0, 1.0);
+  vec3 col = mix(uHorizonColor, uZenithColor, pow(h, 0.58));
+
+  // Subtle solar aureole near sun direction
+  float sunCos = max(dot(dir, normalize(uSunDir)), 0.0);
+  float sunGlow = pow(sunCos, 14.0) * 0.28 + pow(sunCos, 96.0) * 0.55;
+  col += uSunColor * sunGlow * (0.2 + 0.8 * uDayFactor);
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
 export function createEnvironment(
   sceneCtx: SceneContext,
   pier: MacMillanPierBuild,
+  water: WaterSurfaceController,
   textures: PierTextures,
   callbacks: EnvironmentCallbacks
 ): EnvironmentController {
-  const { scene, hemiLight } = sceneCtx;
+  const { scene, camera, hemiLight } = sceneCtx;
   const initPtown = getPtownNowParts();
 
   const state: EnvState = {
@@ -329,64 +368,98 @@ export function createEnvironment(
     windCustom: false,
   };
 
-  // Sun / Moon sky sphere
+  // Full-horizon camera-anchored sky dome (spans beyond 64,000' peninsula)
+  const skyDomeUniforms = {
+    uZenithColor: { value: new THREE.Color(0x2d8fd5) },
+    uHorizonColor: { value: new THREE.Color(0x9bd0f5) },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
+    uSunColor: { value: new THREE.Color(0xfff7ed) },
+    uDayFactor: { value: 1.0 },
+  };
+  const skyDomeMat = new THREE.ShaderMaterial({
+    uniforms: skyDomeUniforms,
+    vertexShader: SKY_DOME_VERTEX,
+    fragmentShader: SKY_DOME_FRAGMENT,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    toneMapped: true,
+  });
+  const skyDomeMesh = markNoExport(
+    new THREE.Mesh(new THREE.SphereGeometry(56000, 32, 18), skyDomeMat)
+  );
+  skyDomeMesh.name = "camera-sky-dome";
+  skyDomeMesh.frustumCulled = false;
+  skyDomeMesh.renderOrder = -10;
+  scene.add(skyDomeMesh);
+
+  // Camera-anchored Sun / Moon sky disc at 44,000 ft horizon distance
   const skyDiscMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false });
   const skyDiscMesh = markNoExport(
-    new THREE.Mesh(new THREE.SphereGeometry(42, 16, 12), skyDiscMat)
+    new THREE.Mesh(new THREE.SphereGeometry(480, 16, 12), skyDiscMat)
   );
+  skyDiscMesh.frustumCulled = false;
   scene.add(skyDiscMesh);
 
-  // Soft procedural cloud deck centered around Town/Pier harbor frame
+  // High-altitude cloud deck spanning full 64,000' peninsula horizon (camera-wrapped)
+  const CLOUD_SPAN = 58000;
   const cloudGroup = new THREE.Group();
+  cloudGroup.name = "horizon-cloud-deck";
   const cloudMat = new THREE.MeshBasicMaterial({
     map: textures.cloud,
     transparent: true,
     opacity: 0,
     depthWrite: false,
     side: THREE.DoubleSide,
-    fog: false,
+    fog: true,
   });
   const cloudPlanes: Array<{ mesh: THREE.Mesh; speed: number }> = [];
-  for (let i = 0; i < 22; i++) {
-    const cw = 360 + (i % 4) * 140;
+  for (let i = 0; i < 42; i++) {
+    const cw = 3200 + (i % 5) * 950;
     const cm = new THREE.Mesh(new THREE.PlaneGeometry(cw, cw * 0.72), cloudMat);
     cm.rotation.x = Math.PI / 2;
-    const baseX = -850 + ((i * 237) % 2500);
-    const baseZ = -1050 + ((i * 389) % 2400);
-    const baseY = 660 + (i % 5) * 45;
+    cm.frustumCulled = false;
+    const baseX = -CLOUD_SPAN * 0.5 + ((i * 7919) % CLOUD_SPAN);
+    const baseZ = -CLOUD_SPAN * 0.5 + ((i * 11497) % CLOUD_SPAN);
+    const baseY = 9600 + (i % 6) * 420;
     cm.position.set(baseX, baseY, baseZ);
-    cloudPlanes.push({ mesh: cm, speed: 0.4 + (i % 3) * 0.25 });
+    cloudPlanes.push({ mesh: cm, speed: 0.45 + (i % 4) * 0.2 });
     cloudGroup.add(cm);
   }
   markNoExport(cloudGroup);
   scene.add(cloudGroup);
 
-  // 3D Rain / Snow precipitation particle system
-  const PRECIP_COUNT = 1800;
+  // 3D Rain / Snow precipitation particle system (camera-anchored 1,600' x 500' x 1,600' volume)
+  const PRECIP_SPAN_XZ = 1600;
+  const PRECIP_SPAN_Y = 500;
+  const PRECIP_COUNT = 2000;
   const precipPos = new Float32Array(PRECIP_COUNT * 3);
   const precipVel = new Float32Array(PRECIP_COUNT);
   for (let i = 0; i < PRECIP_COUNT; i++) {
-    precipPos[i * 3] = -800 + Math.random() * 2500;
-    precipPos[i * 3 + 1] = Math.random() * 480;
-    precipPos[i * 3 + 2] = -1100 + Math.random() * 2450;
+    precipPos[i * 3] = (Math.random() - 0.5) * PRECIP_SPAN_XZ;
+    precipPos[i * 3 + 1] = Math.random() * PRECIP_SPAN_Y;
+    precipPos[i * 3 + 2] = (Math.random() - 0.5) * PRECIP_SPAN_XZ;
     precipVel[i] = 0.75 + Math.random() * 0.5;
   }
   const precipGeo = new THREE.BufferGeometry();
   precipGeo.setAttribute("position", new THREE.BufferAttribute(precipPos, 3));
   const precipMat = new THREE.PointsMaterial({
     color: 0xcbe7ff,
-    size: 3.0,
+    size: 3.2,
     transparent: true,
     opacity: 0.72,
     depthWrite: false,
   });
   const precipPoints = markNoExport(new THREE.Points(precipGeo, precipMat));
   precipPoints.visible = false;
+  precipPoints.frustumCulled = false;
   scene.add(precipPoints);
 
-  const pierCenterTown = new THREE.Vector3(...pierLocalToTown(140, 10, 750));
   const sunDirVec = new THREE.Vector3();
   const sunColor = new THREE.Color();
+  const zenithColor = new THREE.Color();
+  const waterTintColor = new THREE.Color();
+  let discVisible = true;
 
   function applyEnvironment(): void {
     const sol = computeSolarPosition(state.isoDate, state.hour);
@@ -425,68 +498,77 @@ export function createEnvironment(
     const goldenF = Math.max(0, 1 - Math.abs(alt - 5) / 11);
 
     const sky = new THREE.Color(0x071120);
-    const daySky = new THREE.Color(0x8ecbf7).lerp(
-      new THREE.Color(0x38bdf8),
+    const daySky = new THREE.Color(0x9bd0f5).lerp(
+      new THREE.Color(0x52b6f5),
       dayF * 0.25
     );
     sky.lerp(daySky, dayF);
+
+    zenithColor.setHex(0x030914).lerp(new THREE.Color(0x1d70b8), dayF);
+
     if (
       goldenF > 0 &&
       (state.weather === "clear" || state.weather === "partly_cloudy")
     ) {
       sky.lerp(new THREE.Color(0xf97316), goldenF * 0.38);
+      zenithColor.lerp(new THREE.Color(0x6b4c7a), goldenF * 0.28);
     }
 
-    let fogDensity = 0.00016;
+    let fogDensity = 0.000022;
     let sunGain = 1.0;
     let hemiGain = 1.0;
     let cloudOp = 0.0;
     let cloudTint = 0xffffff;
-    let waterHex = 0x0b4f6c;
+    let waterHex = 0xffffff;
 
     switch (state.weather) {
       case "partly_cloudy":
         sky.lerp(new THREE.Color(0x94a3b8), 0.16 * dayF);
-        fogDensity = 0.0002;
+        zenithColor.lerp(new THREE.Color(0x64748b), 0.18 * dayF);
+        fogDensity = 0.000028;
         sunGain = 0.85;
         hemiGain = 0.96;
         cloudOp = 0.34;
         break;
       case "overcast":
         sky.lerp(new THREE.Color(dayF > 0.15 ? 0x64748b : 0x0f172a), 0.62);
-        fogDensity = 0.0003;
+        zenithColor.lerp(new THREE.Color(dayF > 0.15 ? 0x475569 : 0x0b1220), 0.7);
+        fogDensity = 0.000042;
         sunGain = 0.42;
         hemiGain = 0.85;
         cloudOp = 0.78;
         cloudTint = 0xcbd5e1;
-        waterHex = 0x164254;
+        waterHex = 0xc4d3db;
         break;
       case "fog":
         sky.lerp(new THREE.Color(dayF > 0.15 ? 0xb4c2ce : 0x1e293b), 0.82);
-        fogDensity = 0.00095;
+        zenithColor.lerp(new THREE.Color(dayF > 0.15 ? 0x9aa9b8 : 0x1e293b), 0.84);
+        fogDensity = 0.00032;
         sunGain = 0.3;
         hemiGain = 0.82;
         cloudOp = 0.55;
         cloudTint = 0xdde5ed;
-        waterHex = 0x2b5563;
+        waterHex = 0xcbd5dc;
         break;
       case "rain":
         sky.lerp(new THREE.Color(dayF > 0.15 ? 0x475569 : 0x0b1322), 0.76);
-        fogDensity = 0.00046;
+        zenithColor.lerp(new THREE.Color(dayF > 0.15 ? 0x334155 : 0x09101d), 0.8);
+        fogDensity = 0.000065;
         sunGain = 0.3;
         hemiGain = 0.72;
         cloudOp = 0.86;
         cloudTint = 0x94a3b8;
-        waterHex = 0x0d3647;
+        waterHex = 0x9ab0bf;
         break;
       case "snow":
         sky.lerp(new THREE.Color(dayF > 0.15 ? 0x94a3b8 : 0x162033), 0.74);
-        fogDensity = 0.00055;
+        zenithColor.lerp(new THREE.Color(dayF > 0.15 ? 0x64748b : 0x10192b), 0.78);
+        fogDensity = 0.00008;
         sunGain = 0.36;
         hemiGain = 0.88;
         cloudOp = 0.82;
         cloudTint = 0xe2e8f0;
-        waterHex = 0x144156;
+        waterHex = 0xb5c9d6;
         break;
     }
 
@@ -505,7 +587,23 @@ export function createEnvironment(
     sceneCtx.setSun(sunDirVec, sunColor, sunIntensity, 1400);
 
     hemiLight.intensity = (0.34 + dayF * 0.46) * hemiGain * 2.2;
-    pier.waterMat.color.setHex(waterHex).multiplyScalar(0.35 + 0.65 * dayF);
+
+    waterTintColor.setHex(waterHex).multiplyScalar(0.28 + 0.72 * dayF);
+    water.setSun(sunDirVec, sunColor, sunIntensity);
+    water.setEnvironment({
+      zenithColor,
+      horizonColor: sky,
+      fogColor: sky,
+      fogDensity,
+      waterTint: waterTintColor,
+      dayFactor: dayF,
+    });
+
+    skyDomeUniforms.uZenithColor.value.copy(zenithColor);
+    skyDomeUniforms.uHorizonColor.value.copy(sky);
+    skyDomeUniforms.uSunDir.value.copy(sunDirVec);
+    skyDomeUniforms.uSunColor.value.copy(sunColor);
+    skyDomeUniforms.uDayFactor.value = dayF;
 
     // Night high-mast floodlights
     const nightBoost = Math.max(0, Math.min(1, (2 - alt) / 6));
@@ -513,23 +611,13 @@ export function createEnvironment(
       l.intensity = nightBoost * 1400;
     });
 
-    if (
-      alt > -1 &&
-      (state.weather === "clear" || state.weather === "partly_cloudy")
-    ) {
-      skyDiscMesh.visible = true;
-      const dDist = 3100;
-      const altDiscRad = (Math.max(1, alt) * Math.PI) / 180;
-      skyDiscMesh.position.set(
-        pierCenterTown.x + dDist * Math.cos(altDiscRad) * dx,
-        pierCenterTown.y + dDist * Math.sin(altDiscRad),
-        pierCenterTown.z + dDist * Math.cos(altDiscRad) * dz
-      );
+    discVisible =
+      alt > -1 && (state.weather === "clear" || state.weather === "partly_cloudy");
+    skyDiscMesh.visible = discVisible;
+    if (discVisible) {
       skyDiscMat.color
         .setHex(0xfffbeb)
         .lerp(new THREE.Color(0xfb923c), goldenF * 0.65);
-    } else {
-      skyDiscMesh.visible = false;
     }
 
     cloudMat.opacity = cloudOp * (0.35 + 0.65 * dayF);
@@ -539,12 +627,12 @@ export function createEnvironment(
     if (state.weather === "rain") {
       precipPoints.visible = true;
       precipMat.color.setHex(0xcbe7ff);
-      precipMat.size = 2.6;
+      precipMat.size = 3.0;
       precipMat.opacity = 0.72;
     } else if (state.weather === "snow") {
       precipPoints.visible = true;
       precipMat.color.setHex(0xf8fafc);
-      precipMat.size = 4.6;
+      precipMat.size = 5.0;
       precipMat.opacity = 0.88;
     } else {
       precipPoints.visible = false;
@@ -767,28 +855,32 @@ export function createEnvironment(
   }
 
   function updateFrame(dt: number, tSec: number): void {
-    const wPos = pier.waterGeo.attributes.position.array as Float32Array;
-    const waveAmp = 0.06 + Math.min(0.45, state.windKt * 0.016);
-    const [wxDir, wzDir] = azDegToTownXZ(state.windDirDeg + 180);
-    for (let i = 0; i < wPos.length; i += 3) {
-      const bx = pier.waterBasePos[i];
-      const bz = pier.waterBasePos[i + 2];
-      const phase1 =
-        (bx * wxDir + bz * wzDir) * 0.045 - tSec * (1.2 + state.windKt * 0.04);
-      const phase2 = (bx * -wzDir + bz * wxDir) * 0.032 + tSec * 0.9;
-      wPos[i + 1] = waveAmp * (Math.sin(phase1) * 0.65 + Math.cos(phase2) * 0.35);
+    const camPos = camera.position;
+
+    // Anchor sky dome & sun disc around camera so atmospheric horizon holds across 64,000'
+    skyDomeMesh.position.set(camPos.x, 0, camPos.z);
+    if (discVisible) {
+      skyDiscMesh.position.copy(camPos).addScaledVector(sunDirVec, 44000);
     }
-    pier.waterGeo.attributes.position.needsUpdate = true;
+
+    // Update GPU ocean waves & wind direction uniformly
+    water.setWind(state.windDirDeg, state.windKt, tSec);
+
+    const [wxDir, wzDir] = azDegToTownXZ(state.windDirDeg + 180);
 
     if (cloudGroup.visible) {
-      const driftSpd = (3 + state.windKt * 0.7) * dt;
+      const driftSpd = (14 + state.windKt * 2.5) * dt;
       for (const c of cloudPlanes) {
-        c.mesh.position.x += wxDir * driftSpd * c.speed;
-        c.mesh.position.z += wzDir * driftSpd * c.speed;
-        if (c.mesh.position.x > 1850) c.mesh.position.x -= 2850;
-        if (c.mesh.position.x < -1000) c.mesh.position.x += 2850;
-        if (c.mesh.position.z > 1550) c.mesh.position.z -= 2750;
-        if (c.mesh.position.z < -1200) c.mesh.position.z += 2750;
+        c.mesh.position.x = wrapAround(
+          c.mesh.position.x + wxDir * driftSpd * c.speed,
+          camPos.x,
+          CLOUD_SPAN
+        );
+        c.mesh.position.z = wrapAround(
+          c.mesh.position.z + wzDir * driftSpd * c.speed,
+          camPos.z,
+          CLOUD_SPAN
+        );
       }
     }
 
@@ -797,19 +889,29 @@ export function createEnvironment(
       const fallBase = isSnow ? 24 : 185;
       const windPush = (isSnow ? 0.55 : 0.85) * state.windKt;
       const arr = precipGeo.attributes.position.array as Float32Array;
+      const yCenter = Math.max(PRECIP_SPAN_Y * 0.45, camPos.y);
       for (let i = 0; i < PRECIP_COUNT; i++) {
         const j = i * 3;
         const v = precipVel[i];
-        arr[j] +=
-          wxDir * windPush * dt + (isSnow ? Math.sin(tSec * 1.8 + i) * 4 * dt : 0);
-        arr[j + 1] -= fallBase * v * dt;
-        arr[j + 2] +=
-          wzDir * windPush * dt + (isSnow ? Math.cos(tSec * 1.4 + i) * 4 * dt : 0);
-        if (arr[j + 1] < -20) {
-          arr[j + 1] = 460 + Math.random() * 40;
-          arr[j] = -800 + Math.random() * 2500;
-          arr[j + 2] = -1100 + Math.random() * 2450;
-        }
+        arr[j] = wrapAround(
+          arr[j] +
+            wxDir * windPush * dt +
+            (isSnow ? Math.sin(tSec * 1.8 + i) * 4 * dt : 0),
+          camPos.x,
+          PRECIP_SPAN_XZ
+        );
+        arr[j + 1] = wrapAround(
+          arr[j + 1] - fallBase * v * dt,
+          yCenter,
+          PRECIP_SPAN_Y
+        );
+        arr[j + 2] = wrapAround(
+          arr[j + 2] +
+            wzDir * windPush * dt +
+            (isSnow ? Math.cos(tSec * 1.4 + i) * 4 * dt : 0),
+          camPos.z,
+          PRECIP_SPAN_XZ
+        );
       }
       precipGeo.attributes.position.needsUpdate = true;
     }

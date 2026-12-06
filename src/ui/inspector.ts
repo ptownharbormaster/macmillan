@@ -13,7 +13,7 @@ import type {
   WestFloatSpace,
   CcsTarget,
 } from "../core/types";
-import type { MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
 
 export type CustomInspectorHandler = (
   payload: InspectorPayload,
@@ -69,8 +69,8 @@ export function createInspector(
 
     if (payload.inspKey === "ccsBathy" && payload.hitPoint) {
       const cb = pierData.ccsBathy;
-      // hitPoint is in Town World Space: Y = ft NAVD88 (+ 0.15 anti-z-fighting offset)
-      const navdFt = payload.hitPoint.y - 0.15;
+      // hitPoint is in Town World Space: Y = ft NAVD88 (+ 0.20 anti-z-fighting offset)
+      const navdFt = payload.hitPoint.y - CCS_BATHY_OFFSET_FT;
       const mlw = convertElevation(navdFt, "MLW");
       const mllw = convertElevation(navdFt, "MLLW");
       const navdM = navdFt / M_TO_FT;

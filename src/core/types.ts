@@ -171,6 +171,8 @@ export interface Label3D {
   el: HTMLDivElement;
   isProposed: boolean;
   layerId?: string;
+  minDistFt?: number;
+  maxDistFt?: number;
 }
 
 export interface TideDynamicItem {
