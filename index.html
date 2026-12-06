@@ -44,6 +44,20 @@
   </div>
 
   <div class="topbar-right">
+    <div class="search-wrap" id="town-search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        type="text"
+        id="town-search-input"
+        class="search-input"
+        placeholder="Search address, landmark, parcel…"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search Provincetown address, landmark, or parcel"
+      >
+      <button type="button" id="town-search-clear" class="search-clear" title="Clear search" aria-label="Clear search">✕</button>
+      <div class="search-results" id="town-search-results" role="listbox"></div>
+    </div>
     <div class="telemetry" id="hover-readout">Move cursor over town / pier / harbor</div>
   </div>
 </header>
@@ -189,6 +203,10 @@
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsVectors"><span class="swatch" style="background:#22c55e"></span>CCS Eelgrass &amp; Sonar Targets</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="shore" checked><span class="swatch" style="background:#d6c39c"></span>Town Terrain &amp; Coastal Context</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="coastalStructures" checked><span class="swatch" style="background:#a8a29e"></span>Breakwaters, Dike &amp; Wharves</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="townBuildings" checked><span class="swatch" style="background:#e2d6c3"></span>Town Buildings (3,282)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="landmarks" checked><span class="swatch" style="background:#fb923c"></span>Hero Landmarks (11)</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="roads" checked><span class="swatch" style="background:#64748b"></span>Roads, Trails &amp; Runway</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="canopy" checked><span class="swatch" style="background:#16a34a"></span>Tree Canopy (7,767)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="modernization"><span class="swatch" style="background:#06b6d4"></span>Foth Phase 1 Proposal (2026)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="labels" checked><span class="swatch" style="background:#93c5fd"></span>3D Callout Labels</span></label>
       </div>

@@ -1,16 +1,21 @@
 import "./styles/main.css";
+import { NAVD88_IN_MLW } from "./core/coords";
 import { initScene } from "./core/scene";
 import { createPierTextures } from "./core/textures";
 import type { PierData } from "./core/types";
 import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
+import { buildTownBuildings } from "./town/buildings";
 import { buildCoastalStructures } from "./town/coastalStructures";
+import { buildLandmarks } from "./town/landmarks";
+import { buildRoadsAndCanopy } from "./town/roadsAndCanopy";
 import { initTownTerrain, type LoadedTileInfo } from "./town/terrain";
 import { createWaterSurface, type WaterSurfaceController } from "./town/waterShader";
 import { wireUIAndInteractions, type AppController } from "./ui/controls";
 import { createInspector } from "./ui/inspector";
 import { createLabelManager } from "./ui/labels";
 import { createMeasureTool } from "./ui/measure";
+import { createSearchBar } from "./ui/search";
 
 async function loadPierData(): Promise<PierData> {
   const url = `${import.meta.env.BASE_URL}data/pier/macmillan_pier.json`;
@@ -39,6 +44,11 @@ async function bootstrap(): Promise<AppController> {
   let waterRef: WaterSurfaceController | null = null;
   const earlyLoadedTiles: LoadedTileInfo[] = [];
 
+  // Kick off independent Phase 2 Town GIS builds in parallel with terrain
+  const townBuildingsPromise = buildTownBuildings(sceneCtx);
+  const landmarksPromise = buildLandmarks(sceneCtx, labels);
+  const roadsAndCanopyPromise = buildRoadsAndCanopy(sceneCtx, labels);
+
   const terrain = await initTownTerrain(sceneCtx, {
     parentGroup: pier.shoreRoot,
     isSoftwareRenderer: sceneCtx.isSoftwareRenderer,
@@ -51,10 +61,14 @@ async function bootstrap(): Promise<AppController> {
     },
   });
 
-  const [water, coastalStructures] = await Promise.all([
-    createWaterSurface(sceneCtx, terrain.manifest),
-    buildCoastalStructures(sceneCtx, pier.shoreRoot, terrain, inspector, labels),
-  ]);
+  const [water, coastalStructures, townBuildings, landmarks, roadsAndCanopy] =
+    await Promise.all([
+      createWaterSurface(sceneCtx, terrain.manifest),
+      buildCoastalStructures(sceneCtx, pier.shoreRoot, terrain, inspector, labels),
+      townBuildingsPromise,
+      landmarksPromise,
+      roadsAndCanopyPromise,
+    ]);
   waterRef = water;
   for (const info of earlyLoadedTiles) {
     water.ingestTerrainTile(info);
@@ -68,6 +82,23 @@ async function bootstrap(): Promise<AppController> {
     },
   });
 
+  const search = await createSearchBar({
+    sceneCtx,
+    townBuildings,
+    landmarks,
+    inspector,
+    getInspectorCtx: () =>
+      app
+        ? {
+            datum: app.state.datum,
+            waterLevelNAVD88: app.state.waterLevelNAVD88,
+          }
+        : {
+            datum: "MLW",
+            waterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+          },
+  });
+
   app = wireUIAndInteractions({
     pierData,
     sceneCtx,
@@ -75,10 +106,14 @@ async function bootstrap(): Promise<AppController> {
     terrain,
     water,
     coastalStructures,
+    townBuildings,
+    landmarks,
+    roadsAndCanopy,
     env,
     labels,
     inspector,
     measure,
+    search,
   });
 
   // Expose app context cleanly for modular Phases 1-3C extensions & debugging
@@ -93,6 +128,8 @@ async function bootstrap(): Promise<AppController> {
 
     const t0 = performance.now();
     env.updateFrame(dt, tSec);
+    landmarks.updateLandmarks(tSec, env.getNightBoost());
+    search.update(tSec);
     sceneCtx.controls.updateCamera();
     terrain.update(sceneCtx.camera.position, sceneCtx.controls.target);
     sceneCtx.renderer.render(sceneCtx.scene, sceneCtx.camera);
@@ -103,7 +140,10 @@ async function bootstrap(): Promise<AppController> {
     );
     const frameCost = performance.now() - t0;
     if (frameCost > 35) {
-      setTimeout(() => requestAnimationFrame(animate), 45);
+      const delayMs = sceneCtx.isSoftwareRenderer
+        ? Math.min(220, Math.round(frameCost * 0.25) + 45)
+        : 45;
+      setTimeout(() => requestAnimationFrame(animate), delayMs);
     } else {
       requestAnimationFrame(animate);
     }

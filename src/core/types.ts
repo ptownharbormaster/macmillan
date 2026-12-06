@@ -155,6 +155,10 @@ export type PierLayerKey =
   | "ccsBathy"
   | "ccsVectors"
   | "shore"
+  | "townBuildings"
+  | "landmarks"
+  | "roads"
+  | "canopy"
   | "modernization";
 
 export interface LayerRegistry {
@@ -196,7 +200,109 @@ export interface InspectorPayload {
   inspKey: string;
   customData?: unknown;
   hitPoint?: THREE.Vector3;
+  faceIndex?: number | null;
+  hitObject?: THREE.Object3D;
 }
+
+export type RoofType = "gable" | "hip" | "flat" | "shed";
+
+export interface BuildingRecord {
+  id: string;
+  ring: Array<[number, number]>;
+  holes?: Array<Array<[number, number]>>;
+  cx: number;
+  cz: number;
+  groundNavd88Ft: number;
+  groundMinFt: number;
+  eaveFt: number;
+  ridgeFt: number;
+  roofType: RoofType;
+  areaSqFt: number;
+  locId: string | null;
+  addr: string | null;
+  useCode: string | null;
+  useDesc: string | null;
+  zoning: string | null;
+  yearBuilt: number | null;
+  stories: number | null;
+  style: string | null;
+  bldgVal: number | null;
+  totalVal: number | null;
+  neighborhood?: string;
+}
+
+export interface NeighborhoodMeta {
+  id: string;
+  name: string;
+  file: string;
+  count: number;
+  bounds: {
+    xMin: number;
+    xMax: number;
+    zMin: number;
+    zMax: number;
+  };
+}
+
+export interface BuildingsManifest {
+  version: number;
+  totalBuildings: number;
+  parcelJoinCount: number;
+  parcelJoinRate: number;
+  landmarksFile: string;
+  searchIndexFile: string;
+  searchIndexCount: number;
+  neighborhoods: NeighborhoodMeta[];
+}
+
+export interface LandmarkRecord {
+  id: string;
+  name: string;
+  category: string;
+  neighborhood: string;
+  addr: string;
+  locId: string | null;
+  maskedStructIds: string[];
+  epsg2249: [number, number];
+  townXYZ: [number, number, number];
+  groundNavd88Ft: number;
+  groundMinFt: number;
+  heightFt: number;
+  topNavd88Ft: number;
+  areaSqFt: number;
+  footprintXZ: Array<[number, number]>;
+  description: string;
+  runway?: {
+    ref: string;
+    widthFt: number;
+    lengthFt: number;
+    pts: Array<[number, number, number]>;
+  };
+}
+
+export type RoadClass = "route6" | "arterial" | "commercial" | "local" | "trail" | "runway";
+
+export interface RoadSegment {
+  id: string;
+  name: string;
+  cls: RoadClass;
+  oneway: boolean;
+  widthFt: number;
+  lengthFt: number;
+  minElevFt: number;
+  maxElevFt: number;
+  pts: Array<[number, number, number]>;
+}
+
+export type SearchIndexEntry = [
+  id: string,
+  title: string,
+  subtitle: string,
+  x: number,
+  y: number,
+  z: number,
+  neighborhood: string,
+];
 
 export interface CameraPreset {
   target: [number, number, number];

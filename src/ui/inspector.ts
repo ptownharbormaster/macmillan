@@ -1,24 +1,36 @@
+import type * as THREE from "three";
 import {
   M_TO_FT,
   NAVD88_IN_MLW,
   approxStationTown,
   convertElevation,
+  formatElev,
   formatStation,
   townToStatePlane,
 } from "../core/coords";
 import type {
+  BuildingRecord,
+  CcsTarget,
   Datum,
   InspectorPayload,
+  LandmarkRecord,
   PierData,
   WestFloatSpace,
-  CcsTarget,
 } from "../core/types";
-import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import {
+  CCS_BATHY_OFFSET_FT,
+  type MacMillanPierBuild,
+} from "../pier/buildMacMillanPier";
 
 export type CustomInspectorHandler = (
   payload: InspectorPayload,
   ctx: { datum: Datum; waterLevelNAVD88: number }
 ) => { title: string; html: string } | null;
+
+export type BuildingResolver = (
+  obj: THREE.Object3D | undefined,
+  faceIndex: number | null | undefined
+) => BuildingRecord | null;
 
 export interface InspectorController {
   open: (
@@ -26,7 +38,29 @@ export interface InspectorController {
     ctx: { datum: Datum; waterLevelNAVD88: number }
   ) => void;
   close: () => void;
+  refresh: (ctx: { datum: Datum; waterLevelNAVD88: number }) => void;
   registerHandler: (inspKey: string, handler: CustomInspectorHandler) => void;
+  setBuildingResolver: (resolver: BuildingResolver) => void;
+}
+
+const USD_FMT = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatUsd(val: number | null): string {
+  if (val === null || !Number.isFinite(val)) return "N/A";
+  if (val === 0) return "$0 (Exempt / Public)";
+  return USD_FMT.format(val);
 }
 
 export function createInspector(
@@ -39,8 +73,11 @@ export function createInspector(
   const closeBtn = document.getElementById("insp-close");
 
   const customHandlers = new Map<string, CustomInspectorHandler>();
+  let buildingResolver: BuildingResolver | null = null;
+  let lastPayload: InspectorPayload | null = null;
 
   function close(): void {
+    lastPayload = null;
     panelEl?.classList.remove("open");
   }
 
@@ -50,11 +87,16 @@ export function createInspector(
     customHandlers.set(inspKey, handler);
   }
 
+  function setBuildingResolver(resolver: BuildingResolver): void {
+    buildingResolver = resolver;
+  }
+
   function open(
     payload: InspectorPayload,
     ctx: { datum: Datum; waterLevelNAVD88: number }
   ): void {
     if (!panelEl || !titleEl || !bodyEl) return;
+    lastPayload = payload;
 
     const custom = customHandlers.get(payload.inspKey);
     if (custom) {
@@ -67,7 +109,72 @@ export function createInspector(
       }
     }
 
-    if (payload.inspKey === "ccsBathy" && payload.hitPoint) {
+    if (payload.inspKey === "townBuilding") {
+      const b =
+        (payload.customData as BuildingRecord | undefined) ??
+        buildingResolver?.(payload.hitObject, payload.faceIndex) ??
+        null;
+      if (!b) return;
+      if (!payload.customData) lastPayload = { ...payload, customData: b };
+
+      const [spE, spN] = townToStatePlane(b.cx, b.cz);
+      const navd = b.groundNavd88Ft;
+      const mlw = convertElevation(navd, "MLW");
+      const activeGround = formatElev(navd, ctx.datum, 2);
+      const peakElev = formatElev(navd + b.ridgeFt, ctx.datum, 1);
+
+      const freeboard = navd - ctx.waterLevelNAVD88;
+      const tideBadgeColor =
+        ctx.waterLevelNAVD88 >= navd
+          ? "#ef4444"
+          : ctx.waterLevelNAVD88 >= b.groundMinFt
+          ? "#f59e0b"
+          : "#22c55e";
+      const tideBadgeText =
+        ctx.waterLevelNAVD88 >= navd + b.eaveFt
+          ? `INUNDATED ABOVE EAVE (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' over ground)`
+          : ctx.waterLevelNAVD88 >= navd
+          ? `GROUND FLOOR FLOODING (+${(ctx.waterLevelNAVD88 - navd).toFixed(1)}' above grade)`
+          : ctx.waterLevelNAVD88 >= b.groundMinFt
+          ? `LOW-GRADE EXPOSURE (${freeboard >= 0 ? "+" : ""}${freeboard.toFixed(1)}' above median grade)`
+          : `+${freeboard.toFixed(1)} ft dry freeboard`;
+
+      const roofLabel = b.roofType.charAt(0).toUpperCase() + b.roofType.slice(1);
+      titleEl.textContent = b.addr || `Unaddressed Structure · ${b.id}`;
+      bodyEl.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Tide / Surge Exposure</div><span class="rating-pill" style="background:${tideBadgeColor}">${tideBadgeText}</span></div>
+        <div class="insp-row"><div class="insp-lbl">Land Use</div><div><strong>${escapeHtml(b.useDesc || "Unclassified")}</strong>${b.useCode ? ` <span style="color:var(--muted)">(${escapeHtml(b.useCode)})</span>` : ""}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Zoning &amp; Neighborhood</div><div>${escapeHtml(b.zoning || "Unzoned / Seashore")}${b.neighborhood ? ` &nbsp;·&nbsp; ${escapeHtml(b.neighborhood)}` : ""}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Stories &amp; Architectural Style</div><div>${b.stories !== null ? `${b.stories} stories` : "Unspecified"} &nbsp;·&nbsp; ${escapeHtml(b.style || "Cape Cod")} &nbsp;·&nbsp; ${Math.round(b.areaSqFt).toLocaleString()} sq ft footprint</div></div>
+        <div class="insp-row"><div class="insp-lbl">Year Built</div><div>${b.yearBuilt ?? "N/A"}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Ground Elevation</div><div><strong>${activeGround}</strong> &nbsp;(${navd >= 0 ? "+" : ""}${navd.toFixed(2)} ft NAVD88 &nbsp;/&nbsp; ${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW)</div></div>
+        <div class="insp-row"><div class="insp-lbl">Eave &amp; Roof Peak</div><div>+${b.eaveFt.toFixed(1)}' eave &nbsp;·&nbsp; +${b.ridgeFt.toFixed(1)}' peak (${roofLabel} roof) &nbsp;·&nbsp; Peak ${peakElev}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Assessed Value (MassGIS)</div><div>Bldg ${formatUsd(b.bldgVal)} &nbsp;·&nbsp; Total <strong>${formatUsd(b.totalVal)}</strong></div></div>
+        <div class="insp-row"><div class="insp-lbl">Parcel LOC_ID &amp; Coordinates</div><div>${escapeHtml(b.locId || "Unparceled")} &nbsp;·&nbsp; Struct ${escapeHtml(b.id)}<br><span style="color:var(--muted)">EPSG:2249 E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</span></div></div>
+      `;
+    } else if (payload.inspKey === "townLandmark" && payload.customData) {
+      const lm = payload.customData as LandmarkRecord;
+      const navd = lm.groundNavd88Ft;
+      const mlw = convertElevation(navd, "MLW");
+      const freeboard = navd - ctx.waterLevelNAVD88;
+      const tideColor =
+        freeboard <= 0 ? "#ef4444" : freeboard <= 2.5 ? "#f59e0b" : "#22c55e";
+      const tideText =
+        freeboard <= 0
+          ? `SITE FLOODING (+${Math.abs(freeboard).toFixed(1)}' over grade)`
+          : `+${freeboard.toFixed(1)} ft site freeboard`;
+
+      titleEl.textContent = lm.name;
+      bodyEl.innerHTML = `
+        <div class="insp-row"><div class="insp-lbl">Landmark Category &amp; Status</div><span class="rating-pill" style="background:#38bdf8">${escapeHtml(lm.category.toUpperCase())}</span> &nbsp;<span class="rating-pill" style="background:${tideColor}">${tideText}</span></div>
+        <div class="insp-row"><div class="insp-lbl">Overview</div><div>${escapeHtml(lm.description)}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Street Address</div><div>${escapeHtml(lm.addr)}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Structure Height &amp; Peak</div><div><strong>${lm.heightFt.toFixed(1)} ft</strong> above grade &nbsp;·&nbsp; Top ${formatElev(lm.topNavd88Ft, ctx.datum, 1)}</div></div>
+        <div class="insp-row"><div class="insp-lbl">Ground Elevation</div><div><strong>${formatElev(navd, ctx.datum, 2)}</strong> &nbsp;(${navd >= 0 ? "+" : ""}${navd.toFixed(2)} ft NAVD88 &nbsp;/&nbsp; ${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW)</div></div>
+        <div class="insp-row"><div class="insp-lbl">Footprint &amp; Coordinates</div><div>${Math.round(lm.areaSqFt).toLocaleString()} sq ft &nbsp;·&nbsp; EPSG:2249 E ${lm.epsg2249[0].toFixed(1)} ft, N ${lm.epsg2249[1].toFixed(1)} ft<br><span style="color:var(--muted)">Town (${lm.townXYZ[0].toFixed(0)}, ${lm.townXYZ[2].toFixed(0)})</span></div></div>
+        <div class="insp-row"><div class="insp-lbl">Parcel LOC_ID</div><div>${escapeHtml(lm.locId || "Federal / Municipal Reserve")}</div></div>
+      `;
+    } else if (payload.inspKey === "ccsBathy" && payload.hitPoint) {
       const cb = pierData.ccsBathy;
       // hitPoint is in Town World Space: Y = ft NAVD88 (+ 0.20 anti-z-fighting offset)
       const navdFt = payload.hitPoint.y - CCS_BATHY_OFFSET_FT;
@@ -129,9 +236,17 @@ export function createInspector(
     panelEl.classList.add("open");
   }
 
+  function refresh(ctx: { datum: Datum; waterLevelNAVD88: number }): void {
+    if (lastPayload && panelEl?.classList.contains("open")) {
+      open(lastPayload, ctx);
+    }
+  }
+
   return {
     open,
     close,
+    refresh,
     registerHandler,
+    setBuildingResolver,
   };
 }

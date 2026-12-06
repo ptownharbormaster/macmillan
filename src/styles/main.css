@@ -107,7 +107,7 @@ canvas {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 245px;
+  max-width: 220px;
 }
 
 .cam-pills {
@@ -131,9 +131,9 @@ canvas {
   text-transform: uppercase;
   letter-spacing: 0.55px;
   color: var(--muted);
-  min-width: 34px;
+  min-width: 30px;
   text-align: right;
-  padding-right: 3px;
+  padding-right: 2px;
 }
 
 .pill {
@@ -141,7 +141,7 @@ canvas {
   color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 5px;
-  padding: 3px 6px;
+  padding: 3px 5.5px;
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
@@ -164,9 +164,161 @@ canvas {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 7px;
   min-width: 0;
-  flex-shrink: 1;
+  flex: 1 1 auto;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 0 1 215px;
+  min-width: 145px;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  background: rgba(7, 17, 30, 0.78);
+  border: 1px solid rgba(148, 197, 255, 0.28);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 11px;
+  padding: 5px 22px 5px 23px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  user-select: text;
+}
+
+.search-input::placeholder {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+.search-clear {
+  position: absolute;
+  right: 5px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 2px 4px;
+  display: none;
+}
+
+.search-clear.visible {
+  display: block;
+}
+
+.search-clear:hover {
+  color: #fff;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  display: none;
+  flex-direction: column;
+  z-index: 40;
+}
+
+.search-results.open {
+  display: flex;
+}
+
+.search-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 7px 10px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-item:last-child {
+  border-bottom: none;
+}
+
+.search-item:hover,
+.search-item.active {
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.search-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.search-item-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-item-sub {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-tag {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(148, 197, 255, 0.14);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.search-tag.lm {
+  background: rgba(251, 146, 60, 0.2);
+  color: #fdba74;
+}
+
+.search-empty {
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
 }
 
 .telemetry {
@@ -180,7 +332,21 @@ canvas {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  flex: 0 1 265px;
+  min-width: 110px;
+  max-width: 270px;
+}
+
+@media (max-width: 1360px) {
+  .brand h1 {
+    font-size: 12px;
+  }
+  .brand .sub {
+    max-width: 175px;
+  }
+  .telemetry {
+    max-width: 215px;
+  }
 }
 
 /* Left Drawer */

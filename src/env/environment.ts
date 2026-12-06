@@ -301,6 +301,7 @@ export interface EnvironmentController {
   refreshLiveConditions: () => Promise<void>;
   syncLiveClockOnly: () => void;
   isLivePinned: () => boolean;
+  getNightBoost: () => number;
   updateFrame: (dt: number, tSec: number) => void;
 }
 
@@ -460,6 +461,7 @@ export function createEnvironment(
   const zenithColor = new THREE.Color();
   const waterTintColor = new THREE.Color();
   let discVisible = true;
+  let currentNightBoost = 0;
 
   function applyEnvironment(): void {
     const sol = computeSolarPosition(state.isoDate, state.hour);
@@ -607,6 +609,7 @@ export function createEnvironment(
 
     // Night high-mast floodlights
     const nightBoost = Math.max(0, Math.min(1, (2 - alt) / 6));
+    currentNightBoost = nightBoost;
     pier.nightLights.forEach((l) => {
       l.intensity = nightBoost * 1400;
     });
@@ -927,6 +930,7 @@ export function createEnvironment(
     refreshLiveConditions,
     syncLiveClockOnly,
     isLivePinned: () => livePinned,
+    getNightBoost: () => currentNightBoost,
     updateFrame,
   };
 }

@@ -13,6 +13,7 @@ import type {
   AppState,
   ClickableUserData,
   Datum,
+  LandmarkRecord,
   PierData,
   VisualizationMode,
   WeatherKind,
@@ -23,12 +24,16 @@ import {
   type EnvironmentController,
 } from "../env/environment";
 import { CCS_BATHY_OFFSET_FT, type MacMillanPierBuild } from "../pier/buildMacMillanPier";
+import type { TownBuildingsController } from "../town/buildings";
 import type { CoastalStructuresController } from "../town/coastalStructures";
+import type { LandmarksController } from "../town/landmarks";
+import type { RoadsAndCanopyController } from "../town/roadsAndCanopy";
 import type { TownTerrainController } from "../town/terrain";
 import type { WaterSurfaceController } from "../town/waterShader";
 import type { InspectorController } from "./inspector";
 import type { LabelManager } from "./labels";
 import type { MeasureTool } from "./measure";
+import type { SearchController } from "./search";
 
 const PRESET_DISPLAY_NAMES: Record<string, string> = {
   MLLW: "MLLW",
@@ -49,10 +54,14 @@ export interface AppController {
   terrain: TownTerrainController;
   water: WaterSurfaceController;
   coastalStructures: CoastalStructuresController;
+  townBuildings: TownBuildingsController;
+  landmarks: LandmarksController;
+  roadsAndCanopy: RoadsAndCanopyController;
   env: EnvironmentController;
   labels: LabelManager;
   inspector: InspectorController;
   measure: MeasureTool;
+  search: SearchController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
   setDatum: (datum: Datum) => void;
   applyMode: (mode: VisualizationMode) => void;
@@ -66,10 +75,14 @@ export function wireUIAndInteractions(params: {
   terrain: TownTerrainController;
   water: WaterSurfaceController;
   coastalStructures: CoastalStructuresController;
+  townBuildings: TownBuildingsController;
+  landmarks: LandmarksController;
+  roadsAndCanopy: RoadsAndCanopyController;
   env: EnvironmentController;
   labels: LabelManager;
   inspector: InspectorController;
   measure: MeasureTool;
+  search: SearchController;
 }): AppController {
   const {
     pierData,
@@ -78,11 +91,19 @@ export function wireUIAndInteractions(params: {
     terrain,
     water,
     coastalStructures,
+    townBuildings,
+    landmarks,
+    roadsAndCanopy,
     env,
     labels,
     inspector,
     measure,
+    search,
   } = params;
+
+  inspector.setBuildingResolver((obj, faceIndex) =>
+    obj ? townBuildings.getBuildingFromHit(obj, faceIndex) : null
+  );
 
   const state: AppState = {
     datum: "MLW",
@@ -119,6 +140,8 @@ export function wireUIAndInteractions(params: {
     const targets = [
       ...pier.clickableObjects,
       ...coastalStructures.clickableObjects,
+      ...landmarks.clickableObjects,
+      ...townBuildings.clickableObjects,
       ...terrain.getRaycastTargets(),
       ...extraRaycastTargets,
     ].filter(isVisibleInHierarchy);
@@ -139,7 +162,18 @@ export function wireUIAndInteractions(params: {
     const [xp, zp] = townXZToPierLocal(pt.x, pt.z);
     const isNearPier = xp >= -250 && xp <= 600 && zp >= -80 && zp <= 1400;
 
-    const locPrefix = isNearPier
+    const hitBldg = townBuildings.getBuildingFromHit(h0.object, h0.faceIndex);
+    const hitUd = h0.object.userData as ClickableUserData | undefined;
+    const hitLm =
+      hitUd?.inspKey === "townLandmark"
+        ? (hitUd.customData as LandmarkRecord | undefined)
+        : undefined;
+
+    const locPrefix = hitLm
+      ? hitLm.name
+      : hitBldg
+      ? hitBldg.addr || `Struct ${hitBldg.id}`
+      : isNearPier
       ? `STA ${formatStation(approxStationTown(pt.x, pt.z, pierData.meta.curve))}`
       : `Town (${pt.x >= 0 ? "+" : ""}${pt.x.toFixed(0)}, ${pt.z >= 0 ? "+" : ""}${pt.z.toFixed(0)})`;
 
@@ -183,6 +217,8 @@ export function wireUIAndInteractions(params: {
           inspKey: ud.inspKey!,
           customData: ud.customData,
           hitPoint: hitObj.point,
+          faceIndex: hitObj.faceIndex,
+          hitObject: hitObj.object,
         },
         { datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 }
       );
@@ -275,6 +311,7 @@ export function wireUIAndInteractions(params: {
     pier.updateWaterAndFloats(valNAVD88);
     water.setWaterLevel(valNAVD88);
     renderTideUI();
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
   }
 
   function updateDatumPresetButtons(): void {
@@ -305,6 +342,7 @@ export function wireUIAndInteractions(params: {
     updateDatumPresetButtons();
     renderTideUI();
     measure.refreshDatum(datum);
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
   }
 
   function applyMode(mode: VisualizationMode): void {
@@ -638,10 +676,14 @@ export function wireUIAndInteractions(params: {
     terrain,
     water,
     coastalStructures,
+    townBuildings,
+    landmarks,
+    roadsAndCanopy,
     env,
     labels,
     inspector,
     measure,
+    search,
     applyTideNAVD88,
     setDatum,
     applyMode,

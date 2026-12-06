@@ -118,7 +118,7 @@ export function createLabelManager(container: HTMLElement): LabelManager {
       }
       const sx = (projVec.x * 0.5 + 0.5) * w;
       const sy = (-projVec.y * 0.5 + 0.5) * h;
-      if (sx < 0 || sx > w || sy < 50 || sy > h) {
+      if (sx < 0 || sx > w || sy < 72 || sy > h) {
         lbl.el.style.display = "none";
         continue;
       }
