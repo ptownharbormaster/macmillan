@@ -15,6 +15,7 @@ import type {
   Datum,
   FloodMode,
   LandmarkRecord,
+  MarineWindPresetId,
   PierData,
   ScenarioId,
   VisualizationMode,
@@ -22,6 +23,7 @@ import type {
 } from "../core/types";
 import {
   computeSolarPosition,
+  degToCompass,
   doyToIso,
   type EnvironmentController,
 } from "../env/environment";
@@ -30,6 +32,10 @@ import {
   MCFRM_OPEN_SEA_LEVEL_NAVD88,
   type FloodSimulationEngine,
 } from "../sim/floodEngine";
+import {
+  MARINE_WIND_PRESETS,
+  type MarineOpsController,
+} from "../sim/marineOps";
 import type { TownBuildingsController } from "../town/buildings";
 import type { CoastalStructuresController } from "../town/coastalStructures";
 import type { LandmarksController } from "../town/landmarks";
@@ -70,6 +76,7 @@ export interface AppController {
   measure: MeasureTool;
   search: SearchController;
   floodEngine: FloodSimulationEngine;
+  marineOps: MarineOpsController;
   impactScorecard: ImpactScorecardController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
   setDatum: (datum: Datum) => void;
@@ -77,6 +84,7 @@ export interface AppController {
   applyFloodMode: (mode: FloodMode) => Promise<void>;
   applyRainfall: (inHr: number) => Promise<void>;
   applyScenarios: (ids: ScenarioId[]) => Promise<void>;
+  refreshMarineOpsUI: () => void;
   registerRaycastTarget: (obj: THREE.Object3D) => void;
 }
 
@@ -96,6 +104,7 @@ export function wireUIAndInteractions(params: {
   measure: MeasureTool;
   search: SearchController;
   floodEngine: FloodSimulationEngine;
+  marineOps: MarineOpsController;
   impactScorecard: ImpactScorecardController;
 }): AppController {
   const {
@@ -114,6 +123,7 @@ export function wireUIAndInteractions(params: {
     measure,
     search,
     floodEngine,
+    marineOps,
     impactScorecard,
   } = params;
 
@@ -144,6 +154,7 @@ export function wireUIAndInteractions(params: {
 
   const extraRaycastTargets: THREE.Object3D[] = [
     ...floodEngine.scenarios.clickableObjects,
+    ...marineOps.clickableObjects,
     roadsAndCanopy.roadMesh,
   ];
   const mouse = new THREE.Vector2();
@@ -173,8 +184,8 @@ export function wireUIAndInteractions(params: {
       ...coastalStructures.clickableObjects,
       ...landmarks.clickableObjects,
       ...townBuildings.clickableObjects,
-      ...terrain.getRaycastTargets(),
       ...extraRaycastTargets,
+      ...terrain.getRaycastTargets(),
     ].filter(isVisibleInHierarchy);
     return sceneCtx.raycaster.intersectObjects(targets, false);
   }
@@ -219,6 +230,19 @@ export function wireUIAndInteractions(params: {
           : " | Dry"
         : "";
 
+    let marineTxt = "";
+    if ((isTerrain || isCcs) && depth > 0) {
+      const mSamp = marineOps.sampleLocation(pt.x, pt.z);
+      if (mSamp.inBounds) {
+        marineTxt = ` | Hs ${mSamp.waveHsFt.toFixed(1)}'`;
+        if (mSamp.ukcFt !== null) {
+          marineTxt += mSamp.ukcFt <= 0
+            ? ` | UKC ${mSamp.ukcFt.toFixed(1)}' GROUND`
+            : ` | UKC +${mSamp.ukcFt.toFixed(1)}'`;
+        }
+      }
+    }
+
     let elevDetail: string;
     if (state.datum === "NAVD88") {
       elevDetail = `${elevNavd >= 0 ? "+" : ""}${elevNavd.toFixed(1)}' NAVD88 (${elevMlw >= 0 ? "+" : ""}${elevMlw.toFixed(1)}' MLW)`;
@@ -230,7 +254,7 @@ export function wireUIAndInteractions(params: {
 
     const hoverEl = document.getElementById("hover-readout");
     if (hoverEl) {
-      hoverEl.textContent = `${locPrefix} | El ${elevDetail}${depthTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
+      hoverEl.textContent = `${locPrefix} | El ${elevDetail}${depthTxt}${marineTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
     }
   }
 
@@ -252,10 +276,29 @@ export function wireUIAndInteractions(params: {
           customData: ud.customData,
           hitPoint: hitObj.point,
           faceIndex: hitObj.faceIndex,
+          instanceId: hitObj.instanceId ?? null,
           hitObject: hitObj.object,
         },
         { datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 }
       );
+      return;
+    }
+    const h0 = hits[0];
+    if (
+      terrain.isTerrainMesh(h0.object) &&
+      h0.point.y <= Math.max(state.waterLevelNAVD88 + 4.5, 6.0)
+    ) {
+      const mSamp = marineOps.sampleLocation(h0.point.x, h0.point.z);
+      if (mSamp.inBounds) {
+        inspector.open(
+          {
+            inspKey: "harborSpot",
+            hitPoint: h0.point,
+            hitObject: h0.object,
+          },
+          { datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 }
+        );
+      }
     }
   }
 
@@ -401,6 +444,45 @@ export function wireUIAndInteractions(params: {
     if (syncChk) syncChk.checked = visible;
   }
 
+  function renderMarineOpsUI(): void {
+    const ms = marineOps.state;
+    const badge = document.getElementById("marine-ops-badge");
+    if (badge) {
+      badge.textContent = `${degToCompass(ms.activeWindDirDeg)} ${Math.round(ms.activeWindKt)} kt`;
+    }
+    const hsLbl = document.getElementById("marine-hs-lbl");
+    if (hsLbl) {
+      hsLbl.textContent = `Pier ${ms.pierHsFt.toFixed(1)}' · Max ${ms.maxHarborHsFt.toFixed(1)}'`;
+    }
+    const windLbl = document.getElementById("marine-wind-lbl");
+    if (windLbl) {
+      windLbl.textContent =
+        ms.windPreset === "live"
+          ? "Live/Wx"
+          : MARINE_WIND_PRESETS[ms.windPreset].label;
+    }
+    document
+      .querySelectorAll<HTMLElement>("#marine-wind-presets .mini-btn")
+      .forEach((b) =>
+        b.classList.toggle("active", b.dataset.windPreset === ms.windPreset)
+      );
+    const waveChk = document.getElementById("chk-wave-exposure") as HTMLInputElement | null;
+    if (waveChk) waveChk.checked = ms.waveExposureVisible;
+
+    const ukcLbl = document.getElementById("ukc-status-lbl");
+    if (ukcLbl) {
+      ukcLbl.textContent =
+        ms.ukcDraftFt <= 0
+          ? "Off"
+          : `${ms.ukcDraftFt}' Draft · ${ms.marginalCount} Warn · ${ms.groundingCount} Grnd`;
+    }
+    document
+      .querySelectorAll<HTMLElement>("#ukc-draft-grid .mini-btn")
+      .forEach((b) =>
+        b.classList.toggle("active", Number(b.dataset.draft) === ms.ukcDraftFt)
+      );
+  }
+
   function applyTideNAVD88(valNAVD88: number, labelName: string | null = null): void {
     if (state.floodMode !== "connected") {
       state.floodMode = "connected";
@@ -414,7 +496,9 @@ export function wireUIAndInteractions(params: {
     }
     pier.updateWaterAndFloats(valNAVD88);
     water.setWaterLevel(valNAVD88);
+    marineOps.setWaterLevel(valNAVD88);
     renderTideUI();
+    renderMarineOpsUI();
     void floodEngine
       .setFloodState({ floodMode: "connected", waterLevelNAVD88: valNAVD88 })
       .then((sc) => {
@@ -448,7 +532,9 @@ export function wireUIAndInteractions(params: {
     state.waterLevelNAVD88 = nextWater;
     pier.updateWaterAndFloats(nextWater);
     water.setWaterLevel(nextWater);
+    marineOps.setWaterLevel(nextWater);
     renderTideUI();
+    renderMarineOpsUI();
 
     const sc = await floodEngine.setFloodState({
       floodMode: mode,
@@ -804,6 +890,41 @@ export function wireUIAndInteractions(params: {
     }
   });
 
+  document.getElementById("chk-wave-exposure")?.addEventListener("change", (e) => {
+    marineOps.setWaveExposureVisible((e.target as HTMLInputElement).checked);
+    renderMarineOpsUI();
+  });
+
+  document.getElementById("marine-wind-presets")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-wind-preset]");
+    const preset = btn?.dataset.windPreset as MarineWindPresetId | undefined;
+    if (!preset) return;
+    if (preset === "live") {
+      marineOps.setWindPreset("live");
+      env.state.windCustom = false;
+      env.applyWeather(env.state.weather, null, 225);
+      if (env.isLivePinned()) {
+        void env.refreshLiveConditions();
+      }
+    } else {
+      const cfg = MARINE_WIND_PRESETS[preset];
+      marineOps.setWindPreset(preset);
+      env.applyWeather(env.state.weather, cfg.kt, cfg.dirDeg);
+    }
+    renderMarineOpsUI();
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
+  });
+
+  document.getElementById("ukc-draft-grid")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-draft]");
+    if (!btn?.dataset.draft) return;
+    const draft = parseFloat(btn.dataset.draft);
+    if (!Number.isFinite(draft)) return;
+    marineOps.setUkcDraftFt(draft);
+    renderMarineOpsUI();
+    inspector.refresh({ datum: state.datum, waterLevelNAVD88: state.waterLevelNAVD88 });
+  });
+
   document.getElementById("mode-grid")?.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]");
     if (btn?.dataset.mode) applyMode(btn.dataset.mode as VisualizationMode);
@@ -873,6 +994,7 @@ export function wireUIAndInteractions(params: {
   renderFloodModeUI();
   renderRainfallUI();
   renderScenarioUI();
+  renderMarineOpsUI();
   syncFothCheckboxes(sceneCtx.layers.isVisible("modernization"));
   applyTideNAVD88(9.3 - NAVD88_IN_MLW, "MHW");
   env.applyDateIso(env.state.isoDate);
@@ -895,6 +1017,7 @@ export function wireUIAndInteractions(params: {
     measure,
     search,
     floodEngine,
+    marineOps,
     impactScorecard,
     applyTideNAVD88,
     setDatum,
@@ -902,6 +1025,7 @@ export function wireUIAndInteractions(params: {
     applyFloodMode,
     applyRainfall,
     applyScenarios,
+    refreshMarineOpsUI: renderMarineOpsUI,
     registerRaycastTarget,
   };
 }

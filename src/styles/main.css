@@ -579,6 +579,13 @@ input[type="range"] {
   gap: 5px;
 }
 
+.ukc-draft-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-top: 3px;
+}
+
 .layer-list {
   display: flex;
   flex-direction: column;

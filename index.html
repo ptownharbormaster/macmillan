@@ -84,6 +84,8 @@
         <div class="live-row"><span class="k">Pier Clock</span><span class="v" id="live-clock">--</span></div>
         <div class="live-row"><span class="k">PVHM3 Tide</span><span class="v" id="live-tide-readout">Fetching…</span></div>
         <div class="live-row"><span class="k">Weather</span><span class="v" id="live-wx-readout">Fetching…</span></div>
+        <div class="live-row"><span class="k">KPVC METAR</span><span class="v" id="live-kpvc-readout">Fetching…</span></div>
+        <div class="live-row"><span class="k">Offshore Swell</span><span class="v" id="live-swell-readout">Fetching…</span></div>
         <div class="live-links">
           <span>
             <a href="https://water.noaa.gov/gauges/PVHM3" target="_blank" rel="noopener">NOAA PVHM3 ↗</a>
@@ -204,6 +206,40 @@
       </div>
     </div>
 
+    <!-- Harbor Marine Ops -->
+    <div class="section">
+      <div class="section-title">
+        <span>Harbor Marine Ops</span>
+        <span id="marine-ops-badge" style="color:#fff;font-family:var(--mono);font-size:9.5px">SW 6 kt</span>
+      </div>
+      <label class="chk" style="margin-bottom:4px">
+        <span class="chk-left"><input type="checkbox" id="chk-wave-exposure"><span class="swatch" style="background:#f59e0b"></span>Wave Exposure Heatmap</span>
+        <span id="marine-hs-lbl" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Pier 0.2'</span>
+      </label>
+      <div class="env-row-head" style="margin-top:4px">
+        <span class="env-sub-lbl">Fetch Wind Test</span>
+        <span id="marine-wind-lbl" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Live/Wx</span>
+      </div>
+      <div class="mode-grid" id="marine-wind-presets">
+        <button class="mini-btn active" data-wind-preset="live" type="button">Live / Wx</button>
+        <button class="mini-btn" data-wind-preset="sw20" type="button">SW 20kt</button>
+        <button class="mini-btn" data-wind-preset="se28" type="button">SE 28kt Gale</button>
+        <button class="mini-btn" data-wind-preset="ne30" type="button">NE 30kt Nor'easter</button>
+      </div>
+      <div class="env-row-head" style="margin-top:7px">
+        <span class="env-sub-lbl">Vessel Draft (UKC)</span>
+        <span id="ukc-status-lbl" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Off</span>
+      </div>
+      <div class="ukc-draft-grid" id="ukc-draft-grid">
+        <button class="mini-btn active" data-draft="0" type="button">Off</button>
+        <button class="mini-btn" data-draft="4" type="button">4'</button>
+        <button class="mini-btn" data-draft="6" type="button">6'</button>
+        <button class="mini-btn" data-draft="10" type="button">10'</button>
+        <button class="mini-btn" data-draft="14" type="button">14'</button>
+        <button class="mini-btn" data-draft="18" type="button">18'</button>
+      </div>
+    </div>
+
     <!-- Display Mode -->
     <div class="section">
       <div class="section-title"><span>Visualization Mode</span></div>
@@ -240,6 +276,10 @@
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="modernization"><span class="swatch" style="background:#06b6d4"></span>Foth Phase 1 Proposal (2026)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="femaZones"><span class="swatch" style="background:#f97316"></span>FEMA Flood Zones (VE/AE/AO)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="adaptationBarriers"><span class="swatch" style="background:#10b981"></span>Proposed Flood Barriers</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="moorings" checked><span class="swatch" style="background:#38bdf8"></span>Mooring Fields &amp; Swing Circles</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="eelgrass"><span class="swatch" style="background:#10b981"></span>MassDEP Eelgrass Beds</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="navAids" checked><span class="swatch" style="background:#4ade80"></span>Nav Aids &amp; Flashing Buoys</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="vesselTraffic" checked><span class="swatch" style="background:#0ea5e9"></span>Dynamic Harbor Vessels</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="labels" checked><span class="swatch" style="background:#93c5fd"></span>3D Callout Labels</span></label>
       </div>
     </div>

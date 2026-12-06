@@ -160,8 +160,15 @@ export type PierLayerKey =
   | "roads"
   | "canopy"
   | "modernization"
+  | "coastalStructures"
   | "femaZones"
-  | "adaptationBarriers";
+  | "adaptationBarriers"
+  | "waveExposure"
+  | "ukcOverlay"
+  | "moorings"
+  | "eelgrass"
+  | "navAids"
+  | "vesselTraffic";
 
 export interface LayerRegistry {
   groups: Record<string, THREE.Group>;
@@ -203,6 +210,7 @@ export interface InspectorPayload {
   customData?: unknown;
   hitPoint?: THREE.Vector3;
   faceIndex?: number | null;
+  instanceId?: number | null;
   hitObject?: THREE.Object3D;
 }
 
@@ -522,6 +530,178 @@ export interface FloodAssetTelemetry {
   livePondDepthFt: number;
   femaZone: string | null;
   femaBfe?: number;
+}
+
+export type MarineWindPresetId = "live" | "sw20" | "se28" | "ne30";
+
+export interface MarineBounds {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+export interface MarineManifest {
+  version: number;
+  generatedAt: string;
+  conventions: {
+    crs: string;
+    originStatePlaneFtUS: { E0: number; N0: number };
+    navd88InMlwFt: number;
+    mToFt: number;
+  };
+  harborBathy: {
+    file: string;
+    dtype: string;
+    endianness: string;
+    scaleFt: number;
+    offsetFt: number;
+    nodata: number;
+    nx: number;
+    nz: number;
+    dx: number;
+    dz: number;
+    bounds: MarineBounds;
+    minFt: number;
+    maxFt: number;
+  };
+  layers: {
+    eelgrass: { file: string; count: number; totalAcres: number };
+    navigation: {
+      file: string;
+      navAidCount: number;
+      mooringFieldCount: number;
+      mooringCount: number;
+      fairwayCount: number;
+    };
+  };
+}
+
+export interface EelgrassBed {
+  id: string;
+  objectId: number | null;
+  areaSqFt: number;
+  acres: number;
+  centroidXZ: [number, number];
+  rings: Array<Array<[number, number]>>;
+}
+
+export interface EelgrassData {
+  version: number;
+  source: string;
+  count: number;
+  totalAcres: number;
+  beds: EelgrassBed[];
+}
+
+export interface NavAidRecord {
+  id: string;
+  name: string;
+  shortLabel?: string;
+  kind: "lighthouse" | "breakwater_light" | "beacon" | "buoy_green" | "buoy_red";
+  characteristic: string;
+  color: "green" | "red" | "white";
+  colorHex: string;
+  periodSec: number;
+  flashPattern: Array<[number, number]>;
+  x: number;
+  z: number;
+  focalNavd88Ft: number;
+  seabedNavd88Ft: number;
+  floating: boolean;
+  hasExistingLandmark: boolean;
+  uscgLlNr: string;
+  note: string;
+}
+
+export interface MooringFieldRecord {
+  id: string;
+  name: string;
+  colorHex: string;
+  xRange: [number, number];
+  zRange: [number, number];
+  spacingFt: number;
+  swingRadiusFt: number;
+  maxDraftFt: number;
+  mooringCount: number;
+  description: string;
+}
+
+export interface MooringRecord {
+  id: string;
+  code: string;
+  fieldId: string;
+  fieldName: string;
+  x: number;
+  z: number;
+  seabedNavd88Ft: number;
+  swingRadiusFt: number;
+  maxDraftFt: number;
+  status: string;
+  vesselType: string;
+}
+
+export interface FairwayRecord {
+  id: string;
+  name: string;
+  vesselId: string;
+  vesselName: string;
+  vesselType: "catamaran_ferry" | "whale_watch" | "trawler" | "harbor_launch";
+  role: string;
+  draftFt: number;
+  lengthFt: number;
+  beamFt: number;
+  cruiseKt: number;
+  harborKt: number;
+  minRequiredNavd88Ft: number;
+  minSeabedNavd88Ft: number;
+  maxSeabedNavd88Ft: number;
+  waypoints: Array<[number, number]>;
+}
+
+export interface NavigationData {
+  version: number;
+  crs: string;
+  navd88InMlwFt: number;
+  navAids: NavAidRecord[];
+  mooringFields: MooringFieldRecord[];
+  moorings: MooringRecord[];
+  fairways: FairwayRecord[];
+}
+
+export interface LiveVesselTelemetry {
+  id: string;
+  name: string;
+  callsign: string;
+  vesselType: "catamaran_ferry" | "whale_watch" | "trawler" | "harbor_launch";
+  role: string;
+  draftFt: number;
+  lengthFt: number;
+  beamFt: number;
+  speedKt: number;
+  headingDeg: number;
+  x: number;
+  z: number;
+  routeId: string;
+  routeName: string;
+  status: string;
+}
+
+export interface VesselFeedAdapter {
+  readonly sourceName: string;
+  sampleVessels: (tSec: number) => LiveVesselTelemetry[];
+}
+
+export interface MarineOpsState {
+  waveExposureVisible: boolean;
+  windPreset: MarineWindPresetId;
+  activeWindDirDeg: number;
+  activeWindKt: number;
+  ukcDraftFt: number;
+  maxHarborHsFt: number;
+  pierHsFt: number;
+  groundingCount: number;
+  marginalCount: number;
 }
 
 export interface AppState {

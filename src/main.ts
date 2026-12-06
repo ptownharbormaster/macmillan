@@ -6,6 +6,7 @@ import type { PierData } from "./core/types";
 import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
 import { createFloodEngine } from "./sim/floodEngine";
+import { createMarineOps, type MarineOpsController } from "./sim/marineOps";
 import { buildTownBuildings } from "./town/buildings";
 import { buildCoastalStructures } from "./town/coastalStructures";
 import { buildLandmarks } from "./town/landmarks";
@@ -80,13 +81,20 @@ async function bootstrap(): Promise<AppController> {
   const impactScorecard = createImpactScorecard();
 
   let app!: AppController;
+  let marineOpsRef: MarineOpsController | null = null;
   const env = createEnvironment(sceneCtx, pier, water, textures, {
     onLiveTideNAVD88(waterLevelNAVD88, labelName) {
       app.applyTideNAVD88(waterLevelNAVD88, labelName);
     },
+    onWindChange(windDirDeg, windKt) {
+      if (marineOpsRef) {
+        marineOpsRef.setEnvWind(windDirDeg, windKt);
+        app?.refreshMarineOpsUI();
+      }
+    },
   });
 
-  const [search, floodEngine] = await Promise.all([
+  const [search, floodEngine, marineOps] = await Promise.all([
     createSearchBar({
       sceneCtx,
       townBuildings,
@@ -116,7 +124,19 @@ async function bootstrap(): Promise<AppController> {
         impactScorecard.update(data, app ? app.state.datum : "MLW");
       },
     }),
+    createMarineOps({
+      sceneCtx,
+      water,
+      pierData,
+      coastalStructures: coastalStructures.structures,
+      labels,
+      inspector,
+      initialWaterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+      initialWindDirDeg: env.state.windDirDeg,
+      initialWindKt: env.state.windKt,
+    }),
   ]);
+  marineOpsRef = marineOps;
 
   app = wireUIAndInteractions({
     pierData,
@@ -134,6 +154,7 @@ async function bootstrap(): Promise<AppController> {
     measure,
     search,
     floodEngine,
+    marineOps,
     impactScorecard,
   });
 
@@ -149,7 +170,9 @@ async function bootstrap(): Promise<AppController> {
 
     const t0 = performance.now();
     env.updateFrame(dt, tSec);
-    landmarks.updateLandmarks(tSec, env.getNightBoost());
+    const nightBoost = env.getNightBoost();
+    landmarks.updateLandmarks(tSec, nightBoost);
+    marineOps.updateMarineOps(tSec, nightBoost);
     search.update(tSec);
     sceneCtx.controls.updateCamera();
     terrain.update(sceneCtx.camera.position, sceneCtx.controls.target);

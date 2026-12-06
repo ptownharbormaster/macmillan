@@ -31,6 +31,12 @@ export interface WaterSurfaceController {
     }
   ) => void;
   setFloodMaskEnabled: (enabled: boolean) => void;
+  setWaveShelterGrid: (
+    shelter01: Float32Array | Uint8Array | null,
+    bounds?: TerrainBounds,
+    nx?: number,
+    nz?: number
+  ) => void;
   getSeabedUniforms: () => Record<string, THREE.IUniform>;
 }
 
@@ -195,7 +201,24 @@ uniform float uWaterLevel;
 uniform vec2 uWindDir;
 uniform float uWindSpeed;
 
+uniform sampler2D uWaveShelterTex;
+uniform vec2 uWaveShelterMin;
+uniform vec2 uWaveShelterSize;
+uniform float uHasWaveShelter;
+
 ${SHARED_DEPTH_GLSL}
+
+float sampleWaveShelter(vec2 xz) {
+  if (uHasWaveShelter < 0.5) return 1.0;
+  if (
+    xz.x < uWaveShelterMin.x || xz.x > uWaveShelterMin.x + uWaveShelterSize.x ||
+    xz.y < uWaveShelterMin.y || xz.y > uWaveShelterMin.y + uWaveShelterSize.y
+  ) {
+    return 1.0;
+  }
+  vec2 uv = (xz - uWaveShelterMin) / uWaveShelterSize;
+  return clamp(texture2D(uWaveShelterTex, uv).r, 0.05, 1.0);
+}
 
 varying vec3 vWorldPos;
 varying vec3 vWaveNormal;
@@ -211,7 +234,8 @@ void main() {
   float camDist = length(cameraPosition - worldBase);
   float vertexDistAtten = 1.0 / (1.0 + camDist * 0.00022);
   float windFactor = clamp(uWindSpeed / 14.0, 0.25, 2.1);
-  float baseAmp = (0.04 + min(0.42, uWindSpeed * 0.017)) * shallowAtten * vertexDistAtten;
+  float shelter = sampleWaveShelter(xz);
+  float baseAmp = (0.04 + min(0.48, uWindSpeed * 0.018)) * shallowAtten * vertexDistAtten * mix(0.14, 1.0, shelter);
 
   vec2 d1 = normalize(uWindDir);
   vec2 d2 = normalize(vec2(d1.x * 0.91 - d1.y * 0.41, d1.x * 0.41 + d1.y * 0.91));
@@ -292,7 +316,24 @@ uniform vec2 uReachCoreMax;
 uniform vec2 uReachCoreSpan;
 uniform float uHasReachGrids;
 
+uniform sampler2D uWaveShelterTex;
+uniform vec2 uWaveShelterMin;
+uniform vec2 uWaveShelterSize;
+uniform float uHasWaveShelter;
+
 ${SHARED_DEPTH_GLSL}
+
+float sampleWaveShelterFrag(vec2 xz) {
+  if (uHasWaveShelter < 0.5) return 1.0;
+  if (
+    xz.x < uWaveShelterMin.x || xz.x > uWaveShelterMin.x + uWaveShelterSize.x ||
+    xz.y < uWaveShelterMin.y || xz.y > uWaveShelterMin.y + uWaveShelterSize.y
+  ) {
+    return 1.0;
+  }
+  vec2 uv = (xz - uWaveShelterMin) / uWaveShelterSize;
+  return clamp(texture2D(uWaveShelterTex, uv).r, 0.05, 1.0);
+}
 
 varying vec3 vWorldPos;
 varying vec3 vWaveNormal;
@@ -346,9 +387,10 @@ void main() {
   float viewDist = length(toCam);
   vec3 V = toCam / max(viewDist, 0.0001);
 
-  // High-frequency normal ripple detail (attenuated with distance to prevent horizon aliasing)
+  // High-frequency normal ripple detail (attenuated with distance and harbor shelter)
+  float shelter = sampleWaveShelterFrag(vWorldPos.xz);
   float detailFade = 1.0 - smoothstep(450.0, 2600.0, viewDist);
-  float rippleScale = (0.035 + min(0.11, uWindSpeed * 0.0055)) * detailFade * smoothstep(0.05, 1.2, depth);
+  float rippleScale = (0.035 + min(0.11, uWindSpeed * 0.0055)) * detailFade * smoothstep(0.05, 1.2, depth) * mix(0.22, 1.0, shelter);
   vec2 wDir = normalize(uWindDir);
   vec2 wPerp = vec2(-wDir.y, wDir.x);
   vec2 r1Dir = wDir * 0.19 + wPerp * 0.11;
@@ -397,7 +439,7 @@ void main() {
   // Animated shoreline surf / foam band (0.02 < depth < 1.8 ft)
   float surfZone = smoothstep(1.85, 0.06, depth) * smoothstep(0.01, 0.14, depth);
   float surfWave = 0.5 + 0.5 * sin(depth * 9.0 - uTime * 2.4 + vWavePhase * 2.4);
-  float surfFoam = surfZone * smoothstep(0.32, 0.88, surfWave + 0.25 * surfZone);
+  float surfFoam = surfZone * smoothstep(0.32, 0.88, surfWave + 0.25 * surfZone) * mix(0.35, 1.0, shelter);
   vec3 foamColor = mix(vec3(0.18, 0.22, 0.26), vec3(0.86, 0.92, 0.96), uDayFactor);
   color = mix(color, foamColor, clamp(surfFoam * 0.72, 0.0, 0.82));
 
@@ -499,6 +541,25 @@ export async function createWaterSurface(
   const reachTownTex = createPackedDataTexture(reachTownBytes, REACH_W, REACH_H);
   const reachCoreTex = createPackedDataTexture(reachCoreBytes, REACH_W, REACH_H);
 
+  let shelterW = 256;
+  let shelterH = 256;
+  let shelterBytes = new Uint8Array(shelterW * shelterH * 4);
+  shelterBytes.fill(255);
+  let waveShelterTex = new THREE.DataTexture(
+    shelterBytes,
+    shelterW,
+    shelterH,
+    THREE.RGBAFormat,
+    THREE.UnsignedByteType
+  );
+  waveShelterTex.flipY = false;
+  waveShelterTex.wrapS = THREE.ClampToEdgeWrapping;
+  waveShelterTex.wrapT = THREE.ClampToEdgeWrapping;
+  waveShelterTex.minFilter = THREE.LinearFilter;
+  waveShelterTex.magFilter = THREE.LinearFilter;
+  waveShelterTex.generateMipmaps = false;
+  waveShelterTex.needsUpdate = true;
+
   const uniforms = {
     uTime: { value: 0 },
     uWaterLevel: { value: 4.35 },
@@ -529,6 +590,11 @@ export async function createWaterSurface(
     uReachCoreMax: { value: new THREE.Vector2(8000, 6000) },
     uReachCoreSpan: { value: new THREE.Vector2(16000, 12000) },
     uHasReachGrids: { value: 0.0 },
+
+    uWaveShelterTex: { value: waveShelterTex },
+    uWaveShelterMin: { value: new THREE.Vector2(-10000, -4000) },
+    uWaveShelterSize: { value: new THREE.Vector2(18000, 18000) },
+    uHasWaveShelter: { value: 0.0 },
 
     uDepthTex: { value: depthTex },
     uDepthTexSize: { value: new THREE.Vector2(wd.nx, wd.nz) },
@@ -703,6 +769,58 @@ export async function createWaterSurface(
     },
     setFloodMaskEnabled(enabled: boolean) {
       uniforms.uUseFloodMask.value = enabled ? 1.0 : 0.0;
+    },
+    setWaveShelterGrid(
+      shelter01: Float32Array | Uint8Array | null,
+      bounds?: TerrainBounds,
+      nx = 256,
+      nz = 256
+    ) {
+      if (!shelter01) {
+        uniforms.uHasWaveShelter.value = 0.0;
+        return;
+      }
+      if (nx !== shelterW || nz !== shelterH) {
+        shelterW = nx;
+        shelterH = nz;
+        shelterBytes = new Uint8Array(nx * nz * 4);
+        waveShelterTex.dispose();
+        waveShelterTex = new THREE.DataTexture(
+          shelterBytes,
+          nx,
+          nz,
+          THREE.RGBAFormat,
+          THREE.UnsignedByteType
+        );
+        waveShelterTex.flipY = false;
+        waveShelterTex.wrapS = THREE.ClampToEdgeWrapping;
+        waveShelterTex.wrapT = THREE.ClampToEdgeWrapping;
+        waveShelterTex.minFilter = THREE.LinearFilter;
+        waveShelterTex.magFilter = THREE.LinearFilter;
+        waveShelterTex.generateMipmaps = false;
+        uniforms.uWaveShelterTex.value = waveShelterTex;
+      }
+      if (bounds) {
+        uniforms.uWaveShelterMin.value.set(bounds.xMin, bounds.zMin);
+        uniforms.uWaveShelterSize.value.set(
+          bounds.xMax - bounds.xMin,
+          bounds.zMax - bounds.zMin
+        );
+      }
+      const isFloat = shelter01 instanceof Float32Array;
+      const count = Math.min(shelterW * shelterH, shelter01.length);
+      for (let i = 0; i < count; i++) {
+        const v = isFloat
+          ? Math.max(0, Math.min(255, Math.round(shelter01[i] * 255)))
+          : shelter01[i];
+        const o = i * 4;
+        shelterBytes[o] = v;
+        shelterBytes[o + 1] = v;
+        shelterBytes[o + 2] = v;
+        shelterBytes[o + 3] = 255;
+      }
+      waveShelterTex.needsUpdate = true;
+      uniforms.uHasWaveShelter.value = 1.0;
     },
     getSeabedUniforms() {
       return {

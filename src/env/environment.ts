@@ -14,6 +14,10 @@ const OPEN_METEO_URL =
   "https://api.open-meteo.com/v1/forecast?latitude=42.0497&longitude=-70.1822" +
   "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility" +
   "&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=America%2FNew_York";
+const KPVC_METAR_URL = "https://api.weather.gov/stations/KPVC/observations/latest";
+const OPEN_METEO_MARINE_URL =
+  "https://marine-api.open-meteo.com/v1/marine?latitude=42.0497&longitude=-70.1822" +
+  "&current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period";
 
 export const WEATHER_LABELS: Record<WeatherKind, string> = {
   clear: "Clear",
@@ -307,6 +311,7 @@ export interface EnvironmentController {
 
 export interface EnvironmentCallbacks {
   onLiveTideNAVD88: (waterLevelNAVD88: number, labelName: string) => void;
+  onWindChange?: (windDirDeg: number, windKt: number) => void;
 }
 
 function wrapAround(val: number, center: number, span: number): number {
@@ -678,6 +683,7 @@ export function createEnvironment(
       .querySelectorAll<HTMLElement>("#weather-grid .mini-btn")
       .forEach((b) => b.classList.toggle("active", b.dataset.weather === wx));
     applyEnvironment();
+    callbacks.onWindChange?.(state.windDirDeg, state.windKt);
   }
 
   let livePinned = false;
@@ -702,13 +708,19 @@ export function createEnvironment(
     const seq = ++liveFetchSeq;
     const tideOut = document.getElementById("live-tide-readout");
     const wxOut = document.getElementById("live-wx-readout");
+    const kpvcOut = document.getElementById("live-kpvc-readout");
+    const swellOut = document.getElementById("live-swell-readout");
     if (tideOut) tideOut.textContent = "Querying PVHM3…";
     if (wxOut) wxOut.textContent = "Querying harbor wx…";
+    if (kpvcOut) kpvcOut.textContent = "Querying KPVC…";
+    if (swellOut) swellOut.textContent = "Querying swell…";
 
-    const [gaugeRes, stageRes, wxRes] = await Promise.allSettled([
-      fetchJsonWithTimeout(PVHM3_URL),
+    const [gaugeRes, stageRes, wxRes, kpvcRes, marineRes] = await Promise.allSettled([
+      fetchJsonWithTimeout(PVHM3_URL, 10000),
       fetchJsonWithTimeout(`${PVHM3_URL}/stageflow`, 7000),
-      fetchJsonWithTimeout(OPEN_METEO_URL),
+      fetchJsonWithTimeout(OPEN_METEO_URL, 10000),
+      fetchJsonWithTimeout(KPVC_METAR_URL, 8000),
+      fetchJsonWithTimeout(OPEN_METEO_MARINE_URL, 10000),
     ]);
     if (!livePinned || seq !== liveFetchSeq) return;
 
@@ -730,6 +742,32 @@ export function createEnvironment(
         wind_gusts_10m: number;
         wind_direction_10m: number;
         temperature_2m: number;
+      };
+    }
+    interface KpvcQuantity {
+      unitCode?: string;
+      value?: number | null;
+    }
+    interface KpvcMetarResponse {
+      properties?: {
+        timestamp?: string;
+        textDescription?: string;
+        temperature?: KpvcQuantity;
+        windDirection?: KpvcQuantity;
+        windSpeed?: KpvcQuantity;
+        windGust?: KpvcQuantity;
+        barometricPressure?: KpvcQuantity;
+        visibility?: KpvcQuantity;
+      };
+    }
+    interface OpenMeteoMarineResponse {
+      current?: {
+        wave_height?: number;
+        wave_direction?: number;
+        wave_period?: number;
+        swell_wave_height?: number;
+        swell_wave_direction?: number;
+        swell_wave_period?: number;
       };
     }
 
@@ -783,6 +821,55 @@ export function createEnvironment(
       tideOut.textContent = "PVHM3 unavailable";
     }
 
+    let kpvcWindKt: number | null = null;
+    let kpvcWindDir: number | null = null;
+    if (
+      kpvcRes.status === "fulfilled" &&
+      (kpvcRes.value as KpvcMetarResponse)?.properties
+    ) {
+      const p = (kpvcRes.value as KpvcMetarResponse).properties!;
+      const parts: string[] = [];
+      const tempC = p.temperature?.value;
+      if (tempC !== null && tempC !== undefined && Number.isFinite(Number(tempC))) {
+        parts.push(`${Math.round((Number(tempC) * 9) / 5 + 32)}°F`);
+      }
+      if (p.textDescription) {
+        parts.push(p.textDescription);
+      }
+      const rawWs = p.windSpeed?.value;
+      const rawWd = p.windDirection?.value;
+      if (rawWs !== null && rawWs !== undefined && Number.isFinite(Number(rawWs))) {
+        const unit = String(p.windSpeed?.unitCode || "");
+        const mult = unit.includes("km_h")
+          ? 0.539957
+          : unit.includes("m_s")
+          ? 1.94384
+          : 1.0;
+        kpvcWindKt = Number(rawWs) * mult;
+        if (rawWd !== null && rawWd !== undefined && Number.isFinite(Number(rawWd))) {
+          kpvcWindDir = Number(rawWd);
+        }
+        if (kpvcWindKt < 1.5) {
+          parts.push("Calm");
+        } else {
+          parts.push(
+            `${Math.round(kpvcWindKt)} kt${kpvcWindDir !== null ? ` ${degToCompass(kpvcWindDir)}` : ""}`
+          );
+        }
+      } else {
+        parts.push("Calm/VRB");
+      }
+      const baroPa = p.barometricPressure?.value;
+      if (baroPa !== null && baroPa !== undefined && Number.isFinite(Number(baroPa))) {
+        parts.push(`${Math.round(Number(baroPa) / 100)} mb`);
+      }
+      if (kpvcOut) {
+        kpvcOut.textContent = parts.length ? parts.join(" · ") : "KPVC active";
+      }
+    } else if (kpvcOut) {
+      kpvcOut.textContent = "KPVC METAR unavailable";
+    }
+
     if (
       wxRes.status === "fulfilled" &&
       (wxRes.value as OpenMeteoResponse)?.current
@@ -800,8 +887,8 @@ export function createEnvironment(
       const wdir = Number(c.wind_direction_10m);
       applyWeather(
         wxMode,
-        Number.isFinite(wspd) ? wspd : 6,
-        Number.isFinite(wdir) ? wdir : 225
+        Number.isFinite(wspd) ? wspd : kpvcWindKt ?? 6,
+        Number.isFinite(wdir) ? wdir : kpvcWindDir ?? 225
       );
       const gustStr =
         Number.isFinite(wgust) && wgust > wspd + 3 ? ` G${Math.round(wgust)}` : "";
@@ -811,8 +898,45 @@ export function createEnvironment(
       if (wxOut) {
         wxOut.textContent = `${wmoDescription(c.weather_code)} ${tempStr} · ${Math.round(wspd)} kt${gustStr} ${degToCompass(wdir)}`.trim();
       }
-    } else if (wxOut) {
-      wxOut.textContent = "Weather feed unavailable";
+    } else {
+      if (kpvcWindKt !== null && kpvcWindDir !== null) {
+        applyWeather(state.weather, kpvcWindKt, kpvcWindDir);
+      }
+      if (wxOut) {
+        wxOut.textContent = "Weather feed unavailable";
+      }
+    }
+
+    if (
+      marineRes.status === "fulfilled" &&
+      (marineRes.value as OpenMeteoMarineResponse)?.current
+    ) {
+      const m = (marineRes.value as OpenMeteoMarineResponse).current!;
+      const wH = Number(m.wave_height);
+      const wD = Number(m.wave_direction);
+      const wP = Number(m.wave_period);
+      const sH = Number(m.swell_wave_height);
+      const sD = Number(m.swell_wave_direction);
+      const sP = Number(m.swell_wave_period);
+
+      const segs: string[] = [];
+      if (Number.isFinite(wH)) {
+        const ft = wH * 3.28084;
+        const dir = Number.isFinite(wD) ? ` ${degToCompass(wD)}` : "";
+        const per = Number.isFinite(wP) ? ` @ ${wP.toFixed(0)}s` : "";
+        segs.push(`Sea ${ft.toFixed(1)}'${per}${dir}`);
+      }
+      if (Number.isFinite(sH)) {
+        const sft = sH * 3.28084;
+        const sdir = Number.isFinite(sD) ? ` ${degToCompass(sD)}` : "";
+        const sper = Number.isFinite(sP) ? ` @ ${sP.toFixed(0)}s` : "";
+        segs.push(`Swell ${sft.toFixed(1)}'${sper}${sdir}`);
+      }
+      if (swellOut) {
+        swellOut.textContent = segs.length ? segs.join(" · ") : "Open-Meteo Marine active";
+      }
+    } else if (swellOut) {
+      swellOut.textContent = "Offshore swell unavailable";
     }
   }
 
