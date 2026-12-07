@@ -25,6 +25,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -36,12 +37,21 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 /* Top Bar */
@@ -172,8 +182,17 @@ canvas {
 
 .search-wrap {
   position: relative;
-  flex: 0 1 215px;
-  min-width: 145px;
+  flex: 0 1 260px;
+  min-width: 175px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 110px;
   display: flex;
   align-items: center;
 }
@@ -976,6 +995,10 @@ input[type="range"] {
   z-index: 14;
   width: 68px;
   height: 68px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -983,6 +1006,15 @@ input[type="range"] {
   align-items: center;
   justify-content: center;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.compass:hover {
+  border-color: var(--accent);
+}
+
+.compass:active {
+  transform: scale(0.95);
 }
 
 .compass svg {
@@ -1274,8 +1306,12 @@ input[type="range"] {
   gap: 4px;
   padding: 2px 5px;
   border-radius: 4px;
+  font-family: inherit;
   font-size: 9.5px;
   border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .egress-pill.clear {
@@ -1288,6 +1324,33 @@ input[type="range"] {
   background: rgba(239, 68, 68, 0.18);
   border-color: rgba(239, 68, 68, 0.5);
   color: #fee2e2;
+}
+
+.egress-pill.selected {
+  border-color: #f8fafc;
+  box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.35);
+}
+
+.sc-egress-detail {
+  margin-top: 3px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.35;
+  border: 1px solid rgba(148, 197, 255, 0.28);
+  background: rgba(7, 17, 30, 0.72);
+  color: var(--text);
+}
+
+.sc-egress-detail.clear {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+}
+
+.sc-egress-detail.impassable {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fecaca;
 }
 
 .egress-name {
@@ -1627,3 +1690,1000 @@ input[type="range"] {
   border-radius: 4px;
   background: linear-gradient(90deg, #0f388f, #0aadbb, #73d93d, #f59414, #eb2424);
 }
+
+/* ============================================================================
+   Touchscreen, Quick Jump, Pick Banner & Vibe S1 55" Board Mode
+   ============================================================================ */
+
+.mode-toggle-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border: 1px solid rgba(148, 197, 255, 0.28);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.mode-toggle-btn:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.mode-toggle-btn.active {
+  background: var(--accent);
+  color: #041322;
+  border-color: var(--accent);
+}
+
+.quick-jump-btn {
+  background: rgba(56, 189, 248, 0.12);
+  color: #e0f2fe;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.quick-jump-btn:hover,
+.quick-jump-btn.active {
+  background: var(--accent);
+  color: #041322;
+  border-color: var(--accent);
+}
+
+.search-chips-section {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.search-chips-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.55px;
+  color: var(--muted);
+}
+
+.search-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.search-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 197, 255, 0.18);
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.search-chip:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.search-chip > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.range-stepper {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.range-stepper input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.step-btn {
+  display: none;
+}
+
+.drawer-tabs,
+.board-nav-dock,
+.board-views-popover,
+.exit-annotate-btn {
+  display: none;
+}
+
+.pick-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--warn);
+  border-radius: 9px;
+  padding: 7px 14px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #fef3c7;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
+  max-width: calc(100vw - 48px);
+}
+
+.pick-banner.open {
+  display: flex;
+}
+
+.hud-exit-btn {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fee2e2;
+  font-weight: 700;
+}
+
+.hud-exit-btn:hover {
+  background: rgba(239, 68, 68, 0.36);
+}
+
+/* 55" Vibe Smart Whiteboard S1 Mode */
+body.board-mode .topbar {
+  top: 14px;
+  left: 24px;
+  right: 24px;
+  padding: 10px 16px;
+  gap: 12px;
+  border-radius: 12px;
+}
+
+body.board-mode .brand-badge {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+
+body.board-mode .brand h1 {
+  font-size: 16px;
+}
+
+body.board-mode .brand .sub {
+  font-size: 11.5px;
+  max-width: 310px;
+}
+
+body.board-mode .cam-pills,
+body.board-mode .compass,
+body.board-mode .hint-bar {
+  display: none;
+}
+
+body.board-mode .topbar-right {
+  gap: 10px;
+}
+
+body.board-mode .search-wrap {
+  flex: 0 1 415px;
+  min-width: 260px;
+  gap: 6px;
+}
+
+body.board-mode .search-icon {
+  left: 11px;
+  font-size: 15px;
+}
+
+body.board-mode .search-input {
+  min-height: 46px;
+  font-size: 14px;
+  padding: 10px 36px 10px 32px;
+  border-radius: 8px;
+}
+
+body.board-mode .search-input::placeholder {
+  font-size: 13px;
+}
+
+body.board-mode .search-clear {
+  right: 4px;
+  min-width: 36px;
+  min-height: 36px;
+  font-size: 14px;
+}
+
+body.board-mode .quick-jump-btn {
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+
+body.board-mode .telemetry {
+  flex: 1 1 260px;
+  max-width: 480px;
+  min-height: 46px;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+}
+
+body.board-mode .mode-toggle-btn {
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+
+body.board-mode .search-results {
+  width: 440px;
+  max-height: 440px;
+  border-radius: 10px;
+}
+
+body.board-mode .search-results::-webkit-scrollbar,
+body.board-mode .drawer-body::-webkit-scrollbar,
+body.board-mode .insp-body::-webkit-scrollbar {
+  width: 12px;
+}
+
+body.board-mode .search-results::-webkit-scrollbar-thumb,
+body.board-mode .drawer-body::-webkit-scrollbar-thumb,
+body.board-mode .insp-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 197, 255, 0.34);
+  border-radius: 6px;
+}
+
+body.board-mode .drawer-body,
+body.board-mode .insp-body,
+body.board-mode .search-results {
+  overscroll-behavior: contain;
+}
+
+body.board-mode .search-item {
+  min-height: 54px;
+  padding: 11px 14px;
+  gap: 4px;
+}
+
+body.board-mode .search-item-title {
+  font-size: 14.5px;
+}
+
+body.board-mode .search-item-sub {
+  font-size: 12px;
+}
+
+body.board-mode .search-tag {
+  font-size: 10.5px;
+  padding: 2px 7px;
+}
+
+body.board-mode .search-chips-section {
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+body.board-mode .search-chips-title {
+  font-size: 11px;
+}
+
+body.board-mode .search-chips-grid {
+  gap: 8px;
+}
+
+body.board-mode .search-chip {
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+/* Board Drawer + Tabs + Steppers */
+body.board-mode .drawer {
+  width: 392px;
+  left: 24px;
+  bottom: 24px;
+  border-radius: 12px;
+}
+
+body.board-mode .drawer.collapsed {
+  transform: translateX(-440px);
+}
+
+body.board-mode .drawer-toggle {
+  left: 24px;
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+body.board-mode .drawer-head {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+body.board-mode .drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7, 17, 30, 0.55);
+  flex-shrink: 0;
+}
+
+body.board-mode .drawer-tab-btn {
+  min-height: 46px;
+  padding: 6px 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+body.board-mode .drawer-tab-btn:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.15);
+}
+
+body.board-mode .drawer-tab-btn.active {
+  background: var(--accent);
+  color: #041322;
+  border-color: var(--accent);
+}
+
+body.board-mode .drawer-body {
+  padding: 12px 14px;
+  gap: 14px;
+}
+
+body.board-mode .drawer-body [data-drawer-tab]:not(.tab-active) {
+  display: none;
+}
+
+body.board-mode .section {
+  padding: 12px;
+  border-radius: 10px;
+}
+
+body.board-mode .section-title {
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+body.board-mode .env-sub-lbl {
+  font-size: 11.5px;
+}
+
+body.board-mode .icon-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+
+body.board-mode .mini-btn {
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
+body.board-mode .action-btn {
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+
+body.board-mode .live-btn {
+  min-height: 54px;
+  padding: 11px 14px;
+}
+
+body.board-mode .live-title {
+  font-size: 15px;
+}
+
+body.board-mode .live-sub {
+  font-size: 12px;
+}
+
+body.board-mode .live-pill {
+  font-size: 11.5px;
+  padding: 4px 8px;
+}
+
+body.board-mode .live-status,
+body.board-mode .live-row .k,
+body.board-mode .live-row .v,
+body.board-mode .live-links {
+  font-size: 12px;
+}
+
+body.board-mode .chk {
+  min-height: 46px;
+  padding: 6px 8px;
+  font-size: 13.5px;
+  gap: 10px;
+}
+
+body.board-mode .chk-left {
+  gap: 10px;
+}
+
+body.board-mode .chk input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+body.board-mode .swatch {
+  width: 12px;
+  height: 12px;
+}
+
+body.board-mode .date-input,
+body.board-mode .roi-select {
+  min-height: 44px;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+
+body.board-mode .tide-val {
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+body.board-mode .tide-sub {
+  font-size: 11px;
+}
+
+body.board-mode .solar-info,
+body.board-mode .sub-readout {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+body.board-mode .tide-metrics {
+  font-size: 12px;
+  padding-top: 8px;
+  gap: 8px;
+}
+
+body.board-mode .tide-metrics strong {
+  font-size: 13px;
+}
+
+body.board-mode .alert-badge {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+body.board-mode .routing-row {
+  padding: 8px 10px;
+  gap: 3px;
+}
+
+body.board-mode .routing-name {
+  font-size: 13px;
+}
+
+body.board-mode .routing-badge,
+body.board-mode .routing-meta {
+  font-size: 11.5px;
+}
+
+body.board-mode .marine-legend-row,
+body.board-mode .marine-legend-note {
+  font-size: 11.5px;
+}
+
+body.board-mode .speed-group {
+  width: 146px;
+  gap: 4px;
+}
+
+body.board-mode .massing-place-btns .mini-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+body.board-mode .slider-line {
+  grid-template-columns: 74px 1fr;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+/* Custom Touch Sliders + Stepper Buttons */
+body.board-mode .range-stepper {
+  gap: 8px;
+  margin: 4px 0;
+}
+
+body.board-mode .step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(148, 197, 255, 0.25);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+body.board-mode .step-btn:hover,
+body.board-mode .step-btn:active {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+body.board-mode input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 40px;
+  background: transparent;
+  margin: 0;
+}
+
+body.board-mode input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(148, 197, 255, 0.28);
+  border: 1px solid rgba(148, 197, 255, 0.25);
+}
+
+body.board-mode input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #f0f9ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+body.board-mode input[type="range"]::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(148, 197, 255, 0.28);
+  border: 1px solid rgba(148, 197, 255, 0.25);
+}
+
+body.board-mode input[type="range"]::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #f0f9ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Accordion Subpanels in Plan Tab */
+body.board-mode #town-planning-section .subpanel {
+  padding: 10px;
+  margin-top: 10px;
+}
+
+body.board-mode #town-planning-section .subpanel:first-of-type {
+  margin-top: 0;
+}
+
+body.board-mode #town-planning-section .subpanel-head {
+  min-height: 44px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+body.board-mode #town-planning-section .subpanel-head::after {
+  content: "▾";
+  font-size: 14px;
+  color: var(--accent);
+  margin-left: auto;
+}
+
+body.board-mode #town-planning-section .subpanel.subpanel-collapsed .subpanel-head {
+  margin-bottom: 0;
+}
+
+body.board-mode #town-planning-section .subpanel.subpanel-collapsed .subpanel-head::after {
+  content: "▸";
+}
+
+body.board-mode #town-planning-section .subpanel.subpanel-collapsed > :not(.subpanel-head) {
+  display: none;
+}
+
+/* Board Inspector & 3D Labels */
+body.board-mode .inspector {
+  width: 400px;
+  right: 24px;
+  border-radius: 12px;
+}
+
+body.board-mode .insp-head {
+  padding: 12px 14px;
+}
+
+body.board-mode .insp-head h2 {
+  font-size: 16px;
+}
+
+body.board-mode .insp-body {
+  padding: 13px 15px;
+  gap: 10px;
+  font-size: 14px;
+}
+
+body.board-mode .insp-lbl {
+  font-size: 11.5px;
+}
+
+body.board-mode .rating-pill {
+  font-size: 12.5px;
+  padding: 5px 10px;
+}
+
+body.board-mode .lbl3d {
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+body.board-mode .lbl3d.float-space {
+  font-size: 12.5px;
+}
+
+/* Board Bottom HUDs (Clear of Drawer, Dock & Bottom-Right VibeOS Annotation Zone) */
+body.board-mode .impact-scorecard {
+  bottom: 96px;
+  left: 432px;
+  width: 380px;
+  max-width: calc(100vw - 456px);
+  border-radius: 12px;
+}
+
+body.board-mode .drawer.collapsed ~ .impact-scorecard {
+  left: 24px;
+  max-width: calc(100vw - 140px);
+}
+
+body.board-mode .sc-head {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+body.board-mode .sc-title {
+  font-size: 12px;
+}
+
+body.board-mode .sc-mode-pill,
+body.board-mode .sc-rain-pill,
+body.board-mode .sc-mit-row,
+body.board-mode .sc-pier-foot {
+  font-size: 11.5px;
+}
+
+body.board-mode .sc-kpi-val {
+  font-size: 15px;
+}
+
+body.board-mode .sc-kpi-lbl,
+body.board-mode .sc-kpi-sub,
+body.board-mode .sc-egress-lbl,
+body.board-mode .sc-depth-legend {
+  font-size: 11px;
+}
+
+body.board-mode .egress-pill {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+body.board-mode .egress-state {
+  font-size: 11px;
+}
+
+body.board-mode .sc-egress-detail {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+
+body.board-mode .legend-bar {
+  bottom: 96px;
+  right: 118px;
+  font-size: 12.5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+body.board-mode .measure-hud,
+body.board-mode .pick-banner {
+  min-height: 48px;
+  font-size: 14px;
+  padding: 8px 16px;
+  gap: 12px;
+  border-radius: 10px;
+}
+
+/* Floating Bottom Navigation Dock */
+body.board-mode .board-nav-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 7px 10px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  max-width: calc(100vw - 136px);
+}
+
+body.board-mode .dock-seg {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+body.board-mode .dock-btn {
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+body.board-mode .dock-seg .dock-btn {
+  min-height: 44px;
+  min-width: 66px;
+  border: none;
+  background: transparent;
+}
+
+body.board-mode .dock-btn:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+body.board-mode .dock-btn.active {
+  background: var(--accent);
+  color: #041322;
+  border-color: var(--accent);
+}
+
+body.board-mode .dock-icon-btn {
+  min-width: 50px;
+  padding: 0;
+  font-size: 22px;
+}
+
+body.board-mode .dock-compass-btn {
+  min-width: 50px;
+  padding: 0;
+}
+
+body.board-mode .dock-compass-btn svg {
+  width: 38px;
+  height: 38px;
+  transition: transform 0.05s linear;
+}
+
+body.board-mode .dock-sep {
+  width: 1px;
+  height: 32px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Views Popover above Nav Dock */
+body.board-mode .board-views-popover.open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: fixed;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, calc(100vw - 48px));
+  z-index: 25;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+}
+
+body.board-mode .views-pop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+body.board-mode .views-pop-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--accent);
+}
+
+body.board-mode .views-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+body.board-mode .views-pop-grid .mini-btn {
+  min-height: 48px;
+  font-size: 13px;
+  padding: 8px 6px;
+}
+
+/* Clean / Vibe Annotation View */
+body.annotate-mode .topbar,
+body.annotate-mode .drawer,
+body.annotate-mode .drawer-toggle,
+body.annotate-mode .inspector,
+body.annotate-mode .impact-scorecard,
+body.annotate-mode .legend-bar,
+body.annotate-mode .hint-bar,
+body.annotate-mode .board-nav-dock,
+body.annotate-mode .board-views-popover,
+body.annotate-mode .compass,
+body.annotate-mode .pick-banner,
+body.annotate-mode .measure-hud {
+  display: none !important;
+}
+
+body.board-mode.annotate-mode .exit-annotate-btn,
+body.annotate-mode .exit-annotate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1.5px solid var(--accent);
+  color: #f0f9ff;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+body.annotate-mode .exit-annotate-btn:hover {
+  background: var(--accent);
+  color: #041322;
+}
+
+@media (max-width: 1480px) {
+  body.board-mode .drawer {
+    width: 356px;
+  }
+  body.board-mode .drawer.collapsed {
+    transform: translateX(-404px);
+  }
+  body.board-mode .impact-scorecard {
+    left: 394px;
+    max-width: calc(100vw - 512px);
+  }
+  body.board-mode .board-nav-dock {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  body.board-mode .dock-btn {
+    min-height: 46px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+  body.board-mode .dock-seg .dock-btn {
+    min-height: 40px;
+    min-width: 56px;
+  }
+  body.board-mode .dock-icon-btn,
+  body.board-mode .dock-compass-btn {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+/* Balanced Performance Profile (Vibe S1 4K ARM / Mali & Software WebGL) */
+body.perf-balanced .topbar,
+body.perf-balanced .drawer,
+body.perf-balanced .inspector,
+body.perf-balanced .impact-scorecard,
+body.perf-balanced .board-nav-dock,
+body.perf-balanced .board-views-popover,
+body.perf-balanced .board-views-popover.open,
+body.perf-balanced .pick-banner,
+body.perf-balanced .measure-hud,
+body.perf-balanced .legend-bar,
+body.perf-balanced .exit-annotate-btn {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(9, 20, 36, 0.98);
+}
+
+

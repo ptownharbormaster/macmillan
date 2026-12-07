@@ -1745,7 +1745,7 @@ export async function createMarineOps(params: {
     root.add(haloMesh);
 
     let ptLight: THREE.PointLight | null = null;
-    if (!sceneCtx.isSoftwareRenderer && !aid.hasExistingLandmark) {
+    if (!sceneCtx.isLowPowerGpu && !aid.hasExistingLandmark) {
       ptLight = new THREE.PointLight(colorHex, 0, 260, 1.8);
       ptLight.position.y = lanternLocalY;
       root.add(ptLight);

@@ -45,20 +45,26 @@
 
   <div class="topbar-right">
     <div class="search-wrap" id="town-search-wrap">
-      <span class="search-icon" aria-hidden="true">⌕</span>
-      <input
-        type="text"
-        id="town-search-input"
-        class="search-input"
-        placeholder="Search address, landmark, parcel…"
-        autocomplete="off"
-        spellcheck="false"
-        aria-label="Search Provincetown address, landmark, or parcel"
-      >
-      <button type="button" id="town-search-clear" class="search-clear" title="Clear search" aria-label="Clear search">✕</button>
+      <div class="search-field">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          id="town-search-input"
+          class="search-input"
+          placeholder="Search address, landmark, parcel…"
+          autocomplete="off"
+          spellcheck="false"
+          inputmode="search"
+          enterkeyhint="search"
+          aria-label="Search Provincetown address, landmark, or parcel"
+        >
+        <button type="button" id="town-search-clear" class="search-clear" title="Clear search" aria-label="Clear search">✕</button>
+      </div>
+      <button type="button" id="btn-quick-jump" class="quick-jump-btn" aria-label="Quick jump to Provincetown places">Places ▾</button>
       <div class="search-results" id="town-search-results" role="listbox"></div>
     </div>
     <div class="telemetry" id="hover-readout">Move cursor over town / pier / harbor</div>
+    <button type="button" id="btn-board-mode" class="mode-toggle-btn" aria-pressed="false" title="Toggle 55-inch Touchscreen Board Mode">Board</button>
   </div>
 </header>
 
@@ -67,9 +73,16 @@
     <span>Engineering Controls</span>
     <button class="icon-btn" id="btn-collapse">Hide ◀</button>
   </div>
+  <div class="drawer-tabs" id="drawer-tabs" role="tablist" aria-label="Control categories">
+    <button type="button" class="drawer-tab-btn active" data-tab-btn="tide" role="tab" aria-selected="true">Tide</button>
+    <button type="button" class="drawer-tab-btn" data-tab-btn="marine" role="tab" aria-selected="false">Sky &amp; Sea</button>
+    <button type="button" class="drawer-tab-btn" data-tab-btn="plan" role="tab" aria-selected="false">Plan</button>
+    <button type="button" class="drawer-tab-btn" data-tab-btn="layers" role="tab" aria-selected="false">Layers</button>
+    <button type="button" class="drawer-tab-btn" data-tab-btn="tools" role="tab" aria-selected="false">Tools</button>
+  </div>
   <div class="drawer-body">
     <!-- LIVE Conditions Pin -->
-    <div class="live-card">
+    <div class="live-card" data-drawer-tab="tide">
       <button class="live-btn" id="btn-live" type="button" title="Pin simulation to current MacMillan Pier PVHM3 tide, weather, date & time">
         <span class="live-btn-left">
           <span class="live-dot"></span>
@@ -98,7 +111,7 @@
     </div>
 
     <!-- Time of Day, Time of Year & Weather -->
-    <div class="section">
+    <div class="section" data-drawer-tab="marine">
       <div class="section-title">
         <span>Time, Season &amp; Weather</span>
         <span id="sun-label" style="color:#fff;font-family:var(--mono)">10:30 EST</span>
@@ -107,7 +120,11 @@
         <span class="env-sub-lbl">Time of Day</span>
         <span id="tod-phase" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Morning</span>
       </div>
-      <input type="range" id="sun-slider" min="0" max="23.75" step="0.25" value="10.5">
+      <div class="range-stepper">
+        <button type="button" class="step-btn" data-step-for="sun-slider" data-step-dir="-1" data-step-delta="0.5" aria-label="Earlier time of day">−</button>
+        <input type="range" id="sun-slider" min="0" max="23.75" step="0.25" value="10.5">
+        <button type="button" class="step-btn" data-step-for="sun-slider" data-step-dir="1" data-step-delta="0.5" aria-label="Later time of day">+</button>
+      </div>
       <div class="preset-row-4" id="tod-presets">
         <button class="mini-btn" data-tod="dawn">Dawn</button>
         <button class="mini-btn" data-tod="noon">Noon</button>
@@ -119,7 +136,11 @@
         <span class="env-sub-lbl">Time of Year</span>
         <input type="date" class="date-input" id="date-picker" aria-label="Simulation date">
       </div>
-      <input type="range" id="doy-slider" min="1" max="365" step="1" value="338">
+      <div class="range-stepper">
+        <button type="button" class="step-btn" data-step-for="doy-slider" data-step-dir="-1" data-step-delta="7" aria-label="Previous week">−</button>
+        <input type="range" id="doy-slider" min="1" max="365" step="1" value="338">
+        <button type="button" class="step-btn" data-step-for="doy-slider" data-step-dir="1" data-step-delta="7" aria-label="Next week">+</button>
+      </div>
       <div class="preset-row-4" id="season-presets">
         <button class="mini-btn" data-doy="355" data-season="winter">Winter</button>
         <button class="mini-btn" data-doy="79" data-season="spring">Spring</button>
@@ -143,7 +164,7 @@
     </div>
 
     <!-- Tide & Surge -->
-    <div class="section">
+    <div class="section" data-drawer-tab="tide">
       <div class="section-title">
         <span>Tide &amp; Storm Surge</span>
         <span id="tide-label" style="color:#fff;font-family:var(--mono)">MHW</span>
@@ -157,7 +178,11 @@
         <span class="tide-val" id="tide-primary">+9.30 ft MLW</span>
         <span class="tide-sub" id="tide-secondary">+4.35 ft NAVD88 · +9.63 MLLW</span>
       </div>
-      <input type="range" id="tide-slider" min="-2.0" max="19.0" step="0.1" value="9.3">
+      <div class="range-stepper">
+        <button type="button" class="step-btn" data-step-for="tide-slider" data-step-dir="-1" data-step-delta="0.5" aria-label="Decrease tide level">−</button>
+        <input type="range" id="tide-slider" min="-2.0" max="19.0" step="0.1" value="9.3">
+        <button type="button" class="step-btn" data-step-for="tide-slider" data-step-dir="1" data-step-delta="0.5" aria-label="Increase tide level">+</button>
+      </div>
       <div class="tide-presets">
         <button class="mini-btn" data-tide-mlw="-0.33" data-name="MLLW">MLLW -0.3'</button>
         <button class="mini-btn" data-tide-mlw="0.0" data-name="MLW">MLW 0.0'</button>
@@ -177,7 +202,7 @@
     </div>
 
     <!-- Coastal Resilience & Flood Sim -->
-    <div class="section">
+    <div class="section" data-drawer-tab="tide">
       <div class="section-title">
         <span>Coastal Resilience &amp; Flood Sim</span>
         <span id="flood-mode-badge" style="color:#fff;font-family:var(--mono);font-size:9.5px">CONNECTED</span>
@@ -192,7 +217,11 @@
         <span class="env-sub-lbl">Compound Rain (in/hr)</span>
         <span id="rain-label" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">0.0 in/hr · Dry</span>
       </div>
-      <input type="range" id="rain-slider" min="0" max="6" step="0.5" value="0">
+      <div class="range-stepper">
+        <button type="button" class="step-btn" data-step-for="rain-slider" data-step-dir="-1" data-step-delta="0.5" aria-label="Decrease rainfall rate">−</button>
+        <input type="range" id="rain-slider" min="0" max="6" step="0.5" value="0">
+        <button type="button" class="step-btn" data-step-for="rain-slider" data-step-dir="1" data-step-delta="0.5" aria-label="Increase rainfall rate">+</button>
+      </div>
       <div class="env-row-head" style="margin-top:6px">
         <span class="env-sub-lbl">Adaptation Scenarios</span>
         <span id="scenario-count-lbl" style="font-size:9.5px;color:var(--muted);font-family:var(--mono)">Baseline</span>
@@ -207,7 +236,7 @@
     </div>
 
     <!-- Harbor Marine Ops -->
-    <div class="section">
+    <div class="section" data-drawer-tab="marine">
       <div class="section-title">
         <span>Harbor Marine Ops</span>
         <span id="marine-ops-badge" style="color:#fff;font-family:var(--mono);font-size:9.5px">SW 6 kt</span>
@@ -257,7 +286,7 @@
     </div>
 
     <!-- Town Planning, Routing & X-Ray -->
-    <div class="section" id="town-planning-section">
+    <div class="section" id="town-planning-section" data-drawer-tab="plan">
       <div class="section-title">
         <span>Town Planning, Routing &amp; X-Ray</span>
       </div>
@@ -319,10 +348,38 @@
           </div>
         </div>
         <div class="massing-sliders">
-          <div class="slider-line"><span>W <strong id="massing-w-lbl">64'</strong></span><input type="range" id="massing-w" min="20" max="160" step="2" value="64"></div>
-          <div class="slider-line"><span>D <strong id="massing-d-lbl">44'</strong></span><input type="range" id="massing-d" min="20" max="160" step="2" value="44"></div>
-          <div class="slider-line"><span>H <strong id="massing-h-lbl">28'</strong></span><input type="range" id="massing-h" min="12" max="65" step="1" value="28"></div>
-          <div class="slider-line"><span>Rot <strong id="massing-rot-lbl">40°</strong></span><input type="range" id="massing-rot" min="0" max="355" step="5" value="40"></div>
+          <div class="slider-line">
+            <span>W <strong id="massing-w-lbl">64'</strong></span>
+            <div class="range-stepper">
+              <button type="button" class="step-btn" data-step-for="massing-w" data-step-dir="-1" data-step-delta="4" aria-label="Decrease massing width">−</button>
+              <input type="range" id="massing-w" min="20" max="160" step="2" value="64">
+              <button type="button" class="step-btn" data-step-for="massing-w" data-step-dir="1" data-step-delta="4" aria-label="Increase massing width">+</button>
+            </div>
+          </div>
+          <div class="slider-line">
+            <span>D <strong id="massing-d-lbl">44'</strong></span>
+            <div class="range-stepper">
+              <button type="button" class="step-btn" data-step-for="massing-d" data-step-dir="-1" data-step-delta="4" aria-label="Decrease massing depth">−</button>
+              <input type="range" id="massing-d" min="20" max="160" step="2" value="44">
+              <button type="button" class="step-btn" data-step-for="massing-d" data-step-dir="1" data-step-delta="4" aria-label="Increase massing depth">+</button>
+            </div>
+          </div>
+          <div class="slider-line">
+            <span>H <strong id="massing-h-lbl">28'</strong></span>
+            <div class="range-stepper">
+              <button type="button" class="step-btn" data-step-for="massing-h" data-step-dir="-1" data-step-delta="2" aria-label="Decrease massing height">−</button>
+              <input type="range" id="massing-h" min="12" max="65" step="1" value="28">
+              <button type="button" class="step-btn" data-step-for="massing-h" data-step-dir="1" data-step-delta="2" aria-label="Increase massing height">+</button>
+            </div>
+          </div>
+          <div class="slider-line">
+            <span>Rot <strong id="massing-rot-lbl">40°</strong></span>
+            <div class="range-stepper">
+              <button type="button" class="step-btn" data-step-for="massing-rot" data-step-dir="-1" data-step-delta="15" aria-label="Rotate massing counter-clockwise">−</button>
+              <input type="range" id="massing-rot" min="0" max="355" step="5" value="40">
+              <button type="button" class="step-btn" data-step-for="massing-rot" data-step-dir="1" data-step-delta="15" aria-label="Rotate massing clockwise">+</button>
+            </div>
+          </div>
         </div>
         <div class="sub-readout" id="massing-exposure-readout">Massing elevation &amp; FEMA readout</div>
       </div>
@@ -357,7 +414,7 @@
     </div>
 
     <!-- Display Mode -->
-    <div class="section">
+    <div class="section" data-drawer-tab="layers">
       <div class="section-title"><span>Visualization Mode</span></div>
       <div class="mode-grid" id="mode-grid">
         <button class="mini-btn active" data-mode="realistic">Realistic</button>
@@ -368,7 +425,7 @@
     </div>
 
     <!-- Layers -->
-    <div class="section">
+    <div class="section" data-drawer-tab="layers">
       <div class="section-title"><span>Structural &amp; GIS Layers</span></div>
       <div class="layer-list" id="layer-list">
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="pierDeck" checked><span class="swatch" style="background:#cbd5e1"></span>Fixed Pier Deck (70 Bents)</span></label>
@@ -403,13 +460,17 @@
     </div>
 
     <!-- Water Optics -->
-    <div class="section">
+    <div class="section" data-drawer-tab="layers">
       <div class="section-title"><span>Water Opacity</span><span id="water-op-lbl" style="color:#fff;font-family:var(--mono)">72%</span></div>
-      <input type="range" id="water-op" min="0.15" max="0.95" step="0.05" value="0.72">
+      <div class="range-stepper">
+        <button type="button" class="step-btn" data-step-for="water-op" data-step-dir="-1" data-step-delta="0.1" aria-label="Decrease water opacity">−</button>
+        <input type="range" id="water-op" min="0.15" max="0.95" step="0.05" value="0.72">
+        <button type="button" class="step-btn" data-step-for="water-op" data-step-dir="1" data-step-delta="0.1" aria-label="Increase water opacity">+</button>
+      </div>
     </div>
 
     <!-- Tools & ROI 3D Exporter -->
-    <div class="section">
+    <div class="section" data-drawer-tab="tools">
       <div class="section-title"><span>Engineering Tools</span></div>
       <div class="tool-row">
         <button class="action-btn" id="btn-measure" type="button">📏 Measure 3D</button>
@@ -434,6 +495,30 @@
         </div>
         <div class="sub-readout" id="roi-export-status">Select ROI scope and format (.glb / .obj)</div>
       </div>
+
+      <!-- Board & Display Profile -->
+      <div class="subpanel" id="board-display-subpanel" style="margin-top:9px">
+        <div class="subpanel-head">
+          <span>Board &amp; Display Profile</span>
+        </div>
+        <div class="env-row-head">
+          <span class="env-sub-lbl">Interface Mode</span>
+        </div>
+        <div class="preset-row-3" id="board-mode-pref-grid">
+          <button class="mini-btn active" data-ui-pref="auto" type="button">Auto</button>
+          <button class="mini-btn" data-ui-pref="desktop" type="button">Desktop</button>
+          <button class="mini-btn" data-ui-pref="board" type="button">Board 55″</button>
+        </div>
+        <div class="env-row-head" style="margin-top:6px">
+          <span class="env-sub-lbl">Render Quality</span>
+        </div>
+        <div class="preset-row-3" id="perf-profile-grid">
+          <button class="mini-btn active" data-perf-pref="auto" type="button">Auto</button>
+          <button class="mini-btn" data-perf-pref="balanced" type="button">Balanced</button>
+          <button class="mini-btn" data-perf-pref="high" type="button">High</button>
+        </div>
+        <div class="sub-readout" id="perf-status-readout" style="margin-top:6px">Detecting display…</div>
+      </div>
     </div>
   </div>
 </aside>
@@ -447,9 +532,15 @@
   <div class="insp-body" id="insp-body"></div>
 </aside>
 
+<div class="pick-banner" id="pick-banner" role="status" aria-live="polite">
+  <span id="pick-banner-text"></span>
+  <button type="button" class="icon-btn hud-exit-btn" id="pick-banner-cancel">✕ Cancel</button>
+</div>
+
 <div class="measure-hud" id="measure-hud">
   <span id="measure-text">Click first point in 3D scene…</span>
-  <button class="icon-btn" id="measure-clear">Clear</button>
+  <button class="icon-btn" id="measure-clear" type="button">Clear</button>
+  <button class="icon-btn hud-exit-btn" id="measure-exit" type="button">✕ Done</button>
 </div>
 
 <div class="legend-bar" id="legend-bar">
@@ -458,14 +549,66 @@
   <span id="legend-range">-22' … +2'</span>
 </div>
 
-<div class="compass" title="True North (North-Up World Frame · Pier Axis 129.2° SE)">
+<button type="button" class="compass" id="btn-compass" aria-label="Reset camera to True North-Up" title="Click to reset True North-Up (North-Up World Frame · Pier Axis 129.2° SE)">
   <svg id="compass-svg" viewBox="0 0 64 64">
     <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(148,197,255,0.28)" stroke-width="1.5"/>
     <polygon points="32,6 37,32 32,27 27,32" fill="#ef4444"/>
     <polygon points="32,58 37,32 32,37 27,32" fill="#64748b"/>
     <text x="32" y="18" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">N</text>
   </svg>
+</button>
+
+<div class="board-views-popover" id="board-views-popover" role="dialog" aria-label="Camera Presets">
+  <div class="views-pop-section">
+    <div class="views-pop-title">Town Views</div>
+    <div class="views-pop-grid">
+      <button type="button" class="mini-btn" data-cam="townOverview">Whole Town</button>
+      <button type="button" class="mini-btn" data-cam="waterfront">Waterfront</button>
+      <button type="button" class="mini-btn" data-cam="westEnd">West End</button>
+      <button type="button" class="mini-btn" data-cam="longPoint">Long Point</button>
+      <button type="button" class="mini-btn" data-cam="racePoint">Race Point</button>
+      <button type="button" class="mini-btn" data-cam="eastEnd">East End</button>
+    </div>
+  </div>
+  <div class="views-pop-section">
+    <div class="views-pop-title">MacMillan Pier Views</div>
+    <div class="views-pop-grid">
+      <button type="button" class="mini-btn active" data-cam="overview">Overview</button>
+      <button type="button" class="mini-btn" data-cam="ortho">Plan</button>
+      <button type="button" class="mini-btn" data-cam="thead">T-Head</button>
+      <button type="button" class="mini-btn" data-cam="marina">East Marina</button>
+      <button type="button" class="mini-btn" data-cam="west">West Floats</button>
+      <button type="button" class="mini-btn" data-cam="main">Harbormaster &amp; 16m</button>
+      <button type="button" class="mini-btn" data-cam="under">Under-Pier</button>
+      <button type="button" class="mini-btn" data-cam="approach">Approach</button>
+    </div>
+  </div>
 </div>
+
+<nav class="board-nav-dock" id="board-nav-dock" aria-label="Touchscreen Navigation Dock">
+  <div class="dock-seg" role="group" aria-label="One-finger drag mode">
+    <button type="button" class="dock-btn active" data-drag-mode="orbit" aria-pressed="true">Orbit</button>
+    <button type="button" class="dock-btn" data-drag-mode="pan" aria-pressed="false">Pan</button>
+  </div>
+  <div class="dock-sep" aria-hidden="true"></div>
+  <button type="button" class="dock-btn dock-icon-btn" id="btn-dock-zoom-out" aria-label="Zoom out">−</button>
+  <button type="button" class="dock-btn dock-icon-btn" id="btn-dock-zoom-in" aria-label="Zoom in">+</button>
+  <button type="button" class="dock-btn" id="btn-dock-tilt" aria-label="Toggle 3D and Plan top-down view">3D / Plan</button>
+  <button type="button" class="dock-btn dock-compass-btn" id="btn-dock-north" aria-label="Reset camera to True North-Up">
+    <svg id="dock-compass-svg" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(148,197,255,0.34)" stroke-width="2"/>
+      <polygon points="32,6 38,32 32,27 26,32" fill="#ef4444"/>
+      <polygon points="32,58 38,32 32,37 26,32" fill="#64748b"/>
+      <text x="32" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">N</text>
+    </svg>
+  </button>
+  <div class="dock-sep" aria-hidden="true"></div>
+  <button type="button" class="dock-btn" id="btn-dock-views" aria-expanded="false">Views</button>
+  <button type="button" class="dock-btn active" id="btn-dock-drawer" aria-expanded="true">Controls</button>
+  <button type="button" class="dock-btn" id="btn-dock-annotate" aria-pressed="false">Clean View</button>
+</nav>
+
+<button type="button" class="exit-annotate-btn" id="btn-exit-annotate">Show UI</button>
 
 <div class="hint-bar">Left-drag: Orbit · Right-drag / Shift+drag: Pan · Scroll: Zoom · WASD: Fly · Click any structure to inspect</div>
 

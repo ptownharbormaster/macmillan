@@ -733,14 +733,14 @@ export async function buildRoadsAndCanopy(
 
   const everIm = new THREE.InstancedMesh(evergreenGeo, foliageMat, Math.max(1, evergreenCount));
   everIm.name = "canopy-evergreen";
-  everIm.castShadow = !sceneCtx.isSoftwareRenderer;
+  everIm.castShadow = !sceneCtx.isLowPowerGpu;
   everIm.receiveShadow = true;
   everIm.count = evergreenCount;
   (everIm.userData as ClickableUserData).noExport = true;
 
   const decIm = new THREE.InstancedMesh(deciduousGeo, foliageMat, Math.max(1, deciduousCount));
   decIm.name = "canopy-deciduous";
-  decIm.castShadow = !sceneCtx.isSoftwareRenderer;
+  decIm.castShadow = !sceneCtx.isLowPowerGpu;
   decIm.receiveShadow = true;
   decIm.count = deciduousCount;
   (decIm.userData as ClickableUserData).noExport = true;

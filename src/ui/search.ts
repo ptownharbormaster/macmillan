@@ -42,6 +42,26 @@ function fuzzySubsequenceScore(needle: string, haystack: string): number {
   return ni === needle.length ? score : -1;
 }
 
+interface QuickJumpTarget {
+  id: string;
+  label: string;
+  tag: string;
+}
+
+const QUICK_JUMP_DESTINATIONS: QuickJumpTarget[] = [
+  { id: "cam:overview", label: "MacMillan Pier", tag: "Pier" },
+  { id: "pilgrim_monument", label: "Pilgrim Monument", tag: "Landmark" },
+  { id: "town_hall", label: "Town Hall", tag: "Civic" },
+  { id: "public_library", label: "Public Library", tag: "Civic" },
+  { id: "long_point_light", label: "Long Point Light", tag: "Spit" },
+  { id: "wood_end_light", label: "Wood End Light", tag: "Spit" },
+  { id: "race_point_light", label: "Race Point Light", tag: "Coast" },
+  { id: "uscg_station_provincetown", label: "USCG Station", tag: "West End" },
+  { id: "pvc_airport", label: "PVC Airport", tag: "Seashore" },
+  { id: "fire_station", label: "Fire Station HQ", tag: "Lifeline" },
+  { id: "wastewater_plant", label: "Route 6 WWTP", tag: "Utility" },
+];
+
 export async function createSearchBar(params: {
   sceneCtx: SceneContext;
   townBuildings: TownBuildingsController;
@@ -67,6 +87,7 @@ export async function createSearchBar(params: {
 
   const inputEl = document.getElementById("town-search-input") as HTMLInputElement | null;
   const clearEl = document.getElementById("town-search-clear") as HTMLButtonElement | null;
+  const quickJumpBtn = document.getElementById("btn-quick-jump") as HTMLButtonElement | null;
   const resultsEl = document.getElementById("town-search-results") as HTMLDivElement | null;
   const wrapEl = document.getElementById("town-search-wrap") as HTMLDivElement | null;
 
@@ -105,6 +126,7 @@ export async function createSearchBar(params: {
 
   let currentMatches: SearchIndexEntry[] = [];
   let activeIndex = -1;
+  let showingQuickJump = false;
 
   function clearHighlight(): void {
     highlightGroup.visible = false;
@@ -132,6 +154,33 @@ export async function createSearchBar(params: {
     }
     currentMatches = [];
     activeIndex = -1;
+    showingQuickJump = false;
+    quickJumpBtn?.classList.remove("active");
+    quickJumpBtn?.setAttribute("aria-expanded", "false");
+  }
+
+  function renderQuickJumpChips(): void {
+    if (!resultsEl) return;
+    currentMatches = [];
+    activeIndex = -1;
+    showingQuickJump = true;
+    resultsEl.innerHTML = `
+      <div class="search-chips-section">
+        <div class="search-chips-title">Quick Jump — No Keyboard Needed</div>
+        <div class="search-chips-grid">
+          ${QUICK_JUMP_DESTINATIONS.map(
+            (d) =>
+              `<button type="button" class="search-chip" data-quick-id="${escapeHtml(d.id)}">
+                <span>${escapeHtml(d.label)}</span>
+                <span class="search-tag${d.id === "cam:overview" ? "" : " lm"}">${escapeHtml(d.tag)}</span>
+              </button>`
+          ).join("")}
+        </div>
+      </div>
+    `;
+    resultsEl.classList.add("open");
+    quickJumpBtn?.classList.add("active");
+    quickJumpBtn?.setAttribute("aria-expanded", "true");
   }
 
   function findMatches(rawQuery: string): SearchIndexEntry[] {
@@ -185,6 +234,9 @@ export async function createSearchBar(params: {
 
   function renderDropdown(matches: SearchIndexEntry[]): void {
     if (!resultsEl) return;
+    showingQuickJump = false;
+    quickJumpBtn?.classList.remove("active");
+    quickJumpBtn?.setAttribute("aria-expanded", "false");
     currentMatches = matches;
     if (!matches.length) {
       const q = inputEl?.value.trim() || "";
@@ -249,7 +301,7 @@ export async function createSearchBar(params: {
       c.tPhi = 1.04;
     }
     document
-      .querySelectorAll<HTMLElement>("#cam-pills .pill")
+      .querySelectorAll<HTMLElement>("#cam-pills .pill, #board-views-popover [data-cam]")
       .forEach((b) => b.classList.remove("active"));
 
     const ctx = getInspectorCtx();
@@ -299,7 +351,7 @@ export async function createSearchBar(params: {
       const val = inputEl.value;
       clearEl?.classList.toggle("visible", val.length > 0);
       if (!val.trim()) {
-        closeDropdown();
+        renderQuickJumpChips();
         return;
       }
       renderDropdown(findMatches(val));
@@ -308,6 +360,8 @@ export async function createSearchBar(params: {
     inputEl.addEventListener("focus", () => {
       if (inputEl.value.trim()) {
         renderDropdown(findMatches(inputEl.value));
+      } else {
+        renderQuickJumpChips();
       }
     });
 
@@ -342,17 +396,38 @@ export async function createSearchBar(params: {
     });
   }
 
+  quickJumpBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (resultsEl?.classList.contains("open") && showingQuickJump) {
+      closeDropdown();
+    } else {
+      renderQuickJumpChips();
+    }
+  });
+
   clearEl?.addEventListener("click", () => {
     if (inputEl) {
       inputEl.value = "";
       inputEl.focus();
     }
     clearEl.classList.remove("visible");
-    closeDropdown();
     clearHighlight();
   });
 
-  resultsEl?.addEventListener("mousedown", (e) => {
+  resultsEl?.addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>(".search-chip[data-quick-id]");
+    if (chip?.dataset.quickId) {
+      e.preventDefault();
+      const qid = chip.dataset.quickId;
+      if (qid === "cam:overview") {
+        sceneCtx.setCameraPreset("overview");
+        closeDropdown();
+      } else {
+        selectById(qid);
+      }
+      return;
+    }
+
     const btn = (e.target as HTMLElement).closest<HTMLElement>(".search-item");
     if (!btn) return;
     e.preventDefault();

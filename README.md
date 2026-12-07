@@ -17,6 +17,7 @@ Interactive, survey-accurate 3D digital twin and WebGL simulation platform cover
   - **Flood-Aware Emergency & Evacuation Routing:** Directed road graph (`<= 35'` vertex snap, Commercial St 1-way + Fire/EMS Override) running real-time Dijkstra across 4 critical lifelines (*Fire → West End*, *Fire → MacMillan Pier*, *Fire → East End*, *Town Center → Route 6 Truro*) with color-coded 3D corridors (`CLEAR`, `DETOUR`, `SEVERED`).
   - **Town X-Ray Underground Infrastructure:** Translucent terrain mode (`opacity: 0.44`) revealing open-schema Vacuum Sewer Spine & 6 Pump Stations (`→ Route 6 WWTP`), Bradford St Drainage Trunk, 25 Harbor Stormwater Outfalls, Porous Pavement corridors, plus client-side **Load Utilities GeoJSON** (`EPSG:4326` LCC & `EPSG:2249`) and clickable Inspector cards.
   - **Scoped ROI 3D Exporter:** Export `MacMillan Pier Hero`, `Camera View (1,000' Radius)`, `Town Center`, `West End`, `East End`, or `Whole Peninsula` as binary `.glb` (glTF) or scoped `.obj`.
+- **Touchscreen & Vibe S1 Board Mode:** Full 1–2 finger navigation (1-finger orbit or pan, simultaneous 2-finger pinch-zoom + ground-plane pan, double-tap focus/zoom) with auto-detected 55″ **Board Mode** (`?mode=board` / `?mode=desktop` overrides), floating bottom Nav Dock, tabbed/accordion drawer with `−`/`+` slider steppers, keyboard-free Quick Jump chips, Clean/Annotate view, and 4K ARM/Mali balanced performance profile.
 
 ## Canonical Coordinate & Datum Frame
 
