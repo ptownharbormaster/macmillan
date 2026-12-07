@@ -10,7 +10,10 @@ import { createMarineOps, type MarineOpsController } from "./sim/marineOps";
 import { createEmergencyRoutingEngine } from "./sim/routing";
 import { createSolarAnalysis } from "./sim/solarAnalysis";
 import { createTownXrayController } from "./sim/townXray";
-import { createViewshedAndMassing } from "./sim/viewshed";
+import {
+  createViewshedAndMassing,
+  type ViewshedAndMassingController,
+} from "./sim/viewshed";
 import { buildTownBuildings } from "./town/buildings";
 import { buildCoastalStructures } from "./town/coastalStructures";
 import { buildLandmarks } from "./town/landmarks";
@@ -18,6 +21,7 @@ import { buildRoadsAndCanopy } from "./town/roadsAndCanopy";
 import { initTownTerrain, type LoadedTileInfo } from "./town/terrain";
 import { createWaterSurface, type WaterSurfaceController } from "./town/waterShader";
 import { wireUIAndInteractions, type AppController } from "./ui/controls";
+import { preDetectBoardConfig } from "./ui/boardMode";
 import { createImpactScorecard } from "./ui/impactScorecard";
 import { createInspector } from "./ui/inspector";
 import { createLabelManager } from "./ui/labels";
@@ -41,13 +45,22 @@ async function bootstrap(): Promise<AppController> {
     throw new Error("Missing #canvas-wrap or #labels-layer mount points");
   }
 
+  const preBoard = preDetectBoardConfig();
   const pierData = await loadPierData();
-  const sceneCtx = initScene(wrap);
+  const sceneCtx = initScene(wrap, {
+    initialBoardMode: preBoard.initialBoardMode,
+    initialPerfPref: preBoard.urlPerfOverride ?? preBoard.perfPreference,
+  });
   const textures = createPierTextures();
   const labels = createLabelManager(labelsLayer);
   const pier = buildMacMillanPier(sceneCtx, pierData, textures, labels);
   const inspector = createInspector(pierData, pier);
-  const measure = createMeasureTool(sceneCtx.scene);
+  let viewshedRef: ViewshedAndMassingController | null = null;
+  const measure = createMeasureTool(sceneCtx.scene, {
+    onActiveChange(active) {
+      if (active) viewshedRef?.setPickMode(null);
+    },
+  });
 
   let waterRef: WaterSurfaceController | null = null;
   const earlyLoadedTiles: LoadedTileInfo[] = [];
@@ -175,7 +188,11 @@ async function bootstrap(): Promise<AppController> {
     env,
     inspector,
     getCtx: getAppCtx,
+    onPickModeChange(mode) {
+      if (mode !== null) measure.setActive(false);
+    },
   });
+  viewshedRef = viewshed;
 
   const routing = createEmergencyRoutingEngine({
     sceneCtx,
@@ -235,6 +252,7 @@ async function bootstrap(): Promise<AppController> {
     routing,
     townXray,
     roiExport,
+    preBoard,
   });
 
   // Expose app context cleanly for modular Phases 1-3C extensions & debugging
@@ -254,7 +272,7 @@ async function bootstrap(): Promise<AppController> {
     landmarks.updateLandmarks(tSec, nightBoost);
     marineOps.updateMarineOps(tSec, nightBoost);
     search.update(tSec);
-    sceneCtx.controls.updateCamera();
+    sceneCtx.controls.updateCamera(dt);
     terrain.update(sceneCtx.camera.position, sceneCtx.controls.target);
     sceneCtx.renderer.render(sceneCtx.scene, sceneCtx.camera);
     labels.update(
@@ -263,11 +281,12 @@ async function bootstrap(): Promise<AppController> {
       (id) => sceneCtx.layers.isVisible(id)
     );
     const frameCost = performance.now() - t0;
-    if (frameCost > 35) {
-      const delayMs = sceneCtx.isSoftwareRenderer
-        ? Math.min(220, Math.round(frameCost * 0.25) + 45)
-        : 45;
+    const interacting = sceneCtx.controls.isInteracting();
+    if (sceneCtx.isSoftwareRenderer && frameCost > 35) {
+      const delayMs = Math.min(220, Math.round(frameCost * 0.25) + 45);
       setTimeout(() => requestAnimationFrame(animate), delayMs);
+    } else if (!interacting && frameCost > 90) {
+      setTimeout(() => requestAnimationFrame(animate), 16);
     } else {
       requestAnimationFrame(animate);
     }

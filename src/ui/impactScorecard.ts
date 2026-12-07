@@ -1,5 +1,5 @@
 import { NAVD88_IN_MLW } from "../core/coords";
-import type { Datum, ImpactScorecardData } from "../core/types";
+import type { CorridorEgressStatus, Datum, ImpactScorecardData } from "../core/types";
 
 export interface ImpactScorecardController {
   element: HTMLElement;
@@ -79,8 +79,9 @@ export function createImpactScorecard(parent: HTMLElement = document.body): Impa
       </div>
       <div class="sc-mit-row" id="sc-mit-row" style="display:none"></div>
       <div class="sc-egress-wrap">
-        <div class="sc-egress-lbl">Emergency Egress Corridors</div>
+        <div class="sc-egress-lbl">Emergency Egress Corridors (tap for details)</div>
         <div class="sc-egress-grid" id="sc-egress"></div>
+        <div class="sc-egress-detail" id="sc-egress-detail" style="display:none"></div>
       </div>
       <div class="sc-depth-legend" id="sc-depth-legend" style="display:none">
         <span class="sc-leg-item"><i style="background:#67e8f9"></i>&lt;1'</span>
@@ -109,14 +110,18 @@ export function createImpactScorecard(parent: HTMLElement = document.body): Impa
   const roadsSegEl = el.querySelector<HTMLElement>("#sc-roads-seg")!;
   const mitRowEl = el.querySelector<HTMLElement>("#sc-mit-row")!;
   const egressEl = el.querySelector<HTMLElement>("#sc-egress")!;
+  const egressDetailEl = el.querySelector<HTMLElement>("#sc-egress-detail")!;
   const depthLegendEl = el.querySelector<HTMLElement>("#sc-depth-legend")!;
   const rainLegendEl = el.querySelector<HTMLElement>("#sc-leg-rain")!;
   const pierFbEl = el.querySelector<HTMLElement>("#sc-pier-fb")!;
   const pierAdaEl = el.querySelector<HTMLElement>("#sc-pier-ada")!;
 
+  let selectedCorridorKey: string | null = null;
+  const latestCorridors = new Map<string, CorridorEgressStatus>();
+
   const pillMap = new Map<
     string,
-    { root: HTMLDivElement; stateEl: HTMLSpanElement }
+    { root: HTMLButtonElement; stateEl: HTMLSpanElement }
   >();
   for (const [key, label] of [
     ["route6", "Route 6"],
@@ -125,9 +130,11 @@ export function createImpactScorecard(parent: HTMLElement = document.body): Impa
     ["west_end", "West End"],
     ["east_end", "East End"],
   ]) {
-    const root = document.createElement("div");
+    const root = document.createElement("button");
+    root.type = "button";
     root.className = "egress-pill clear";
     root.dataset.corridor = key;
+    root.setAttribute("aria-pressed", "false");
     const nameSpan = document.createElement("span");
     nameSpan.className = "egress-name";
     nameSpan.textContent = label;
@@ -138,6 +145,34 @@ export function createImpactScorecard(parent: HTMLElement = document.body): Impa
     egressEl.appendChild(root);
     pillMap.set(key, { root, stateEl: stateSpan });
   }
+
+  function renderSelectedCorridorDetail(): void {
+    for (const [key, ref] of pillMap.entries()) {
+      const sel = key === selectedCorridorKey;
+      ref.root.classList.toggle("selected", sel);
+      ref.root.setAttribute("aria-pressed", sel ? "true" : "false");
+    }
+    if (!selectedCorridorKey) {
+      egressDetailEl.style.display = "none";
+      return;
+    }
+    const c = latestCorridors.get(selectedCorridorKey);
+    if (!c) {
+      egressDetailEl.style.display = "none";
+      return;
+    }
+    egressDetailEl.style.display = "block";
+    egressDetailEl.className = `sc-egress-detail ${c.impassable ? "impassable" : "clear"}`;
+    egressDetailEl.textContent = `${c.label}: ${c.impassable ? "IMPASSABLE" : "CLEAR"} — ${c.floodedSegs}/${c.totalSegs} segs flooded (max ${c.maxDepthFt.toFixed(1)}' depth)`;
+  }
+
+  egressEl.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".egress-pill[data-corridor]");
+    const key = btn?.dataset.corridor;
+    if (!key) return;
+    selectedCorridorKey = selectedCorridorKey === key ? null : key;
+    renderSelectedCorridorDetail();
+  });
 
   function setCollapsed(collapsed: boolean): void {
     el.classList.toggle("collapsed", collapsed);
@@ -201,12 +236,17 @@ export function createImpactScorecard(parent: HTMLElement = document.body): Impa
 
     // Egress pills
     for (const c of data.corridors) {
+      latestCorridors.set(c.key, c);
       const ref = pillMap.get(c.key);
       if (!ref) continue;
-      ref.root.className = `egress-pill ${c.impassable ? "impassable" : "clear"}`;
-      ref.stateEl.textContent = c.impassable ? "IMPASSABLE" : "CLEAR";
+      const isSelected = selectedCorridorKey === c.key;
+      ref.root.className = `egress-pill ${c.impassable ? "impassable" : "clear"}${isSelected ? " selected" : ""}`;
+      ref.stateEl.textContent = c.impassable
+        ? `IMPASSABLE ${c.maxDepthFt.toFixed(1)}'`
+        : "CLEAR";
       ref.root.title = `${c.label}: ${c.floodedSegs}/${c.totalSegs} segs flooded (max ${c.maxDepthFt.toFixed(1)}' depth)`;
     }
+    renderSelectedCorridorDetail();
 
     // Depth legend visibility
     const showDepthLegend = !isConnected || data.rainfallInHr > 0;

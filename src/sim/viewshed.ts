@@ -100,6 +100,7 @@ export function createViewshedAndMassing(params: {
   env: EnvironmentController;
   inspector: InspectorController;
   getCtx: () => { datum: Datum; waterLevelNAVD88: number };
+  onPickModeChange?: (mode: "viewshed" | "massing" | null) => void;
 }): ViewshedAndMassingController {
   const {
     sceneCtx,
@@ -110,6 +111,7 @@ export function createViewshedAndMassing(params: {
     env,
     inspector,
     getCtx,
+    onPickModeChange,
   } = params;
 
   const viewshedGroup = new THREE.Group();
@@ -444,6 +446,9 @@ export function createViewshedAndMassing(params: {
   const viewshedReadoutEl = document.getElementById("viewshed-readout");
   const pickVsBtn = document.getElementById("btn-viewshed-pick");
   const pickMassBtn = document.getElementById("btn-massing-pick");
+  const pickBannerEl = document.getElementById("pick-banner");
+  const pickBannerTextEl = document.getElementById("pick-banner-text");
+  const pickBannerCancelBtn = document.getElementById("pick-banner-cancel");
 
   function syncPickButtons(): void {
     pickVsBtn?.classList.toggle("active", pickMode === "viewshed");
@@ -750,13 +755,26 @@ export function createViewshedAndMassing(params: {
   function setPickMode(mode: "viewshed" | "massing" | null): void {
     pickMode = mode;
     syncPickButtons();
+    if (pickBannerEl && pickBannerTextEl) {
+      if (mode === null) {
+        pickBannerEl.classList.remove("open");
+      } else {
+        const isBoard = document.body.classList.contains("board-mode");
+        const verb = isBoard ? "Tap" : "Click";
+        pickBannerTextEl.textContent =
+          mode === "viewshed"
+            ? `Viewshed Vantage: ${verb} anywhere in 3D scene…`
+            : `Place Custom Massing: ${verb} anywhere in 3D scene…`;
+        pickBannerEl.classList.add("open");
+      }
+    }
+    onPickModeChange?.(mode);
   }
 
   function handleScenePick(worldPoint: THREE.Vector3): boolean {
     if (pickMode === "viewshed") {
       placeViewshedAt(worldPoint.x, worldPoint.y, worldPoint.z);
-      pickMode = null;
-      syncPickButtons();
+      setPickMode(null);
       return true;
     }
     if (pickMode === "massing") {
@@ -765,8 +783,7 @@ export function createViewshedAndMassing(params: {
         z: worldPoint.z,
         active: true,
       });
-      pickMode = null;
-      syncPickButtons();
+      setPickMode(null);
       return true;
     }
     return false;
@@ -815,6 +832,10 @@ export function createViewshedAndMassing(params: {
   // Wire UI Events
   pickVsBtn?.addEventListener("click", () => {
     setPickMode(pickMode === "viewshed" ? null : "viewshed");
+  });
+
+  pickBannerCancelBtn?.addEventListener("click", () => {
+    setPickMode(null);
   });
 
   document.getElementById("btn-viewshed-clear")?.addEventListener("click", () => {

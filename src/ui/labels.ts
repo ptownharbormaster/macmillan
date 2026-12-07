@@ -27,6 +27,7 @@ export interface LabelManager {
     opts?: LabelOptions
   ) => Label3D;
   setContainerVisible: (visible: boolean) => void;
+  setViewportInsets: (insets: { top?: number; bottom?: number }) => void;
   update: (
     camera: THREE.Camera,
     showLabels: boolean,
@@ -38,6 +39,8 @@ export interface LabelManager {
 export function createLabelManager(container: HTMLElement): LabelManager {
   const labels: Label3D[] = [];
   const projVec = new THREE.Vector3();
+  let topInset = 72;
+  let bottomInset = 0;
 
   function addLabelWorld(
     text: string,
@@ -85,6 +88,15 @@ export function createLabelManager(container: HTMLElement): LabelManager {
     container.style.display = visible ? "block" : "none";
   }
 
+  function setViewportInsets(insets: { top?: number; bottom?: number }): void {
+    if (typeof insets.top === "number" && Number.isFinite(insets.top)) {
+      topInset = Math.max(0, insets.top);
+    }
+    if (typeof insets.bottom === "number" && Number.isFinite(insets.bottom)) {
+      bottomInset = Math.max(0, insets.bottom);
+    }
+  }
+
   function update(
     camera: THREE.Camera,
     showLabels: boolean,
@@ -118,7 +130,7 @@ export function createLabelManager(container: HTMLElement): LabelManager {
       }
       const sx = (projVec.x * 0.5 + 0.5) * w;
       const sy = (-projVec.y * 0.5 + 0.5) * h;
-      if (sx < 0 || sx > w || sy < 72 || sy > h) {
+      if (sx < 0 || sx > w || sy < topInset || sy > h - bottomInset) {
         lbl.el.style.display = "none";
         continue;
       }
@@ -132,6 +144,7 @@ export function createLabelManager(container: HTMLElement): LabelManager {
     addLabelWorld,
     addPierLabel,
     setContainerVisible,
+    setViewportInsets,
     update,
     getAll: () => labels,
   };

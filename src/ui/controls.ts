@@ -48,6 +48,11 @@ import type { TownTerrainController } from "../town/terrain";
 import type { WaterSurfaceController } from "../town/waterShader";
 import type { ImpactScorecardController } from "./impactScorecard";
 import type { InspectorController } from "./inspector";
+import {
+  createBoardModeController,
+  type BoardModeController,
+  type PreBoardConfig,
+} from "./boardMode";
 import type { LabelManager } from "./labels";
 import type { MeasureTool } from "./measure";
 import type { RoiExporterController } from "./roiExport";
@@ -88,6 +93,7 @@ export interface AppController {
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
   roiExport: RoiExporterController;
+  boardMode: BoardModeController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
   setDatum: (datum: Datum) => void;
   applyMode: (mode: VisualizationMode) => void;
@@ -121,6 +127,7 @@ export function wireUIAndInteractions(params: {
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
   roiExport: RoiExporterController;
+  preBoard: PreBoardConfig;
 }): AppController {
   const {
     pierData,
@@ -145,6 +152,7 @@ export function wireUIAndInteractions(params: {
     routing,
     townXray,
     roiExport,
+    preBoard,
   } = params;
 
   inspector.setBuildingResolver((obj, faceIndex) =>
@@ -213,8 +221,9 @@ export function wireUIAndInteractions(params: {
     return sceneCtx.raycaster.intersectObjects(targets, false);
   }
 
-  function handleHover(e: PointerEvent): void {
-    const hits = getHit(e);
+  let hasTelemetryReading = false;
+
+  function updateTelemetryFromHits(hits: THREE.Intersection[]): void {
     if (!hits.length) return;
     const h0 = hits[0];
     const pt = h0.point; // Town World Space: X=East, Y=ft NAVD88, Z=South
@@ -278,12 +287,20 @@ export function wireUIAndInteractions(params: {
     const hoverEl = document.getElementById("hover-readout");
     if (hoverEl) {
       hoverEl.textContent = `${locPrefix} | El ${elevDetail}${depthTxt}${marineTxt} | E ${spE.toFixed(0)} N ${spN.toFixed(0)}`;
+      hasTelemetryReading = true;
     }
+  }
+
+  function handleHover(e: PointerEvent): void {
+    const hits = getHit(e);
+    if (!hits.length) return;
+    updateTelemetryFromHits(hits);
   }
 
   function handleSceneClick(e: PointerEvent): void {
     const hits = getHit(e);
     if (!hits.length) return;
+    updateTelemetryFromHits(hits);
     if (viewshed.handleScenePick(hits[0].point)) {
       return;
     }
@@ -348,9 +365,26 @@ export function wireUIAndInteractions(params: {
     }
   }
 
+  let boardMode!: BoardModeController;
+
+  function handleDoubleTap(e: PointerEvent): void {
+    if (measure.isActive() || viewshed.isPickMode()) return;
+    const hits = getHit(e);
+    if (!hits.length) return;
+    const h0 = hits[0];
+    sceneCtx.controls.tTarget.copy(h0.point);
+    sceneCtx.controls.tRadius = Math.max(
+      120,
+      Math.min(36000, sceneCtx.controls.tRadius * 0.55)
+    );
+    boardMode.syncCamActive(null);
+    updateTelemetryFromHits(hits);
+  }
+
   sceneCtx.setPointerHandlers({
     onClick: handleSceneClick,
     onHover: handleHover,
+    onDoubleTap: handleDoubleTap,
   });
 
   const tideSlider = document.getElementById("tide-slider") as HTMLInputElement | null;
@@ -1019,23 +1053,128 @@ export function wireUIAndInteractions(params: {
   });
 
   function syncLayoutOffsets(): void {
+    const isBoard = document.body.classList.contains("board-mode");
+    const isAnnotate = document.body.classList.contains("annotate-mode");
+    if (isAnnotate) {
+      labels.setViewportInsets({ top: 16, bottom: 16 });
+      return;
+    }
+
     const tb = document.querySelector(".topbar");
     const topOffset = tb ? tb.getBoundingClientRect().bottom + 8 : 66;
     const drawer = document.getElementById("drawer");
     const insp = document.getElementById("inspector");
     const expand = document.getElementById("btn-expand");
+    const pickBanner = document.getElementById("pick-banner");
+    const measureHud = document.getElementById("measure-hud");
+    const dock = document.getElementById("board-nav-dock");
+    const viewsPopover = document.getElementById("board-views-popover");
+
     if (drawer) drawer.style.top = `${topOffset}px`;
     if (insp) {
       insp.style.top = `${topOffset}px`;
-      insp.style.maxHeight = `calc(100vh - ${topOffset + 82}px)`;
+      insp.style.maxHeight = `calc(100vh - ${topOffset + (isBoard ? 144 : 82)}px)`;
     }
     if (expand) expand.style.top = `${topOffset + 4}px`;
+    if (pickBanner) pickBanner.style.top = `${topOffset + 6}px`;
+    if (measureHud) {
+      if (isBoard) {
+        measureHud.style.top = `${topOffset + 6}px`;
+        measureHud.style.bottom = "auto";
+      } else {
+        measureHud.style.top = "";
+        measureHud.style.bottom = "";
+      }
+    }
+
+    if (dock) {
+      if (isBoard) {
+        const drawerCollapsed = drawer?.classList.contains("collapsed") ?? false;
+        const dockRect = dock.getBoundingClientRect();
+        const dockW = dockRect.width > 0 ? dockRect.width : 680;
+        const drawerW = drawer ? drawer.getBoundingClientRect().width : 392;
+        const minLeft = drawerCollapsed ? 24 : Math.round(24 + drawerW + 14);
+        const maxRight = window.innerWidth - 112;
+        const centeredLeft = (window.innerWidth - dockW) * 0.5;
+        const clampedLeft = Math.max(
+          minLeft,
+          Math.min(centeredLeft, Math.max(minLeft, maxRight - dockW))
+        );
+        const centerX = clampedLeft + dockW * 0.5;
+        dock.style.left = `${centerX.toFixed(0)}px`;
+        dock.style.transform = "translateX(-50%)";
+        if (viewsPopover) {
+          const popW = Math.min(540, window.innerWidth - 48);
+          const popCenter = Math.max(
+            popW * 0.5 + 24,
+            Math.min(centerX, window.innerWidth - popW * 0.5 - 24)
+          );
+          viewsPopover.style.left = `${popCenter.toFixed(0)}px`;
+          viewsPopover.style.transform = "translateX(-50%)";
+        }
+      } else {
+        dock.style.left = "";
+        dock.style.transform = "";
+        if (viewsPopover) {
+          viewsPopover.style.left = "";
+          viewsPopover.style.transform = "";
+        }
+      }
+    }
+
+    labels.setViewportInsets({
+      top: topOffset + (isBoard ? 36 : 26),
+      bottom: isBoard ? 96 : 8,
+    });
   }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const tag = (document.activeElement as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (viewshed.isPickMode()) {
+      viewshed.setPickMode(null);
+      return;
+    }
+    if (measure.isActive()) {
+      measure.setActive(false);
+      return;
+    }
+    const viewsPop = document.getElementById("board-views-popover");
+    if (viewsPop?.classList.contains("open")) {
+      viewsPop.classList.remove("open");
+      const viewsBtn = document.getElementById("btn-dock-views");
+      viewsBtn?.classList.remove("active");
+      viewsBtn?.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  boardMode = createBoardModeController({
+    sceneCtx,
+    labels,
+    impactScorecard,
+    preConfig: preBoard,
+    onLayoutChange: syncLayoutOffsets,
+    onUiModeChange: (uiMode) => {
+      if (!hasTelemetryReading) {
+        const hoverEl = document.getElementById("hover-readout");
+        if (hoverEl) {
+          hoverEl.textContent =
+            uiMode === "board"
+              ? "Tap town / pier / harbor"
+              : "Move cursor over town / pier / harbor";
+        }
+      }
+      measure.refreshPrompt();
+    },
+  });
+
   syncLayoutOffsets();
 
   window.addEventListener("resize", () => {
     sceneCtx.handleResize();
     syncLayoutOffsets();
+    boardMode.refreshStatusReadout();
   });
 
   // Initial sync
@@ -1075,6 +1214,7 @@ export function wireUIAndInteractions(params: {
     routing,
     townXray,
     roiExport,
+    boardMode,
     applyTideNAVD88,
     setDatum,
     applyMode,

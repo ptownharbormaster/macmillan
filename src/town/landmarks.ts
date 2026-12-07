@@ -460,7 +460,7 @@ export async function buildLandmarks(
     }
 
     let ptLight: THREE.PointLight | null = null;
-    if (!sceneCtx.isSoftwareRenderer) {
+    if (!sceneCtx.isLowPowerGpu) {
       ptLight = new THREE.PointLight(beamColor, 0, 520, 1.6);
       ptLight.position.set(x, yLantern, z);
       parent.add(ptLight);

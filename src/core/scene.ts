@@ -51,6 +51,14 @@ export interface SunProxy {
   intensity: number;
 }
 
+export type PerfProfile = "high" | "balanced";
+export type TouchDragMode = "orbit" | "pan";
+
+export interface SceneInitOptions {
+  initialBoardMode?: boolean;
+  initialPerfPref?: "auto" | "balanced" | "high";
+}
+
 export interface OrbitControlsState {
   target: THREE.Vector3;
   radius: number;
@@ -60,7 +68,13 @@ export interface OrbitControlsState {
   tRadius: number;
   tTheta: number;
   tPhi: number;
-  updateCamera: () => void;
+  updateCamera: (dt?: number) => void;
+  setTouchDragMode: (mode: TouchDragMode) => void;
+  getTouchDragMode: () => TouchDragMode;
+  zoomBy: (factor: number) => void;
+  resetNorth: () => void;
+  togglePlanView: () => void;
+  isInteracting: () => boolean;
 }
 
 export interface SceneContext {
@@ -74,6 +88,20 @@ export interface SceneContext {
   controls: OrbitControlsState;
   layers: LayerRegistry;
   isSoftwareRenderer: boolean;
+  isArmMobileGpu: boolean;
+  isLowPowerGpu: boolean;
+  gpuRenderer: string;
+  getPerfProfile: () => PerfProfile;
+  setPerfProfile: (profile: PerfProfile) => void;
+  getRenderInfo: () => {
+    width: number;
+    height: number;
+    dpr: number;
+    cascades: number;
+    shadowMapSize: number;
+    perfProfile: PerfProfile;
+    gpuRenderer: string;
+  };
   setupCsmMaterial: (mat: THREE.Material) => void;
   setupCsmObject: (obj: THREE.Object3D) => void;
   computeBvhForObject: (obj: THREE.Object3D) => void;
@@ -88,6 +116,7 @@ export interface SceneContext {
   setPointerHandlers: (handlers: {
     onClick?: (e: PointerEvent) => void;
     onHover?: (e: PointerEvent) => void;
+    onDoubleTap?: (e: PointerEvent) => void;
   }) => void;
   handleResize: () => void;
 }
@@ -120,20 +149,57 @@ export function createLayerRegistry(): LayerRegistry {
   };
 }
 
-export function initScene(container: HTMLElement): SceneContext {
+export function initScene(
+  container: HTMLElement,
+  options?: SceneInitOptions
+): SceneContext {
+  const initialBalanced =
+    options?.initialPerfPref === "balanced" ||
+    (options?.initialPerfPref !== "high" && Boolean(options?.initialBoardMode));
+
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !initialBalanced,
     powerPreference: "high-performance",
   });
   const gl = renderer.getContext();
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-  const rendererStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
-  const isSoftwareRenderer = /swiftshader|llvmpipe|softpipe/i.test(rendererStr);
+  const gpuRenderer = dbg
+    ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "")
+    : "";
+  const isSoftwareRenderer = /swiftshader|llvmpipe|softpipe/i.test(gpuRenderer);
+  const isArmMobileGpu =
+    /mali|rk3588|adreno|powervr|immortalis|vivante|etnaviv/i.test(gpuRenderer);
+  const isLowPowerGpu = isSoftwareRenderer || isArmMobileGpu;
 
-  renderer.setPixelRatio(isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  let perfProfile: PerfProfile = isSoftwareRenderer
+    ? "balanced"
+    : options?.initialPerfPref === "balanced"
+    ? "balanced"
+    : options?.initialPerfPref === "high"
+    ? "high"
+    : isArmMobileGpu || Boolean(options?.initialBoardMode)
+    ? "balanced"
+    : "high";
+
+  function computeTargetPixelRatio(profile: PerfProfile): number {
+    if (isSoftwareRenderer) return 1;
+    const nativeDpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (profile === "high") return nativeDpr;
+    const cssPx = Math.max(1, window.innerWidth * window.innerHeight);
+    return Math.max(
+      0.55,
+      Math.min(nativeDpr, 1.25, Math.sqrt(2_400_000 / cssPx))
+    );
+  }
+
+  renderer.setPixelRatio(computeTargetPixelRatio(perfProfile));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isSoftwareRenderer ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = isSoftwareRenderer
+    ? THREE.BasicShadowMap
+    : perfProfile === "balanced"
+    ? THREE.PCFShadowMap
+    : THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -155,7 +221,8 @@ export function initScene(container: HTMLElement): SceneContext {
   scene.add(hemiLight);
 
   // Cascaded Shadow Maps covering close pier walkways (240 ft) to broad vistas (6000 ft)
-  const cascades = isSoftwareRenderer ? 2 : 3;
+  const useLiteCsm = isSoftwareRenderer || perfProfile === "balanced";
+  const cascades = useLiteCsm ? 2 : 3;
   const csm = new CSM({
     camera,
     parent: scene,
@@ -171,7 +238,7 @@ export function initScene(container: HTMLElement): SceneContext {
         for (let i = 1; i <= cnt; i++) target.push(i / cnt);
       }
     },
-    shadowMapSize: isSoftwareRenderer ? 1024 : 2048,
+    shadowMapSize: useLiteCsm ? 1024 : 2048,
     shadowBias: -0.0002,
     lightDirection: new THREE.Vector3(-0.35, -0.75, -0.56).normalize(),
     lightIntensity: 3.1,
@@ -179,10 +246,38 @@ export function initScene(container: HTMLElement): SceneContext {
     lightFar: 9000,
     lightMargin: 450,
   });
-  csm.fade = !isSoftwareRenderer;
+  csm.fade = !useLiteCsm;
   csm.updateFrustums();
   for (const light of csm.lights) {
     light.shadow.normalBias = 0.06;
+  }
+
+  function setPerfProfile(next: PerfProfile): void {
+    perfProfile = isSoftwareRenderer ? "balanced" : next;
+    renderer.setPixelRatio(computeTargetPixelRatio(perfProfile));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const balanced = isSoftwareRenderer || perfProfile === "balanced";
+    csm.fade = !balanced;
+    if (!isSoftwareRenderer) {
+      renderer.shadowMap.type = balanced
+        ? THREE.PCFShadowMap
+        : THREE.PCFSoftShadowMap;
+    }
+
+    const targetShadowSize = balanced ? 1024 : 2048;
+    if (csm.shadowMapSize !== targetShadowSize) {
+      csm.shadowMapSize = targetShadowSize;
+      for (const light of csm.lights) {
+        light.shadow.mapSize.set(targetShadowSize, targetShadowSize);
+        if (light.shadow.map) {
+          light.shadow.map.dispose();
+          light.shadow.map = null;
+        }
+      }
+      renderer.shadowMap.needsUpdate = true;
+    }
+    csm.updateFrustums();
   }
 
   const pierCenterTown = pierLocalToTown(140, 10, 750);
@@ -262,15 +357,34 @@ export function initScene(container: HTMLElement): SceneContext {
   const raycaster = new THREE.Raycaster();
   raycaster.firstHitOnly = true;
 
+  interface ActivePointer {
+    id: number;
+    pointerType: string;
+    x: number;
+    y: number;
+    downX: number;
+    downY: number;
+    downTime: number;
+    button: number;
+    shiftKey: boolean;
+  }
+
   const initPreset = CAM_PRESETS.overview;
-  let dragging = false;
-  let dragBtn = 0;
-  let lastX = 0;
-  let lastY = 0;
-  let pointerDownPos = { x: 0, y: 0 };
+  const activePointers = new Map<number, ActivePointer>();
+  let gestureHadMultiTouch = false;
+  let singleMovedMax = 0;
+  let prevPinchDist = 0;
+  let prevPinchMid: { x: number; y: number } | null = null;
+  let touchDragMode: TouchDragMode = "orbit";
+  let last3dPhi = initPreset.phi;
+  let lastTap: { x: number; y: number; time: number } | null = null;
   const keys: Record<string, boolean> = {};
   let pointerClickCb: ((e: PointerEvent) => void) | undefined;
   let pointerHoverCb: ((e: PointerEvent) => void) | undefined;
+  let pointerDoubleTapCb: ((e: PointerEvent) => void) | undefined;
+
+  const panRightVec = new THREE.Vector3();
+  const panFwdVec = new THREE.Vector3();
 
   const controls: OrbitControlsState = {
     target: new THREE.Vector3(...initPreset.target),
@@ -281,20 +395,66 @@ export function initScene(container: HTMLElement): SceneContext {
     tRadius: initPreset.radius,
     tTheta: initPreset.theta,
     tPhi: initPreset.phi,
-    updateCamera() {
-      const k = 0.14;
+    setTouchDragMode(mode: TouchDragMode) {
+      touchDragMode = mode;
+    },
+    getTouchDragMode() {
+      return touchDragMode;
+    },
+    zoomBy(factor: number) {
+      this.tRadius = Math.max(35, Math.min(36000, this.tRadius * factor));
+    },
+    resetNorth() {
+      this.tTheta = Math.round(this.tTheta / (Math.PI * 2)) * Math.PI * 2;
+    },
+    togglePlanView() {
+      if (this.tPhi < 0.25) {
+        this.tPhi = Math.max(0.45, Math.min(Math.PI * 0.45, last3dPhi));
+      } else {
+        last3dPhi = this.tPhi;
+        this.tPhi = 0.04;
+      }
+    },
+    isInteracting() {
+      if (activePointers.size > 0) return true;
+      if (
+        keys["KeyW"] ||
+        keys["KeyS"] ||
+        keys["KeyA"] ||
+        keys["KeyD"] ||
+        keys["ArrowUp"] ||
+        keys["ArrowDown"] ||
+        keys["ArrowLeft"] ||
+        keys["ArrowRight"]
+      ) {
+        return true;
+      }
+      return (
+        Math.abs(this.tTheta - this.theta) > 0.0005 ||
+        Math.abs(this.tPhi - this.phi) > 0.0005 ||
+        Math.abs(this.tRadius - this.radius) > 0.25 ||
+        this.tTarget.distanceToSquared(this.target) > 0.25
+      );
+    },
+    updateCamera(dt = 1 / 60) {
+      const clampedDt = Math.max(0.001, Math.min(0.1, dt));
+      const k = 1 - Math.exp(-9.05 * clampedDt);
       this.theta += (this.tTheta - this.theta) * k;
       this.phi += (this.tPhi - this.phi) * k;
       this.radius += (this.tRadius - this.radius) * k;
       this.target.lerp(this.tTarget, k);
 
-      const panSpd = Math.max(1.5, this.radius * 0.015);
-      const fwd = new THREE.Vector3(-Math.sin(this.theta), 0, -Math.cos(this.theta));
-      const right = new THREE.Vector3(Math.cos(this.theta), 0, -Math.sin(this.theta));
-      if (keys["KeyW"] || keys["ArrowUp"]) this.tTarget.addScaledVector(fwd, panSpd);
-      if (keys["KeyS"] || keys["ArrowDown"]) this.tTarget.addScaledVector(fwd, -panSpd);
-      if (keys["KeyD"] || keys["ArrowRight"]) this.tTarget.addScaledVector(right, panSpd);
-      if (keys["KeyA"] || keys["ArrowLeft"]) this.tTarget.addScaledVector(right, -panSpd);
+      if (this.tPhi >= 0.3) {
+        last3dPhi = this.tPhi;
+      }
+
+      const panSpd = Math.max(1.5, this.radius * 0.015) * (clampedDt * 60);
+      panFwdVec.set(-Math.sin(this.theta), 0, -Math.cos(this.theta));
+      panRightVec.set(Math.cos(this.theta), 0, -Math.sin(this.theta));
+      if (keys["KeyW"] || keys["ArrowUp"]) this.tTarget.addScaledVector(panFwdVec, panSpd);
+      if (keys["KeyS"] || keys["ArrowDown"]) this.tTarget.addScaledVector(panFwdVec, -panSpd);
+      if (keys["KeyD"] || keys["ArrowRight"]) this.tTarget.addScaledVector(panRightVec, panSpd);
+      if (keys["KeyA"] || keys["ArrowLeft"]) this.tTarget.addScaledVector(panRightVec, -panSpd);
 
       const sp = Math.sin(this.phi);
       const cp = Math.cos(this.phi);
@@ -316,53 +476,217 @@ export function initScene(container: HTMLElement): SceneContext {
       const camDirX = this.target.x - camera.position.x;
       const camDirZ = this.target.z - camera.position.z;
       const compassDeg = compassDegFromCamDir(camDirX, camDirZ);
+      const rotStyle = `rotate(${compassDeg.toFixed(1)}deg)`;
       const compassSvg = document.getElementById("compass-svg");
       if (compassSvg) {
-        compassSvg.style.transform = `rotate(${compassDeg.toFixed(1)}deg)`;
+        compassSvg.style.transform = rotStyle;
+      }
+      const dockCompassSvg = document.getElementById("dock-compass-svg");
+      if (dockCompassSvg) {
+        dockCompassSvg.style.transform = rotStyle;
+      }
+      const tiltBtn = document.getElementById("btn-dock-tilt");
+      if (tiltBtn) {
+        tiltBtn.classList.toggle("active", this.tPhi < 0.3);
       }
 
       csm.update();
     },
   };
 
-  renderer.domElement.addEventListener("pointerdown", (e) => {
-    dragging = true;
-    dragBtn = e.button === 2 || e.shiftKey ? 2 : 0;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    pointerDownPos = { x: e.clientX, y: e.clientY };
-  });
+  function getFirstTwoPointers(): [ActivePointer, ActivePointer] | null {
+    const it = activePointers.values();
+    const p1 = it.next().value as ActivePointer | undefined;
+    const p2 = it.next().value as ActivePointer | undefined;
+    if (!p1 || !p2) return null;
+    return [p1, p2];
+  }
 
-  window.addEventListener("pointerup", (e) => {
-    const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-    if (dragging && moved < 5 && e.target === renderer.domElement && e.button === 0) {
-      pointerClickCb?.(e);
+  function applyGroundPan(dx: number, dy: number, factor = 0.0014): void {
+    const scale = controls.radius * factor;
+    panRightVec.set(Math.cos(controls.theta), 0, -Math.sin(controls.theta));
+    panFwdVec.set(-Math.sin(controls.theta), 0, -Math.cos(controls.theta));
+    controls.tTarget.addScaledVector(panRightVec, -dx * scale);
+    controls.tTarget.addScaledVector(panFwdVec, dy * scale);
+  }
+
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    try {
+      renderer.domElement.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic PointerEvents without capture support
     }
-    dragging = false;
+    const now = performance.now();
+    activePointers.set(e.pointerId, {
+      id: e.pointerId,
+      pointerType: e.pointerType || "mouse",
+      x: e.clientX,
+      y: e.clientY,
+      downX: e.clientX,
+      downY: e.clientY,
+      downTime: now,
+      button: e.button,
+      shiftKey: e.shiftKey,
+    });
+
+    if (activePointers.size === 1) {
+      gestureHadMultiTouch = false;
+      singleMovedMax = 0;
+      prevPinchDist = 0;
+      prevPinchMid = null;
+    } else if (activePointers.size >= 2) {
+      gestureHadMultiTouch = true;
+      const pair = getFirstTwoPointers();
+      if (pair) {
+        const [p1, p2] = pair;
+        prevPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        prevPinchMid = { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+      }
+    }
   });
 
   window.addEventListener("pointermove", (e) => {
-    if (e.target === renderer.domElement && !dragging) {
-      pointerHoverCb?.(e);
+    const ptr = activePointers.get(e.pointerId);
+    if (!ptr) {
+      if (
+        activePointers.size === 0 &&
+        e.target === renderer.domElement &&
+        e.pointerType !== "touch"
+      ) {
+        pointerHoverCb?.(e);
+      }
+      return;
     }
-    if (!dragging) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (dragBtn === 0) {
-      controls.tTheta -= dx * 0.0055;
-      controls.tPhi = Math.max(
-        0.03,
-        Math.min(Math.PI * 0.495, controls.tPhi - dy * 0.0055)
+
+    const prevX = ptr.x;
+    const prevY = ptr.y;
+    ptr.x = e.clientX;
+    ptr.y = e.clientY;
+
+    if (activePointers.size === 1) {
+      const dx = ptr.x - prevX;
+      const dy = ptr.y - prevY;
+      singleMovedMax = Math.max(
+        singleMovedMax,
+        Math.hypot(ptr.x - ptr.downX, ptr.y - ptr.downY)
       );
+      const isPan =
+        ptr.button === 2 ||
+        ptr.shiftKey ||
+        e.shiftKey ||
+        touchDragMode === "pan";
+      if (!isPan) {
+        controls.tTheta -= dx * 0.0055;
+        controls.tPhi = Math.max(
+          0.03,
+          Math.min(Math.PI * 0.495, controls.tPhi - dy * 0.0055)
+        );
+      } else {
+        applyGroundPan(dx, dy, 0.0014);
+      }
     } else {
-      const scale = controls.radius * 0.0014;
-      const right = new THREE.Vector3(Math.cos(controls.theta), 0, -Math.sin(controls.theta));
-      const fwd = new THREE.Vector3(-Math.sin(controls.theta), 0, -Math.cos(controls.theta));
-      controls.tTarget.addScaledVector(right, -dx * scale);
-      controls.tTarget.addScaledVector(fwd, dy * scale);
+      const pair = getFirstTwoPointers();
+      if (!pair) return;
+      const [p1, p2] = pair;
+      const midX = (p1.x + p2.x) * 0.5;
+      const midY = (p1.y + p2.y) * 0.5;
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+      if (prevPinchDist > 8 && dist > 8 && prevPinchMid) {
+        const ratio = Math.max(0.7, Math.min(1.4, prevPinchDist / dist));
+        controls.tRadius = Math.max(
+          35,
+          Math.min(36000, controls.tRadius * ratio)
+        );
+        const mdx = midX - prevPinchMid.x;
+        const mdy = midY - prevPinchMid.y;
+        applyGroundPan(mdx, mdy, 0.0015);
+      }
+      prevPinchDist = dist;
+      prevPinchMid = { x: midX, y: midY };
     }
+  });
+
+  function handlePointerEnd(e: PointerEvent, isCancel: boolean): void {
+    const ptr = activePointers.get(e.pointerId);
+    if (!ptr) return;
+
+    activePointers.delete(e.pointerId);
+    try {
+      if (renderer.domElement.hasPointerCapture(e.pointerId)) {
+        renderer.domElement.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore if capture was already released
+    }
+
+    if (activePointers.size === 1) {
+      prevPinchDist = 0;
+      prevPinchMid = null;
+      return;
+    }
+
+    if (activePointers.size === 0) {
+      prevPinchDist = 0;
+      prevPinchMid = null;
+
+      if (!isCancel && !gestureHadMultiTouch) {
+        const isTouchLike =
+          ptr.pointerType === "touch" ||
+          ptr.pointerType === "pen" ||
+          document.body.classList.contains("board-mode");
+        const tapSlop = isTouchLike ? 15 : 5;
+        const moved = Math.max(
+          singleMovedMax,
+          Math.hypot(e.clientX - ptr.downX, e.clientY - ptr.downY)
+        );
+        const now = performance.now();
+        const elapsed = now - ptr.downTime;
+        const primaryBtn = ptr.pointerType !== "mouse" || ptr.button === 0;
+        const hitEl = document.elementFromPoint(e.clientX, e.clientY);
+        const onCanvas =
+          hitEl === renderer.domElement ||
+          (hitEl === null && e.target === renderer.domElement);
+
+        if (moved < tapSlop && elapsed < 650 && primaryBtn && onCanvas) {
+          const isDouble =
+            lastTap !== null &&
+            now - lastTap.time < 340 &&
+            Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 42;
+          if (isDouble && pointerDoubleTapCb) {
+            lastTap = null;
+            pointerDoubleTapCb(e);
+          } else {
+            lastTap = { x: e.clientX, y: e.clientY, time: now };
+            pointerClickCb?.(e);
+          }
+        }
+      }
+
+      gestureHadMultiTouch = false;
+      singleMovedMax = 0;
+    }
+  }
+
+  window.addEventListener("pointerup", (e) => handlePointerEnd(e, false));
+  window.addEventListener("pointercancel", (e) => handlePointerEnd(e, true));
+  renderer.domElement.addEventListener("lostpointercapture", (e) =>
+    handlePointerEnd(e, true)
+  );
+
+  window.addEventListener("blur", () => {
+    activePointers.clear();
+    gestureHadMultiTouch = false;
+    singleMovedMax = 0;
+    prevPinchDist = 0;
+    prevPinchMid = null;
+    Object.keys(keys).forEach((k) => {
+      keys[k] = false;
+    });
+  });
+
+  document.getElementById("btn-compass")?.addEventListener("click", () => {
+    controls.resetNorth();
   });
 
   renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -393,7 +717,7 @@ export function initScene(container: HTMLElement): SceneContext {
     controls.tTheta = p.theta;
     controls.tPhi = p.phi;
     document
-      .querySelectorAll<HTMLElement>("#cam-pills .pill")
+      .querySelectorAll<HTMLElement>("#cam-pills .pill, #board-views-popover [data-cam]")
       .forEach((b) => b.classList.toggle("active", b.dataset.cam === name));
   }
 
@@ -404,6 +728,7 @@ export function initScene(container: HTMLElement): SceneContext {
   function handleResize(): void {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(computeTargetPixelRatio(perfProfile));
     renderer.setSize(window.innerWidth, window.innerHeight);
     csm.updateFrustums();
   }
@@ -421,6 +746,20 @@ export function initScene(container: HTMLElement): SceneContext {
     controls,
     layers,
     isSoftwareRenderer,
+    isArmMobileGpu,
+    isLowPowerGpu,
+    gpuRenderer,
+    getPerfProfile: () => perfProfile,
+    setPerfProfile,
+    getRenderInfo: () => ({
+      width: renderer.domElement.width,
+      height: renderer.domElement.height,
+      dpr: renderer.getPixelRatio(),
+      cascades: csm.cascades,
+      shadowMapSize: csm.shadowMapSize,
+      perfProfile,
+      gpuRenderer,
+    }),
     setupCsmMaterial,
     setupCsmObject,
     computeBvhForObject,
@@ -430,7 +769,9 @@ export function initScene(container: HTMLElement): SceneContext {
     setPointerHandlers(handlers) {
       pointerClickCb = handlers.onClick;
       pointerHoverCb = handlers.onHover;
+      pointerDoubleTapCb = handlers.onDoubleTap;
     },
     handleResize,
   };
 }
+

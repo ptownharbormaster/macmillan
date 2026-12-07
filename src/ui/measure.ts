@@ -9,11 +9,16 @@ export interface MeasureTool {
   addPoint: (worldPt: THREE.Vector3, datum: Datum) => void;
   clear: () => void;
   refreshDatum: (datum: Datum) => void;
+  refreshPrompt: () => void;
 }
 
-export function createMeasureTool(scene: THREE.Scene): MeasureTool {
+export function createMeasureTool(
+  scene: THREE.Scene,
+  opts?: { onActiveChange?: (active: boolean) => void }
+): MeasureTool {
   let active = false;
   let measurePts: THREE.Vector3[] = [];
+  let lastDatum: Datum = "MLW";
   const measureGroup = new THREE.Group();
   measureGroup.name = "measure-tool-markers";
   measureGroup.userData.noExport = true;
@@ -23,19 +28,42 @@ export function createMeasureTool(scene: THREE.Scene): MeasureTool {
   const hudEl = document.getElementById("measure-hud");
   const textEl = document.getElementById("measure-text");
   const clearBtn = document.getElementById("measure-clear");
+  const exitBtn = document.getElementById("measure-exit");
+
+  function idlePromptText(): string {
+    return document.body.classList.contains("board-mode")
+      ? "Tap first point in 3D scene…"
+      : "Click first point in 3D scene…";
+  }
+
+  function refreshPrompt(): void {
+    if (!textEl) return;
+    if (measurePts.length === 0) {
+      textEl.textContent = idlePromptText();
+    } else if (measurePts.length === 1) {
+      const p1Elev = convertElevation(measurePts[0].y, lastDatum);
+      const verb = document.body.classList.contains("board-mode")
+        ? "Tap"
+        : "Click";
+      textEl.textContent = `P1 (${p1Elev >= 0 ? "+" : ""}${p1Elev.toFixed(1)}' ${lastDatum}) — ${verb} second point…`;
+    }
+  }
 
   function clear(): void {
     measurePts = [];
     while (measureGroup.children.length) {
       measureGroup.remove(measureGroup.children[0]);
     }
-    if (textEl) textEl.textContent = "Click first point in 3D scene…";
+    refreshPrompt();
   }
 
   function setActive(next: boolean): void {
+    if (active === next) return;
     active = next;
     btnMeasure?.classList.toggle("active", active);
     hudEl?.classList.toggle("open", active);
+    refreshPrompt();
+    opts?.onActiveChange?.(active);
   }
 
   function toggle(): void {
@@ -43,14 +71,12 @@ export function createMeasureTool(scene: THREE.Scene): MeasureTool {
   }
 
   function refreshDatum(datum: Datum): void {
-    if (!textEl) return;
-    if (measurePts.length === 1) {
-      const p1Elev = convertElevation(measurePts[0].y, datum);
-      textEl.textContent = `P1 (${p1Elev >= 0 ? "+" : ""}${p1Elev.toFixed(1)}' ${datum}) — Click second point…`;
-    }
+    lastDatum = datum;
+    refreshPrompt();
   }
 
   function addPoint(worldPt: THREE.Vector3, datum: Datum): void {
+    lastDatum = datum;
     if (measurePts.length >= 2) {
       clear();
     }
@@ -85,6 +111,7 @@ export function createMeasureTool(scene: THREE.Scene): MeasureTool {
 
   btnMeasure?.addEventListener("click", toggle);
   clearBtn?.addEventListener("click", clear);
+  exitBtn?.addEventListener("click", () => setActive(false));
 
   return {
     isActive: () => active,
@@ -93,5 +120,6 @@ export function createMeasureTool(scene: THREE.Scene): MeasureTool {
     addPoint,
     clear,
     refreshDatum,
+    refreshPrompt,
   };
 }
