@@ -82,6 +82,7 @@ async function bootstrap(): Promise<AppController> {
     water.ingestTerrainTile(info);
   }
   earlyLoadedTiles.length = 0;
+  roadsAndCanopy.conformToTerrain(terrain);
 
   const impactScorecard = createImpactScorecard();
 
@@ -177,10 +178,16 @@ async function bootstrap(): Promise<AppController> {
 
   const routing = createEmergencyRoutingEngine({
     sceneCtx,
+    terrain,
     roadsAndCanopy,
     floodEngine,
     inspector,
     labels,
+  });
+
+  terrain.onSurfaceChanged((dirtyBounds) => {
+    roadsAndCanopy.conformToTerrain(terrain, dirtyBounds);
+    routing.conformToTerrain();
   });
 
   const townXray = createTownXrayController({

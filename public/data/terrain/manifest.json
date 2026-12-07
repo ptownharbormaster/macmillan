@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T02:29:11.799516+00:00",
+  "generatedAt": "2026-12-07T12:55:26.277016+00:00",
   "conventions": {
     "crs": "EPSG:2249",
     "originStatePlaneFtUS": {
@@ -138,19 +138,19 @@
       "zMin": -30000.0,
       "zMax": 34000.0
     },
-    "minFt": -212.63,
-    "maxFt": 107.22,
+    "minFt": -212.86,
+    "maxFt": 104.83,
     "encoding": "seabed_elevation_navd88_ft (waterDepthFt = waterLevelNavd88Ft - elevNavd88Ft)"
   },
   "lods": {
     "lod2": {
       "bounds": {
         "xMin": -8000.0,
-        "xMax": 8000.0,
+        "xMax": 12000.0,
         "zMin": -6000.0,
         "zMax": 6000.0
       },
-      "cols": 4,
+      "cols": 5,
       "rows": 3,
       "tileWidthFt": 4000.0,
       "tileHeightFt": 4000.0,
@@ -172,7 +172,7 @@
           "heightmap": "lod2/lod2_r0_c0.bin",
           "texture": "lod2/lod2_r0_c0.webp",
           "minFt": 4.02,
-          "maxFt": 98.93
+          "maxFt": 97.75
         },
         {
           "row": 0,
@@ -185,8 +185,8 @@
           },
           "heightmap": "lod2/lod2_r0_c1.bin",
           "texture": "lod2/lod2_r0_c1.webp",
-          "minFt": 3.67,
-          "maxFt": 89.03
+          "minFt": 3.38,
+          "maxFt": 87.4
         },
         {
           "row": 0,
@@ -199,8 +199,8 @@
           },
           "heightmap": "lod2/lod2_r0_c2.bin",
           "texture": "lod2/lod2_r0_c2.webp",
-          "minFt": -7.17,
-          "maxFt": 112.97
+          "minFt": -7.16,
+          "maxFt": 109.31
         },
         {
           "row": 0,
@@ -213,8 +213,22 @@
           },
           "heightmap": "lod2/lod2_r0_c3.bin",
           "texture": "lod2/lod2_r0_c3.webp",
-          "minFt": -15.11,
-          "maxFt": 86.72
+          "minFt": -15.07,
+          "maxFt": 86.85
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "bounds": {
+            "xMin": 8000.0,
+            "xMax": 12000.0,
+            "zMin": -6000.0,
+            "zMax": -2000.0
+          },
+          "heightmap": "lod2/lod2_r0_c4.bin",
+          "texture": "lod2/lod2_r0_c4.webp",
+          "minFt": -9.13,
+          "maxFt": 95.77
         },
         {
           "row": 1,
@@ -228,7 +242,7 @@
           "heightmap": "lod2/lod2_r1_c0.bin",
           "texture": "lod2/lod2_r1_c0.webp",
           "minFt": 2.93,
-          "maxFt": 66.78
+          "maxFt": 65.98
         },
         {
           "row": 1,
@@ -241,8 +255,8 @@
           },
           "heightmap": "lod2/lod2_r1_c1.bin",
           "texture": "lod2/lod2_r1_c1.webp",
-          "minFt": -17.71,
-          "maxFt": 90.0
+          "minFt": -18.46,
+          "maxFt": 90.09
         },
         {
           "row": 1,
@@ -255,8 +269,8 @@
           },
           "heightmap": "lod2/lod2_r1_c2.bin",
           "texture": "lod2/lod2_r1_c2.webp",
-          "minFt": -39.62,
-          "maxFt": 75.67
+          "minFt": -39.65,
+          "maxFt": 73.22
         },
         {
           "row": 1,
@@ -270,7 +284,21 @@
           "heightmap": "lod2/lod2_r1_c3.bin",
           "texture": "lod2/lod2_r1_c3.webp",
           "minFt": -52.64,
-          "maxFt": -6.78
+          "maxFt": -6.77
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "bounds": {
+            "xMin": 8000.0,
+            "xMax": 12000.0,
+            "zMin": -2000.0,
+            "zMax": 2000.0
+          },
+          "heightmap": "lod2/lod2_r1_c4.bin",
+          "texture": "lod2/lod2_r1_c4.webp",
+          "minFt": -43.81,
+          "maxFt": -4.73
         },
         {
           "row": 2,
@@ -283,8 +311,8 @@
           },
           "heightmap": "lod2/lod2_r2_c0.bin",
           "texture": "lod2/lod2_r2_c0.webp",
-          "minFt": -13.37,
-          "maxFt": 67.86
+          "minFt": -13.38,
+          "maxFt": 66.4
         },
         {
           "row": 2,
@@ -297,8 +325,8 @@
           },
           "heightmap": "lod2/lod2_r2_c1.bin",
           "texture": "lod2/lod2_r2_c1.webp",
-          "minFt": -53.1,
-          "maxFt": 87.57
+          "minFt": -53.27,
+          "maxFt": 87.09
         },
         {
           "row": 2,
@@ -311,8 +339,8 @@
           },
           "heightmap": "lod2/lod2_r2_c2.bin",
           "texture": "lod2/lod2_r2_c2.webp",
-          "minFt": -78.16,
-          "maxFt": -6.7
+          "minFt": -78.2,
+          "maxFt": -6.69
         },
         {
           "row": 2,
@@ -325,8 +353,22 @@
           },
           "heightmap": "lod2/lod2_r2_c3.bin",
           "texture": "lod2/lod2_r2_c3.webp",
-          "minFt": -114.44,
+          "minFt": -114.78,
           "maxFt": 8.74
+        },
+        {
+          "row": 2,
+          "col": 4,
+          "bounds": {
+            "xMin": 8000.0,
+            "xMax": 12000.0,
+            "zMin": 2000.0,
+            "zMax": 6000.0
+          },
+          "heightmap": "lod2/lod2_r2_c4.bin",
+          "texture": "lod2/lod2_r2_c4.webp",
+          "minFt": -77.92,
+          "maxFt": -31.47
         }
       ]
     },
@@ -358,8 +400,8 @@
           },
           "heightmap": "lod1/lod1_r0_c0.bin",
           "texture": "lod1/lod1_r0_c0.webp",
-          "minFt": -205.12,
-          "maxFt": 47.05
+          "minFt": -205.17,
+          "maxFt": 45.44
         },
         {
           "row": 0,
@@ -372,8 +414,8 @@
           },
           "heightmap": "lod1/lod1_r0_c1.bin",
           "texture": "lod1/lod1_r0_c1.webp",
-          "minFt": -166.86,
-          "maxFt": 94.42
+          "minFt": -167.43,
+          "maxFt": 92.65
         },
         {
           "row": 0,
@@ -386,8 +428,8 @@
           },
           "heightmap": "lod1/lod1_r0_c2.bin",
           "texture": "lod1/lod1_r0_c2.webp",
-          "minFt": -36.95,
-          "maxFt": 116.53
+          "minFt": -37.0,
+          "maxFt": 111.02
         },
         {
           "row": 0,
@@ -400,8 +442,8 @@
           },
           "heightmap": "lod1/lod1_r0_c3.bin",
           "texture": "lod1/lod1_r0_c3.webp",
-          "minFt": -43.84,
-          "maxFt": 117.86
+          "minFt": -43.98,
+          "maxFt": 110.28
         },
         {
           "row": 1,
@@ -414,8 +456,8 @@
           },
           "heightmap": "lod1/lod1_r1_c0.bin",
           "texture": "lod1/lod1_r1_c0.webp",
-          "minFt": -199.17,
-          "maxFt": 34.66
+          "minFt": -199.32,
+          "maxFt": 33.54
         },
         {
           "row": 1,
@@ -428,8 +470,8 @@
           },
           "heightmap": "lod1/lod1_r1_c1.bin",
           "texture": "lod1/lod1_r1_c1.webp",
-          "minFt": -23.29,
-          "maxFt": 98.85
+          "minFt": -23.38,
+          "maxFt": 97.32
         },
         {
           "row": 1,
@@ -442,8 +484,8 @@
           },
           "heightmap": "lod1/lod1_r1_c2.bin",
           "texture": "lod1/lod1_r1_c2.webp",
-          "minFt": -39.61,
-          "maxFt": 113.31
+          "minFt": -39.65,
+          "maxFt": 109.31
         },
         {
           "row": 1,
@@ -456,8 +498,8 @@
           },
           "heightmap": "lod1/lod1_r1_c3.bin",
           "texture": "lod1/lod1_r1_c3.webp",
-          "minFt": -52.62,
-          "maxFt": 97.4
+          "minFt": -52.61,
+          "maxFt": 93.96
         },
         {
           "row": 2,
@@ -470,8 +512,8 @@
           },
           "heightmap": "lod1/lod1_r2_c0.bin",
           "texture": "lod1/lod1_r2_c0.webp",
-          "minFt": -185.57,
-          "maxFt": -19.69
+          "minFt": -185.6,
+          "maxFt": -19.66
         },
         {
           "row": 2,
@@ -484,8 +526,8 @@
           },
           "heightmap": "lod1/lod1_r2_c1.bin",
           "texture": "lod1/lod1_r2_c1.webp",
-          "minFt": -159.98,
-          "maxFt": 67.65
+          "minFt": -160.02,
+          "maxFt": 64.91
         },
         {
           "row": 2,
@@ -498,8 +540,8 @@
           },
           "heightmap": "lod1/lod1_r2_c2.bin",
           "texture": "lod1/lod1_r2_c2.webp",
-          "minFt": -110.75,
-          "maxFt": 87.42
+          "minFt": -111.36,
+          "maxFt": 85.71
         },
         {
           "row": 2,
@@ -512,8 +554,8 @@
           },
           "heightmap": "lod1/lod1_r2_c3.bin",
           "texture": "lod1/lod1_r2_c3.webp",
-          "minFt": -112.77,
-          "maxFt": 19.27
+          "minFt": -114.11,
+          "maxFt": 18.33
         }
       ]
     },
@@ -545,8 +587,8 @@
           },
           "heightmap": "lod0/lod0_r0_c0.bin",
           "texture": "lod0/lod0_r0_c0.webp",
-          "minFt": -213.95,
-          "maxFt": 114.45
+          "minFt": -219.46,
+          "maxFt": 110.43
         }
       ]
     }

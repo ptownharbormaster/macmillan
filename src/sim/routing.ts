@@ -3,6 +3,7 @@ import { townToStatePlane } from "../core/coords";
 import type { SceneContext } from "../core/scene";
 import type { ClickableUserData, RoadSegment } from "../core/types";
 import type { RoadsAndCanopyController } from "../town/roadsAndCanopy";
+import type { TownTerrainController } from "../town/terrain";
 import type { InspectorController } from "../ui/inspector";
 import type { LabelManager } from "../ui/labels";
 import type { FloodSimulationEngine } from "./floodEngine";
@@ -29,6 +30,7 @@ export interface EmergencyRoutingController {
   setEmergencyOverride: (override: boolean) => void;
   setVisible: (visible: boolean) => void;
   recompute: () => LifelineResult[];
+  conformToTerrain: () => void;
   getLifelines: () => LifelineResult[];
   getAnchorReachability: () => Array<{ name: string; reachableFromFire: boolean; distFt: number | null }>;
 }
@@ -61,6 +63,7 @@ interface AnchorSpec {
 const SNAP_TOL_FT = 35.0;
 const ROUTE_ELEV_OFFSET_FT = 2.8;
 const ROUTE_HALF_WIDTH_FT = 8.5;
+const MAX_ROUTE_SPAN_FT = 20.0;
 const RESPONSE_SPEED_FT_PER_MIN = (25 * 5280) / 60; // 25 mph = 2,200 ft/min
 
 function polylineLength(pts: Array<[number, number, number]>): number {
@@ -71,45 +74,205 @@ function polylineLength(pts: Array<[number, number, number]>): number {
   return tot;
 }
 
+function subdivideRoutePolyline(
+  pts: Array<[number, number, number]>,
+  maxStepFt: number
+): Array<[number, number, number]> {
+  if (pts.length < 2) return pts;
+  const out: Array<[number, number, number]> = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    const steps = Math.max(1, Math.ceil(len / maxStepFt));
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      out.push([
+        p0[0] + (p1[0] - p0[0]) * t,
+        p0[1] + (p1[1] - p0[1]) * t,
+        p0[2] + (p1[2] - p0[2]) * t,
+      ]);
+    }
+  }
+  return out;
+}
+
 function buildRouteRibbonGeometry(
   polylines: Array<Array<[number, number, number]>>,
   halfW: number,
-  yOffset: number
+  yOffset: number,
+  terrain: TownTerrainController
 ): THREE.BufferGeometry {
   const pos: number[] = [];
-  for (const pts of polylines) {
+  const sampleY = (x: number, z: number, fallback: number): number =>
+    terrain.sampleRenderedSurfaceY(x, z) ?? fallback;
+
+  for (const rawPts of polylines) {
+    if (rawPts.length < 2) continue;
+    const pts = subdivideRoutePolyline(rawPts, MAX_ROUTE_SPAN_FT);
     const n = pts.length;
-    if (n < 2) continue;
     const lx = new Float64Array(n);
     const lz = new Float64Array(n);
+    const cx = new Float64Array(n);
+    const cz = new Float64Array(n);
     const rx = new Float64Array(n);
     const rz = new Float64Array(n);
-    const py = new Float64Array(n);
+    const fallbackY = new Float32Array(n);
+    const ly = new Float32Array(n);
+    const cy = new Float32Array(n);
+    const ry = new Float32Array(n);
 
     for (let i = 0; i < n; i++) {
-      py[i] = pts[i][2] + yOffset;
-      const pPrev = pts[Math.max(0, i - 1)];
-      const pNext = pts[Math.min(n - 1, i + 1)];
-      const dx = pNext[0] - pPrev[0];
-      const dz = pNext[1] - pPrev[1];
-      const len = Math.max(1e-4, Math.hypot(dx, dz));
-      const nx = -dz / len;
-      const nz = dx / len;
-      lx[i] = pts[i][0] - nx * halfW;
-      lz[i] = pts[i][1] - nz * halfW;
-      rx[i] = pts[i][0] + nx * halfW;
-      rz[i] = pts[i][1] + nz * halfW;
+      const px = pts[i][0];
+      const pz = pts[i][1];
+      const fb = pts[i][2];
+      cx[i] = px;
+      cz[i] = pz;
+      fallbackY[i] = fb;
+
+      let nx = 0;
+      let nz = 0;
+      if (i === 0) {
+        const dx = pts[1][0] - pts[0][0];
+        const dz = pts[1][1] - pts[0][1];
+        const len = Math.max(1e-4, Math.hypot(dx, dz));
+        nx = -dz / len;
+        nz = dx / len;
+      } else if (i === n - 1) {
+        const dx = pts[n - 1][0] - pts[n - 2][0];
+        const dz = pts[n - 1][1] - pts[n - 2][1];
+        const len = Math.max(1e-4, Math.hypot(dx, dz));
+        nx = -dz / len;
+        nz = dx / len;
+      } else {
+        const dx0 = pts[i][0] - pts[i - 1][0];
+        const dz0 = pts[i][1] - pts[i - 1][1];
+        const l0 = Math.max(1e-4, Math.hypot(dx0, dz0));
+        const n0x = -dz0 / l0;
+        const n0z = dx0 / l0;
+
+        const dx1 = pts[i + 1][0] - pts[i][0];
+        const dz1 = pts[i + 1][1] - pts[i][1];
+        const l1 = Math.max(1e-4, Math.hypot(dx1, dz1));
+        const n1x = -dz1 / l1;
+        const n1z = dx1 / l1;
+
+        const bx = n0x + n1x;
+        const bz = n0z + n1z;
+        const bLen = Math.hypot(bx, bz);
+        if (bLen < 1e-3) {
+          nx = n0x;
+          nz = n0z;
+        } else {
+          const ux = bx / bLen;
+          const uz = bz / bLen;
+          const dot = Math.max(0.45, ux * n0x + uz * n0z);
+          const scale = Math.min(1.6, 1 / dot);
+          nx = ux * scale;
+          nz = uz * scale;
+        }
+      }
+
+      lx[i] = px - nx * halfW;
+      lz[i] = pz - nz * halfW;
+      rx[i] = px + nx * halfW;
+      rz[i] = pz + nz * halfW;
+
+      ly[i] = sampleY(lx[i], lz[i], fb) + yOffset;
+      cy[i] = sampleY(cx[i], cz[i], fb) + yOffset;
+      ry[i] = sampleY(rx[i], rz[i], fb) + yOffset;
+
+      // Transverse L-C and C-R midpoint crest clearance
+      const targetL = sampleY(0.5 * (lx[i] + cx[i]), 0.5 * (lz[i] + cz[i]), fb) + yOffset;
+      const curL = 0.5 * (ly[i] + cy[i]);
+      if (targetL > curL) {
+        const d = targetL - curL;
+        ly[i] += d;
+        cy[i] += d;
+      }
+      const targetR = sampleY(0.5 * (cx[i] + rx[i]), 0.5 * (cz[i] + rz[i]), fb) + yOffset;
+      const curR = 0.5 * (cy[i] + ry[i]);
+      if (targetR > curR) {
+        const d = targetR - curR;
+        cy[i] += d;
+        ry[i] += d;
+      }
+    }
+
+    // Longitudinal, diagonal & centroid crest clearance per span
+    for (let i = 0; i < n - 1; i++) {
+      const fbMid = 0.5 * (fallbackY[i] + fallbackY[i + 1]);
+      const liftPair = (
+        x0: number,
+        z0: number,
+        x1: number,
+        z1: number,
+        aArr: Float32Array,
+        ia: number,
+        bArr: Float32Array,
+        ib: number
+      ) => {
+        const target = sampleY(0.5 * (x0 + x1), 0.5 * (z0 + z1), fbMid) + yOffset;
+        const cur = 0.5 * (aArr[ia] + bArr[ib]);
+        if (target > cur) {
+          const d = target - cur;
+          aArr[ia] += d;
+          bArr[ib] += d;
+        }
+      };
+      const liftTri = (
+        x0: number,
+        z0: number,
+        x1: number,
+        z1: number,
+        x2: number,
+        z2: number,
+        aArr: Float32Array,
+        ia: number,
+        bArr: Float32Array,
+        ib: number,
+        cArr: Float32Array,
+        ic: number
+      ) => {
+        const target = sampleY((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3, fbMid) + yOffset;
+        const cur = (aArr[ia] + bArr[ib] + cArr[ic]) / 3;
+        if (target > cur) {
+          const d = target - cur;
+          aArr[ia] += d;
+          bArr[ib] += d;
+          cArr[ic] += d;
+        }
+      };
+
+      liftPair(lx[i], lz[i], lx[i + 1], lz[i + 1], ly, i, ly, i + 1);
+      liftPair(cx[i], cz[i], cx[i + 1], cz[i + 1], cy, i, cy, i + 1);
+      liftPair(rx[i], rz[i], rx[i + 1], rz[i + 1], ry, i, ry, i + 1);
+      liftPair(lx[i], lz[i], cx[i + 1], cz[i + 1], ly, i, cy, i + 1);
+      liftPair(cx[i], cz[i], rx[i + 1], rz[i + 1], cy, i, ry, i + 1);
+
+      liftTri(lx[i], lz[i], cx[i], cz[i], cx[i + 1], cz[i + 1], ly, i, cy, i, cy, i + 1);
+      liftTri(lx[i], lz[i], cx[i + 1], cz[i + 1], lx[i + 1], lz[i + 1], ly, i, cy, i + 1, ly, i + 1);
+      liftTri(cx[i], cz[i], rx[i], rz[i], rx[i + 1], rz[i + 1], cy, i, ry, i, ry, i + 1);
+      liftTri(cx[i], cz[i], rx[i + 1], rz[i + 1], cx[i + 1], cz[i + 1], cy, i, ry, i + 1, cy, i + 1);
     }
 
     for (let i = 0; i < n - 1; i++) {
       pos.push(
-        lx[i], py[i], lz[i],
-        rx[i], py[i], rz[i],
-        rx[i + 1], py[i + 1], rz[i + 1],
+        lx[i], ly[i], lz[i],
+        cx[i], cy[i], cz[i],
+        cx[i + 1], cy[i + 1], cz[i + 1],
 
-        lx[i], py[i], lz[i],
-        rx[i + 1], py[i + 1], rz[i + 1],
-        lx[i + 1], py[i + 1], lz[i + 1]
+        lx[i], ly[i], lz[i],
+        cx[i + 1], cy[i + 1], cz[i + 1],
+        lx[i + 1], ly[i + 1], lz[i + 1],
+
+        cx[i], cy[i], cz[i],
+        rx[i], ry[i], rz[i],
+        rx[i + 1], ry[i + 1], rz[i + 1],
+
+        cx[i], cy[i], cz[i],
+        rx[i + 1], ry[i + 1], rz[i + 1],
+        cx[i + 1], cy[i + 1], cz[i + 1]
       );
     }
   }
@@ -122,12 +285,13 @@ function buildRouteRibbonGeometry(
 
 export function createEmergencyRoutingEngine(params: {
   sceneCtx: SceneContext;
+  terrain: TownTerrainController;
   roadsAndCanopy: RoadsAndCanopyController;
   floodEngine: FloodSimulationEngine;
   inspector: InspectorController;
   labels: LabelManager;
 }): EmergencyRoutingController {
-  const { sceneCtx, roadsAndCanopy, floodEngine, inspector, labels } = params;
+  const { sceneCtx, terrain, roadsAndCanopy, floodEngine, inspector, labels } = params;
 
   const group = new THREE.Group();
   group.name = "emergency-routing-corridors";
@@ -313,10 +477,17 @@ export function createEmergencyRoutingEngine(params: {
     emissiveIntensity: 0.65,
     roughness: 0.3,
   });
+  const anchorBeacons: Array<{
+    mesh: THREE.Mesh;
+    x: number;
+    z: number;
+    fallbackY: number;
+  }> = [];
   for (const anc of anchors) {
     const nd = nodes[anc.nodeIdx];
+    const groundY = terrain.sampleRenderedSurfaceY(nd.x, nd.z) ?? nd.elevFt;
     const beacon = new THREE.Mesh(anchorBeaconGeo, anchorBeaconMat);
-    beacon.position.set(nd.x, nd.elevFt + 18, nd.z);
+    beacon.position.set(nd.x, groundY + 18, nd.z);
     beacon.name = `routing-anchor-${anc.id}`;
     const ud = beacon.userData as ClickableUserData;
     ud.inspKey = "emergencyAnchor";
@@ -324,11 +495,12 @@ export function createEmergencyRoutingEngine(params: {
     ud.noExport = true;
     anchorsContainer.add(beacon);
     clickableObjects.push(beacon);
+    anchorBeacons.push({ mesh: beacon, x: nd.x, z: nd.z, fallbackY: nd.elevFt });
 
     labels.addLabelWorld(
       anc.name,
       nd.x,
-      nd.elevFt + 34,
+      groundY + 34,
       nd.z,
       "town-landmark",
       "emergencyRoutes",
@@ -554,17 +726,73 @@ export function createEmergencyRoutingEngine(params: {
   const matBreakMarker = new THREE.MeshBasicMaterial({ color: 0xef4444 });
   const breakGeo = new THREE.SphereGeometry(14, 12, 10);
 
+  interface RouteRenderSpec {
+    lfId: string;
+    status: LifelineStatus;
+    lfRes: LifelineResult;
+    polylines: Array<Array<[number, number, number]>>;
+    breakPoint: [number, number, number] | null;
+  }
+  let lastRenderSpecs: RouteRenderSpec[] = [];
+
   function clearRouteMeshes(): void {
     while (routesContainer.children.length > 0) {
       const ch = routesContainer.children[0];
       routesContainer.remove(ch);
       const mesh = ch as THREE.Mesh;
       if (mesh.geometry && mesh.geometry !== breakGeo) {
+        mesh.geometry.disposeBoundsTree?.();
         mesh.geometry.dispose();
       }
       const idx = clickableObjects.indexOf(ch);
       if (idx !== -1) clickableObjects.splice(idx, 1);
     }
+  }
+
+  function renderRouteMeshesFromSpecs(): void {
+    clearRouteMeshes();
+    for (const spec of lastRenderSpecs) {
+      if (spec.breakPoint) {
+        const [bx, bz, fb] = spec.breakPoint;
+        const groundY = terrain.sampleRenderedSurfaceY(bx, bz) ?? fb;
+        const marker = new THREE.Mesh(breakGeo, matBreakMarker);
+        marker.position.set(bx, groundY + 9, bz);
+        marker.userData.noExport = true;
+        routesContainer.add(marker);
+      }
+      if (spec.polylines.length > 0) {
+        const ribbonGeo = buildRouteRibbonGeometry(
+          spec.polylines,
+          ROUTE_HALF_WIDTH_FT,
+          ROUTE_ELEV_OFFSET_FT,
+          terrain
+        );
+        ribbonGeo.computeBoundsTree();
+        const mat =
+          spec.status === "CLEAR"
+            ? matClear
+            : spec.status === "DETOUR"
+            ? matDetour
+            : matSevered;
+        const mesh = new THREE.Mesh(ribbonGeo, mat);
+        mesh.name = `route-corridor-${spec.lfId}`;
+        mesh.renderOrder = spec.status === "SEVERED" ? 5 : 4;
+        const ud = mesh.userData as ClickableUserData;
+        ud.inspKey = "emergencyRoute";
+        ud.customData = spec.lfRes;
+        ud.noExport = true;
+        routesContainer.add(mesh);
+        clickableObjects.push(mesh);
+      }
+    }
+  }
+
+  function conformToTerrain(): void {
+    for (const b of anchorBeacons) {
+      const groundY = terrain.sampleRenderedSurfaceY(b.x, b.z) ?? b.fallbackY;
+      b.mesh.position.y = groundY + 18;
+    }
+    renderRouteMeshesFromSpecs();
   }
 
   function renderLifelinesUI(results: LifelineResult[]): void {
@@ -611,8 +839,6 @@ export function createEmergencyRoutingEngine(params: {
   }
 
   function recompute(): LifelineResult[] {
-    clearRouteMeshes();
-
     const fireNode = anchorById.get("fire_hq")!.nodeIdx;
     const thNode = anchorById.get("town_hall")!.nodeIdx;
 
@@ -631,6 +857,7 @@ export function createEmergencyRoutingEngine(params: {
     });
 
     const results: LifelineResult[] = [];
+    const nextSpecs: RouteRenderSpec[] = [];
 
     for (const lf of LIFELINES) {
       const fromAnc = anchorById.get(lf.fromId)!;
@@ -644,6 +871,7 @@ export function createEmergencyRoutingEngine(params: {
       let status: LifelineStatus;
       let floodedBlockName: string | null = null;
       let renderPolylines: Array<Array<[number, number, number]>>;
+      let breakPoint: [number, number, number] | null = null;
 
       if (!livePath.reachable) {
         status = "SEVERED";
@@ -654,10 +882,7 @@ export function createEmergencyRoutingEngine(params: {
           if (isEdgeFlooded(e)) {
             floodedBlockName = e.seg.name || e.seg.id;
             const mid = e.pts[Math.floor(e.pts.length * 0.5)];
-            const marker = new THREE.Mesh(breakGeo, matBreakMarker);
-            marker.position.set(mid[0], mid[2] + 9, mid[1]);
-            marker.userData.noExport = true;
-            routesContainer.add(marker);
+            breakPoint = [mid[0], mid[1], mid[2]];
             break;
           }
         }
@@ -693,32 +918,17 @@ export function createEmergencyRoutingEngine(params: {
         floodedBlockName,
       };
       results.push(lfRes);
-
-      if (renderPolylines.length > 0) {
-        const ribbonGeo = buildRouteRibbonGeometry(
-          renderPolylines,
-          ROUTE_HALF_WIDTH_FT,
-          ROUTE_ELEV_OFFSET_FT
-        );
-        ribbonGeo.computeBoundsTree();
-        const mat =
-          status === "CLEAR"
-            ? matClear
-            : status === "DETOUR"
-            ? matDetour
-            : matSevered;
-        const mesh = new THREE.Mesh(ribbonGeo, mat);
-        mesh.name = `route-corridor-${lf.id}`;
-        mesh.renderOrder = status === "SEVERED" ? 5 : 4;
-        const ud = mesh.userData as ClickableUserData;
-        ud.inspKey = "emergencyRoute";
-        ud.customData = lfRes;
-        ud.noExport = true;
-        routesContainer.add(mesh);
-        clickableObjects.push(mesh);
-      }
+      nextSpecs.push({
+        lfId: lf.id,
+        status,
+        lfRes,
+        polylines: renderPolylines,
+        breakPoint,
+      });
     }
 
+    lastRenderSpecs = nextSpecs;
+    renderRouteMeshesFromSpecs();
     lastLifelines = results;
     renderLifelinesUI(results);
     return results;
@@ -818,6 +1028,7 @@ export function createEmergencyRoutingEngine(params: {
     setEmergencyOverride,
     setVisible,
     recompute,
+    conformToTerrain,
     getLifelines: () => [...lastLifelines],
     getAnchorReachability: () => [...lastReachability],
   };
