@@ -100,6 +100,8 @@ export interface TownTerrainController {
   manifest: TerrainManifest;
   group: THREE.Group;
   sampleElevationNAVD88: (x: number, z: number) => number | null;
+  sampleRenderedSurfaceY: (x: number, z: number) => number | null;
+  onSurfaceChanged: (listener: (dirtyBounds: TerrainBounds[] | null) => void) => () => void;
   setBathymetryMode: (enabled: boolean) => void;
   setXrayMode: (enabled: boolean) => void;
   getRaycastTargets: () => THREE.Object3D[];
@@ -228,6 +230,42 @@ function sampleGridBilinear(
   );
 }
 
+/**
+ * Exact piecewise-linear interpolation on the rendered terrain triangles built in rebuildTileGeometry:
+ * quad (a=NW, b=NE, c=SW, d=SE) split along the NW->SE (a->d) diagonal:
+ *   triangle 1 (a, c, d) where tz >= tx
+ *   triangle 2 (a, d, b) where tx > tz
+ */
+function sampleGridTriangulated(
+  elev: Float32Array,
+  nx: number,
+  nz: number,
+  dx: number,
+  dz: number,
+  b: TerrainBounds,
+  x: number,
+  z: number
+): number {
+  const fx = Math.max(0, Math.min(nx - 1, (x - b.xMin) / dx));
+  const fz = Math.max(0, Math.min(nz - 1, (z - b.zMin) / dz));
+  const ix = Math.min(nx - 2, Math.floor(fx));
+  const iz = Math.min(nz - 2, Math.floor(fz));
+  const tx = fx - ix;
+  const tz = fz - iz;
+  const iA = iz * nx + ix;
+  const iB = iA + 1;
+  const iC = iA + nx;
+  const iD = iC + 1;
+  const eA = elev[iA];
+  const eD = elev[iD];
+  if (tz >= tx) {
+    const eC = elev[iC];
+    return eA + (eC - eA) * tz + (eD - eC) * tx;
+  }
+  const eB = elev[iB];
+  return eA + (eB - eA) * tx + (eD - eB) * tz;
+}
+
 function computeGridTopNormals(
   elev: Float32Array,
   nx: number,
@@ -316,6 +354,32 @@ export async function initTownTerrain(
     lod1: [],
     lod2: [],
   };
+  const tileGridByLod: Record<TerrainLodId, Array<TerrainTileState | undefined>> = {
+    lod0: new Array(manifest.lods.lod0.cols * manifest.lods.lod0.rows),
+    lod1: new Array(manifest.lods.lod1.cols * manifest.lods.lod1.rows),
+    lod2: new Array(manifest.lods.lod2.cols * manifest.lods.lod2.rows),
+  };
+
+  const prevVisibleByTileId = new Map<string, boolean>();
+  const newlyLoadedIds = new Set<string>();
+  const surfaceChangeListeners = new Set<(dirtyBounds: TerrainBounds[] | null) => void>();
+  let pendingDirtyBounds: TerrainBounds[] = [];
+  let dirtyFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function scheduleSurfaceNotify(bounds: TerrainBounds[]): void {
+    if (!bounds.length || surfaceChangeListeners.size === 0) return;
+    pendingDirtyBounds.push(...bounds);
+    if (dirtyFlushTimer !== null) return;
+    dirtyFlushTimer = setTimeout(() => {
+      dirtyFlushTimer = null;
+      const batch = pendingDirtyBounds;
+      pendingDirtyBounds = [];
+      if (!batch.length) return;
+      for (const listener of surfaceChangeListeners) {
+        listener(batch);
+      }
+    }, 80);
+  }
 
   const hmScale = manifest.conventions.heightmapBinary.scaleFt;
   const hmOffset = manifest.conventions.heightmapBinary.offsetFt;
@@ -324,7 +388,7 @@ export async function initTownTerrain(
   for (const lodId of ["lod0", "lod1", "lod2"] as TerrainLodId[]) {
     const lodMeta = manifest.lods[lodId];
     for (const meta of lodMeta.tiles) {
-      tilesByLod[lodId].push({
+      const state: TerrainTileState = {
         id: `${lodId}_r${meta.row}_c${meta.col}`,
         lod: lodId,
         lodMeta,
@@ -342,8 +406,31 @@ export async function initTownTerrain(
         orthoMat: null,
         mesh: null,
         lastMaskSignature: "",
-      });
+      };
+      tilesByLod[lodId].push(state);
+      tileGridByLod[lodId][meta.row * lodMeta.cols + meta.col] = state;
+      prevVisibleByTileId.set(state.id, false);
     }
+  }
+
+  function findTileAt(lod: TerrainLodId, x: number, z: number): TerrainTileState | undefined {
+    const lodMeta = manifest.lods[lod];
+    const b = lodMeta.bounds;
+    if (!pointInBounds(x, z, b)) return undefined;
+    const col = Math.min(
+      lodMeta.cols - 1,
+      Math.max(0, Math.floor((x - b.xMin) / lodMeta.tileWidthFt))
+    );
+    const row = Math.min(
+      lodMeta.rows - 1,
+      Math.max(0, Math.floor((z - b.zMin) / lodMeta.tileHeightFt))
+    );
+    const t = tileGridByLod[lod][row * lodMeta.cols + col];
+    if (t && pointInBounds(x, z, t.meta.bounds)) return t;
+    for (const cand of tilesByLod[lod]) {
+      if (pointInBounds(x, z, cand.meta.bounds)) return cand;
+    }
+    return undefined;
   }
 
   function fetchHeightmap(relPath: string, nx: number, nz: number): Promise<Float32Array> {
@@ -662,6 +749,20 @@ export async function initTownTerrain(
       t.mesh.visible = true;
       rebuildTileGeometry(t, visibleLod1Or2Bounds);
     }
+
+    const changedBounds: TerrainBounds[] = [];
+    for (const lod of ["lod2", "lod1", "lod0"] as TerrainLodId[]) {
+      for (const t of tilesByLod[lod]) {
+        const prevVis = prevVisibleByTileId.get(t.id) ?? false;
+        const isNew = newlyLoadedIds.has(t.id);
+        if (t.visible !== prevVis || (t.visible && isNew)) {
+          changedBounds.push(t.meta.bounds);
+        }
+        prevVisibleByTileId.set(t.id, t.visible);
+      }
+    }
+    newlyLoadedIds.clear();
+    scheduleSurfaceNotify(changedBounds);
   }
 
   async function loadTile(tile: TerrainTileState): Promise<void> {
@@ -684,6 +785,7 @@ export async function initTownTerrain(
       tile.orthoTex = orthoTex;
       tile.loaded = true;
       tile.visible = true;
+      newlyLoadedIds.add(tile.id);
 
       rebuildTileGeometry(tile, []);
       options.onTileLoaded?.({
@@ -741,10 +843,28 @@ export async function initTownTerrain(
 
   function sampleElevationNAVD88(x: number, z: number): number | null {
     for (const lod of ["lod2", "lod1", "lod0"] as TerrainLodId[]) {
-      for (const t of tilesByLod[lod]) {
-        if (!t.loaded || !t.elevFt) continue;
-        if (pointInBounds(x, z, t.meta.bounds)) {
-          return sampleGridBilinear(
+      const t = findTileAt(lod, x, z);
+      if (!t || !t.loaded || !t.elevFt) continue;
+      return sampleGridBilinear(
+        t.elevFt,
+        t.lodMeta.nx,
+        t.lodMeta.nz,
+        t.lodMeta.dx,
+        t.lodMeta.dz,
+        t.meta.bounds,
+        x,
+        z
+      );
+    }
+    return null;
+  }
+
+  function sampleRenderedSurfaceY(x: number, z: number): number | null {
+    for (const lod of ["lod2", "lod1", "lod0"] as TerrainLodId[]) {
+      const t = findTileAt(lod, x, z);
+      if (t && t.loaded && t.visible && t.elevFt) {
+        return (
+          sampleGridTriangulated(
             t.elevFt,
             t.lodMeta.nx,
             t.lodMeta.nz,
@@ -753,11 +873,35 @@ export async function initTownTerrain(
             t.meta.bounds,
             x,
             z
-          );
-        }
+          ) + t.biasY
+        );
+      }
+    }
+    for (const lod of ["lod2", "lod1", "lod0"] as TerrainLodId[]) {
+      const t = findTileAt(lod, x, z);
+      if (t && t.loaded && t.elevFt) {
+        return (
+          sampleGridTriangulated(
+            t.elevFt,
+            t.lodMeta.nx,
+            t.lodMeta.nz,
+            t.lodMeta.dx,
+            t.lodMeta.dz,
+            t.meta.bounds,
+            x,
+            z
+          ) + t.biasY
+        );
       }
     }
     return null;
+  }
+
+  function onSurfaceChanged(listener: (dirtyBounds: TerrainBounds[] | null) => void): () => void {
+    surfaceChangeListeners.add(listener);
+    return () => {
+      surfaceChangeListeners.delete(listener);
+    };
   }
 
   function setBathymetryMode(enabled: boolean): void {
@@ -853,6 +997,8 @@ export async function initTownTerrain(
     manifest,
     group: terrainGroup,
     sampleElevationNAVD88,
+    sampleRenderedSurfaceY,
+    onSurfaceChanged,
     setBathymetryMode,
     setXrayMode,
     getRaycastTargets,

@@ -118,10 +118,10 @@ LOD1_SPEC = {
 LOD2_SPEC = {
     "id": "lod2",
     "xMin": -8000.0,
-    "xMax": 8000.0,
+    "xMax": 12000.0,
     "zMin": -6000.0,
     "zMax": 6000.0,
-    "cols": 4,
+    "cols": 5,
     "rows": 3,
     "tileWidthFt": 4000.0,
     "tileHeightFt": 4000.0,
@@ -996,20 +996,30 @@ def resample_tile_from_core(
     sw_m = sliding_window_view(sub_mask, (win_h, win_w))[::step_r, ::step_c]
     assert sw_e.shape[:2] == (grid_n, grid_n), f"Shape mismatch {sw_e.shape} vs {grid_n}"
 
+    cell_center = sw_e[:, :, half_r, half_c]
+    cell_min = sw_e.min(axis=(2, 3))
     cell_mean = sw_e.mean(axis=(2, 3))
     cell_max = sw_e.max(axis=(2, 3))
     has_breakline = sw_m.any(axis=(2, 3))
 
     # Crest-preserving rule:
     # 1) Inside coastal defense breakline corridor -> preserve full cell_max crest
-    # 2) On elevated ridges/revetments/dunes (cell_max >= 2.0 ft and cell_max - cell_mean >= 1.25 ft)
-    #    -> preserve crest (85% cell_max + 15% cell_p90) so narrow walls & dunes do not wash out
-    is_sharp_crest = (cell_max >= 2.0) & ((cell_max - cell_mean) >= 1.25)
-    out = cell_mean.copy()
-    if is_sharp_crest.any():
-        flat_crest = sw_e[is_sharp_crest]
+    # 2) On low coastal barrier spits/berms (cell_min < 6.0 ft, cell_max in [2.0, 20.0] ft)
+    #    -> preserve crest (85% cell_max + 15% cell_p90) without smearing inland hills/dunes into road cuts
+    out = cell_center.copy()
+    is_low_coastal_barrier = (
+        (cell_min < 6.0)
+        & (cell_max >= 2.0)
+        & (cell_max <= 20.0)
+        & ((cell_max - cell_mean) >= 1.25)
+    )
+    if is_low_coastal_barrier.any():
+        flat_crest = sw_e[is_low_coastal_barrier]
         p90 = np.percentile(flat_crest, 90, axis=(1, 2))
-        out[is_sharp_crest] = 0.85 * cell_max[is_sharp_crest] + 0.15 * p90
+        out[is_low_coastal_barrier] = np.maximum(
+            out[is_low_coastal_barrier],
+            0.85 * cell_max[is_low_coastal_barrier] + 0.15 * p90,
+        )
     if has_breakline.any():
         # Preserve top of breakwater/dike/bulkhead directly where breakline overlaps
         out[has_breakline] = np.maximum(out[has_breakline], cell_max[has_breakline])
@@ -1128,9 +1138,6 @@ def build_ortho_geotiff_3857(
     Stitch cached WebMercator tiles into an EPSG:3857 RGBA GeoTIFF with edge-bled RGB
     so bilinear warping never produces black/white halo seams along offshore alpha edges.
     """
-    if dst_tif.exists() and not force:
-        return dst_tif
-
     txs = [t[1] for t in tiles]
     tys = [t[2] for t in tiles]
     tx0, tx1 = min(txs), max(txs)
@@ -1140,6 +1147,14 @@ def build_ortho_geotiff_3857(
     ny_tiles = ty1 - ty0 + 1
     w = nx_tiles * 256
     h = ny_tiles * 256
+
+    if dst_tif.exists() and not force:
+        try:
+            with rasterio.open(dst_tif) as src:
+                if src.width == w and src.height == h:
+                    return dst_tif
+        except Exception:
+            pass
 
     rgba = np.zeros((h, w, 4), dtype=np.uint8)
     for _, tx, ty, p in tiles:
@@ -1724,15 +1739,26 @@ def main() -> None:
             ).astype(np.float32)
             horizon_50ft = np.where(hu_ok, w_hu * hu_ft + (1.0 - w_hu) * hc_ft, hc_ft).astype(np.float32)
 
-        # Downsample 50-ft horizon to 257x257 (dx = 250 ft -> 5x5 blocks) with crest preservation
+        # Downsample 50-ft horizon to 257x257 (dx = 250 ft -> 5x5 blocks) with crest preservation restricted to low coastal barriers
         from numpy.lib.stride_tricks import sliding_window_view
 
         h_pad = np.pad(horizon_50ft, ((2, 2), (2, 2)), mode="edge")
         h_sw = sliding_window_view(h_pad, (5, 5))[::5, ::5]
+        h_center = h_sw[:, :, 2, 2]
+        h_min = h_sw.min(axis=(2, 3))
         h_mean = h_sw.mean(axis=(2, 3))
         h_max = h_sw.max(axis=(2, 3))
-        h_crest = (h_max >= 2.0) & ((h_max - h_mean) >= 1.5)
-        lod0_grid = np.where(h_crest, 0.8 * h_max + 0.2 * h_mean, h_mean).astype(np.float32)
+        h_crest = (
+            (h_min < 6.0)
+            & (h_max >= 2.0)
+            & (h_max <= 20.0)
+            & ((h_max - h_mean) >= 1.5)
+        )
+        lod0_grid = np.where(
+            h_crest,
+            np.maximum(h_center, 0.8 * h_max + 0.2 * h_mean),
+            h_center,
+        ).astype(np.float32)
 
         # Overwrite LOD 1 interior nodes directly from high-res 3.125-ft Town Core master
         # using exact LOD1 bounds and 250-ft spacing (129 cols x 97 rows):
@@ -1746,11 +1772,26 @@ def main() -> None:
         sw_e0 = sliding_window_view(e_pad, (2 * half_px + 1, 2 * half_px + 1))[::step_px, ::step_px]
         sw_m0 = sliding_window_view(m_pad, (2 * half_px + 1, 2 * half_px + 1))[::step_px, ::step_px]
         # sw_e0 has shape (97, 129, 81, 81)
+        c0_center = sw_e0[:, :, half_px, half_px]
+        c0_min = sw_e0.min(axis=(2, 3))
         c0_mean = sw_e0.mean(axis=(2, 3))
         c0_max = sw_e0.max(axis=(2, 3))
         c0_blk = sw_m0.any(axis=(2, 3))
-        c0_crest = (c0_max >= 2.0) & ((c0_max - c0_mean) >= 1.25)
-        interior_250 = np.where(c0_blk, c0_max, np.where(c0_crest, 0.85 * c0_max + 0.15 * c0_mean, c0_mean)).astype(np.float32)
+        c0_crest = (
+            (c0_min < 6.0)
+            & (c0_max >= 2.0)
+            & (c0_max <= 20.0)
+            & ((c0_max - c0_mean) >= 1.25)
+        )
+        interior_250 = np.where(
+            c0_blk,
+            np.maximum(c0_center, c0_max),
+            np.where(
+                c0_crest,
+                np.maximum(c0_center, 0.85 * c0_max + 0.15 * c0_mean),
+                c0_center,
+            ),
+        ).astype(np.float32)
 
         ic0 = int(round((LOD1_SPEC["xMin"] - LOD0_SPEC["xMin"]) / 250.0))  # 64
         ir0 = int(round((LOD1_SPEC["zMin"] - LOD0_SPEC["zMin"]) / 250.0))  # 64
