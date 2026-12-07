@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T03:16:44.528782+00:00",
+  "crs": "EPSG:2249",
+  "originStatePlaneFtUS": {
+    "E0": 1013485.78,
+    "N0": 2846356.57
+  },
+  "verticalDatum": "NAVD88",
+  "file": "trees.bin",
+  "count": 7767,
+  "dtype": "int16",
+  "endianness": "little",
+  "strideBytes": 10,
+  "fields": [
+    "x",
+    "y_navd88",
+    "z",
+    "height_ft",
+    "species_code"
+  ],
+  "yUnits": "ft NAVD88 (integer feet, scale=1.0)",
+  "bounds": {
+    "xMin": -15842,
+    "xMax": 9833,
+    "zMin": -10726,
+    "zMax": 5259
+  },
+  "elevRangeNavd88Ft": [
+    6,
+    91
+  ],
+  "heightRangeFt": [
+    10,
+    46
+  ],
+  "speciesCounts": {
+    "0": 3675,
+    "1": 1270,
+    "2": 2324,
+    "3": 498
+  },
+  "speciesLegend": {
+    "0": {
+      "name": "Pitch Pine",
+      "latin": "Pinus rigida",
+      "foliage": "evergreen"
+    },
+    "1": {
+      "name": "American Beech / White Oak",
+      "latin": "Fagus grandifolia",
+      "foliage": "deciduous"
+    },
+    "2": {
+      "name": "Coastal Scrub Oak / Red Cedar",
+      "latin": "Quercus ilicifolia",
+      "foliage": "scrub"
+    },
+    "3": {
+      "name": "Village Shade Tree",
+      "latin": "Acer / Ulmus",
+      "foliage": "deciduous"
+    }
+  }
+}

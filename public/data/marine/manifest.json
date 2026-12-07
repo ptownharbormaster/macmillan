@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T05:28:56.881185+00:00",
+  "conventions": {
+    "crs": "EPSG:2249",
+    "originStatePlaneFtUS": {
+      "E0": 1013485.78,
+      "N0": 2846356.57
+    },
+    "axes": "+X = East (E - E0), +Y = Up (ft NAVD88), -Z = North (Z = -(N - N0))",
+    "verticalDatum": "NAVD88",
+    "verticalUnit": "ft",
+    "navd88InMlwFt": 4.95,
+    "mToFt": 3.280839895,
+    "rowOrder": "row 0 = zMin (Northmost edge), increasing toward zMax (Southmost edge)",
+    "colOrder": "col 0 = xMin (Westmost edge), increasing toward xMax (Eastmost edge)",
+    "cellSampling": "cell-centered: x(col) = xMin + (col + 0.5)*dx, z(row) = zMin + (row + 0.5)*dz"
+  },
+  "harborBathy": {
+    "file": "harbor_bathy.bin",
+    "dtype": "int16",
+    "endianness": "little",
+    "scaleFt": 0.02,
+    "offsetFt": 0.0,
+    "nodata": -32768,
+    "nx": 256,
+    "nz": 256,
+    "dx": 70.3125,
+    "dz": 70.3125,
+    "bounds": {
+      "xMin": -10000.0,
+      "xMax": 8000.0,
+      "zMin": -4000.0,
+      "zMax": 14000.0
+    },
+    "minFt": -155.23,
+    "maxFt": 96.41
+  },
+  "layers": {
+    "eelgrass": {
+      "file": "eelgrass.json",
+      "count": 4,
+      "totalAcres": 592.85
+    },
+    "navigation": {
+      "file": "navigation.json",
+      "navAidCount": 10,
+      "mooringFieldCount": 4,
+      "mooringCount": 104,
+      "fairwayCount": 5
+    }
+  }
+}

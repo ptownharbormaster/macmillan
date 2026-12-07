@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T03:16:40.421817+00:00",
+  "conventions": {
+    "crs": "EPSG:2249",
+    "originStatePlaneFtUS": {
+      "E0": 1013485.78,
+      "N0": 2846356.57
+    },
+    "axes": "+X = East (E - E0), +Y = Up (ft NAVD88), -Z = North (Z = -(N - N0))",
+    "verticalDatum": "NAVD88",
+    "verticalUnit": "ft",
+    "navd88InMlwFt": 4.95
+  },
+  "totalBuildings": 3282,
+  "rawMassGisBuildings": 3300,
+  "parcelJoinCount": 3231,
+  "parcelJoinRate": 0.9845,
+  "heroMasking": {
+    "macMillanPierZone": {
+      "pierS": [
+        0.0,
+        1350.0
+      ],
+      "eastOffset": [
+        -135.0,
+        400.0
+      ],
+      "excludedStructIds": [
+        "308864_867595",
+        "308875_867590",
+        "308884_867583",
+        "308895_867575",
+        "308909_867574",
+        "309056_867461",
+        "309094_867443"
+      ]
+    },
+    "heroLandmarksExcludedStructIds": [
+      "304026_868758",
+      "305887_870619",
+      "306180_870322",
+      "307544_867793",
+      "308137_867385",
+      "308206_864255",
+      "308301_866889",
+      "308548_867703",
+      "308638_867600",
+      "308897_867853",
+      "310240_865610"
+    ]
+  },
+  "landmarksFile": "landmarks.json",
+  "searchIndexFile": "search_index.json",
+  "searchIndexCount": 2086,
+  "neighborhoods": [
+    {
+      "id": "west_end",
+      "name": "West End",
+      "file": "west_end.json",
+      "count": 1269,
+      "bounds": {
+        "xMin": -4191.7,
+        "xMax": -1202.1,
+        "zMin": -1938.7,
+        "zMax": 5046.4
+      }
+    },
+    {
+      "id": "center",
+      "name": "Town Center & Harborfront",
+      "file": "center.json",
+      "count": 880,
+      "bounds": {
+        "xMin": -1198.5,
+        "xMax": 1797.5,
+        "zMin": -3627.3,
+        "zMax": 946.2
+      }
+    },
+    {
+      "id": "east_end",
+      "name": "East End",
+      "file": "east_end.json",
+      "count": 514,
+      "bounds": {
+        "xMin": 1814.0,
+        "xMax": 9937.1,
+        "zMin": -4633.0,
+        "zMax": -2166.7
+      }
+    },
+    {
+      "id": "upland",
+      "name": "Upland & Route 6 Corridor",
+      "file": "upland.json",
+      "count": 496,
+      "bounds": {
+        "xMin": -3957.8,
+        "xMax": 9944.7,
+        "zMin": -10615.4,
+        "zMax": -95.9
+      }
+    },
+    {
+      "id": "seashore",
+      "name": "Province Lands & Spits",
+      "file": "seashore.json",
+      "count": 123,
+      "bounds": {
+        "xMin": -16219.6,
+        "xMax": -1113.0,
+        "zMin": -10914.6,
+        "zMax": 10928.7
+      }
+    }
+  ]
+}
