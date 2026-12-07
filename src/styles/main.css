@@ -1582,3 +1582,48 @@ input[type="range"] {
   outline: none;
 }
 
+.marine-legend {
+  margin-top: 5px;
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.marine-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9px;
+  color: var(--text);
+}
+
+.marine-legend-note {
+  font-family: var(--font);
+  font-size: 9.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.marine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.marine-chip i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.grad-wave {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0f388f, #0aadbb, #73d93d, #f59414, #eb2424);
+}

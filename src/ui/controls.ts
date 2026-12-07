@@ -515,12 +515,29 @@ export function wireUIAndInteractions(params: {
     const waveChk = document.getElementById("chk-wave-exposure") as HTMLInputElement | null;
     if (waveChk) waveChk.checked = ms.waveExposureVisible;
 
+    const waveLegend = document.getElementById("marine-wave-legend");
+    if (waveLegend) {
+      waveLegend.style.display = ms.waveExposureVisible ? "flex" : "none";
+    }
+    const waveMaxLbl = document.getElementById("marine-wave-max-lbl");
+    if (waveMaxLbl) {
+      waveMaxLbl.textContent = `${ms.maxHarborHsFt.toFixed(1)}'`;
+    }
+
     const ukcLbl = document.getElementById("ukc-status-lbl");
     if (ukcLbl) {
-      ukcLbl.textContent =
-        ms.ukcDraftFt <= 0
-          ? "Off"
-          : `${ms.ukcDraftFt}' Draft · ${ms.marginalCount} Warn · ${ms.groundingCount} Grnd`;
+      ukcLbl.textContent = ms.ukcDraftFt <= 0 ? "Off" : `${ms.ukcDraftFt}' Draft`;
+    }
+    const ukcLegend = document.getElementById("marine-ukc-legend");
+    if (ukcLegend) {
+      ukcLegend.style.display = ms.ukcDraftFt > 0 ? "flex" : "none";
+    }
+    const ukcSummary = document.getElementById("marine-ukc-summary");
+    if (ukcSummary && ms.ukcDraftFt > 0) {
+      const cellAreaAcres = (70.3125 * 70.3125) / 43560;
+      const warnAcres = Math.round(ms.marginalCount * cellAreaAcres);
+      const grndAcres = Math.round(ms.groundingCount * cellAreaAcres);
+      ukcSummary.textContent = `UKC = depth − ${ms.ukcDraftFt}' draft · Shoals: ${warnAcres} ac warn · ${grndAcres} ac grnd`;
     }
     document
       .querySelectorAll<HTMLElement>("#ukc-draft-grid .mini-btn")

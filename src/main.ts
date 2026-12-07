@@ -133,6 +133,7 @@ async function bootstrap(): Promise<AppController> {
     createMarineOps({
       sceneCtx,
       water,
+      terrain,
       pierData,
       coastalStructures: coastalStructures.structures,
       labels,

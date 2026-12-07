@@ -25,7 +25,8 @@ import type {
   VesselFeedAdapter,
 } from "../core/types";
 import type { CoastalStructureRecord } from "../town/coastalStructures";
-import type { WaterSurfaceController } from "../town/waterShader";
+import type { TownTerrainController } from "../town/terrain";
+import { SHARED_DEPTH_GLSL, type WaterSurfaceController } from "../town/waterShader";
 import type { InspectorController } from "../ui/inspector";
 import type { LabelManager } from "../ui/labels";
 
@@ -80,11 +81,9 @@ const FT_TO_M = 0.3048;
 
 const WAVE_HEATMAP_VERTEX = /* glsl */ `
 uniform float uWaterLevel;
-varying vec2 vUv;
 varying vec3 vWorldPos;
 
 void main() {
-  vUv = uv;
   vec3 worldPos = (modelMatrix * vec4(position, 1.0)).xyz;
   worldPos.y = uWaterLevel + 0.42;
   vWorldPos = worldPos;
@@ -93,12 +92,16 @@ void main() {
 `;
 
 const WAVE_HEATMAP_FRAGMENT = /* glsl */ `
+${SHARED_DEPTH_GLSL}
+
 uniform sampler2D uWaveTex;
+uniform vec2 uGridMin;
+uniform vec2 uGridSpan;
+uniform float uWaterLevel;
 uniform float uMaxScaleHs;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 
-varying vec2 vUv;
 varying vec3 vWorldPos;
 
 vec3 waveRampColor(float hsFt) {
@@ -116,13 +119,25 @@ vec3 waveRampColor(float hsFt) {
 }
 
 void main() {
-  vec4 samp = texture2D(uWaveTex, vUv);
-  if (samp.b < 0.5) {
+  float seabed = sampleSeabedElev(vWorldPos.xz);
+  float waterDepth = uWaterLevel - seabed;
+  if (waterDepth <= 0.05) {
     discard;
   }
-  float hsFt = samp.r * 10.0;
+
+  vec2 uv = clamp((vWorldPos.xz - uGridMin) / uGridSpan, vec2(0.0), vec2(1.0));
+  vec4 samp = texture2D(uWaveTex, uv);
+  if (samp.b < 0.25) {
+    discard;
+  }
+  float hsFt = clamp((samp.r / max(samp.b, 0.25)) * 10.0, 0.0, 10.0);
   vec3 col = waveRampColor(hsFt);
-  float alpha = clamp(0.38 + smoothstep(0.3, 4.5, hsFt) * 0.36, 0.38, 0.74);
+
+  float shoreAlpha = smoothstep(0.05, 0.25, waterDepth);
+  float edgeDistX = min(vWorldPos.x - uGridMin.x, (uGridMin.x + uGridSpan.x) - vWorldPos.x);
+  float edgeDistZ = min(vWorldPos.z - uGridMin.y, (uGridMin.y + uGridSpan.y) - vWorldPos.z);
+  float edgeFade = smoothstep(0.0, 280.0, min(edgeDistX, edgeDistZ));
+  float alpha = clamp(0.38 + smoothstep(0.3, 4.5, hsFt) * 0.36, 0.38, 0.74) * shoreAlpha * edgeFade;
 
   float viewDist = length(cameraPosition - vWorldPos);
   float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * viewDist * viewDist);
@@ -135,38 +150,71 @@ void main() {
 `;
 
 const UKC_OVERLAY_VERTEX = /* glsl */ `
-attribute float aSeabedFt;
 uniform float uWaterLevel;
-varying vec2 vUv;
 varying vec3 vWorldPos;
 
 void main() {
-  vUv = uv;
   vec3 worldPos = (modelMatrix * vec4(position, 1.0)).xyz;
-  worldPos.y = max(uWaterLevel + 0.30, aSeabedFt + 0.35);
+  worldPos.y = uWaterLevel + 0.32;
   vWorldPos = worldPos;
   gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
 }
 `;
 
 const UKC_OVERLAY_FRAGMENT = /* glsl */ `
+${SHARED_DEPTH_GLSL}
+
 uniform sampler2D uUkcTex;
+uniform vec2 uGridMin;
+uniform vec2 uGridSpan;
+uniform float uWaterLevel;
+uniform float uDraftFt;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 
-varying vec2 vUv;
 varying vec3 vWorldPos;
 
 void main() {
-  vec4 samp = texture2D(uUkcTex, vUv);
-  if (samp.a < 0.05) {
+  if (uDraftFt <= 0.0) {
     discard;
   }
+
+  float seabed = sampleSeabedElev(vWorldPos.xz);
+  float waterDepth = uWaterLevel - seabed;
+  if (waterDepth <= 0.05) {
+    discard;
+  }
+
+  vec2 uv = clamp((vWorldPos.xz - uGridMin) / uGridSpan, vec2(0.0), vec2(1.0));
+  if (texture2D(uUkcTex, uv).r < 0.25) {
+    discard;
+  }
+
+  float ukc = waterDepth - uDraftFt;
+  vec3 cSafe = vec3(0.018, 0.500, 0.115);
+  vec3 cWarn = vec3(0.880, 0.340, 0.008);
+  vec3 cGrnd = vec3(0.840, 0.055, 0.055);
+
+  float tWarn = smoothstep(-0.15, 0.15, ukc);
+  float tSafe = smoothstep(1.85, 2.15, ukc);
+
+  vec3 col = mix(cGrnd, cWarn, tWarn);
+  col = mix(col, cSafe, tSafe);
+
+  float alpha = mix(0.68, 0.58, tWarn);
+  alpha = mix(alpha, 0.36, tSafe);
+
+  float shoreAlpha = smoothstep(0.05, 0.25, waterDepth);
+  float edgeDistX = min(vWorldPos.x - uGridMin.x, (uGridMin.x + uGridSpan.x) - vWorldPos.x);
+  float edgeDistZ = min(vWorldPos.z - uGridMin.y, (uGridMin.y + uGridSpan.y) - vWorldPos.z);
+  float edgeFade = smoothstep(0.0, 280.0, min(edgeDistX, edgeDistZ));
+  alpha *= shoreAlpha * edgeFade;
+
   float viewDist = length(cameraPosition - vWorldPos);
   float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * viewDist * viewDist);
-  vec3 col = mix(samp.rgb, uFogColor, clamp(fogFactor, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
-  gl_FragColor = vec4(col, samp.a);
+  gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -686,6 +734,7 @@ function buildDetailedVesselMesh(
 export async function createMarineOps(params: {
   sceneCtx: SceneContext;
   water: WaterSurfaceController;
+  terrain?: TownTerrainController;
   pierData: PierData;
   coastalStructures: CoastalStructureRecord[];
   labels: LabelManager;
@@ -697,6 +746,7 @@ export async function createMarineOps(params: {
   const {
     sceneCtx,
     water,
+    terrain,
     pierData,
     coastalStructures,
     labels,
@@ -870,6 +920,9 @@ export async function createMarineOps(params: {
   const fetchAccum = new Float32Array(count);
   const cellTrans = new Float32Array(count);
   const cellDepthFt = new Float32Array(count);
+  const marineConnectedMask = new Uint8Array(count);
+  const marineGpuMask = new Uint8Array(count);
+  const bfsQueue = new Int32Array(count);
 
   const waveTexBytes = new Uint8Array(count * 4);
   const waveTex = new THREE.DataTexture(
@@ -897,11 +950,97 @@ export async function createMarineOps(params: {
   ukcTex.flipY = false;
   ukcTex.wrapS = THREE.ClampToEdgeWrapping;
   ukcTex.wrapT = THREE.ClampToEdgeWrapping;
-  ukcTex.minFilter = THREE.NearestFilter;
-  ukcTex.magFilter = THREE.NearestFilter;
+  ukcTex.minFilter = THREE.LinearFilter;
+  ukcTex.magFilter = THREE.LinearFilter;
   ukcTex.generateMipmaps = false;
 
   const sharedSeabedUniforms = water.getSeabedUniforms();
+
+  // -------------------------------------------------------------------------
+  // Hydrological Ocean Connectivity Mask (excludes disconnected inland ponds)
+  // -------------------------------------------------------------------------
+  function recomputeMarineConnectedMask(W: number): void {
+    marineConnectedMask.fill(0);
+    let head = 0;
+    let tail = 0;
+
+    const trySeed = (r: number, c: number) => {
+      const idx = r * nx + c;
+      if (!marineConnectedMask[idx] && bathyNavd88[idx] <= -4.0 && bathyNavd88[idx] < W - 0.05) {
+        marineConnectedMask[idx] = 1;
+        bfsQueue[tail++] = idx;
+      }
+    };
+
+    for (let c = 0; c < nx; c++) {
+      trySeed(0, c);
+      trySeed(nz - 1, c);
+    }
+    for (let r = 0; r < nz; r++) {
+      trySeed(r, 0);
+      trySeed(r, nx - 1);
+    }
+
+    while (head < tail) {
+      const idx = bfsQueue[head++];
+      const r = (idx / nx) | 0;
+      const c = idx - r * nx;
+
+      if (r > 0) {
+        const nidx = idx - nx;
+        if (!marineConnectedMask[nidx] && bathyNavd88[nidx] < W - 0.05) {
+          marineConnectedMask[nidx] = 1;
+          bfsQueue[tail++] = nidx;
+        }
+      }
+      if (r + 1 < nz) {
+        const nidx = idx + nx;
+        if (!marineConnectedMask[nidx] && bathyNavd88[nidx] < W - 0.05) {
+          marineConnectedMask[nidx] = 1;
+          bfsQueue[tail++] = nidx;
+        }
+      }
+      if (c > 0) {
+        const nidx = idx - 1;
+        if (!marineConnectedMask[nidx] && bathyNavd88[nidx] < W - 0.05) {
+          marineConnectedMask[nidx] = 1;
+          bfsQueue[tail++] = nidx;
+        }
+      }
+      if (c + 1 < nx) {
+        const nidx = idx + 1;
+        if (!marineConnectedMask[nidx] && bathyNavd88[nidx] < W - 0.05) {
+          marineConnectedMask[nidx] = 1;
+          bfsQueue[tail++] = nidx;
+        }
+      }
+    }
+
+    marineGpuMask.set(marineConnectedMask);
+    for (let r = 0; r < nz; r++) {
+      for (let c = 0; c < nx; c++) {
+        const idx = r * nx + c;
+        if (marineConnectedMask[idx] || bathyNavd88[idx] < W - 0.05) {
+          continue;
+        }
+        let adj = false;
+        for (let dr = -1; dr <= 1 && !adj; dr++) {
+          const nr = r + dr;
+          if (nr < 0 || nr >= nz) continue;
+          for (let dc = -1; dc <= 1; dc++) {
+            const nc = c + dc;
+            if (nc >= 0 && nc < nx && marineConnectedMask[nr * nx + nc]) {
+              adj = true;
+              break;
+            }
+          }
+        }
+        if (adj) {
+          marineGpuMask[idx] = 1;
+        }
+      }
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Directional Fetch Raycast Wave Exposure Computation (< 5 ms)
@@ -914,7 +1053,7 @@ export async function createMarineOps(params: {
     for (let i = 0; i < count; i++) {
       const d = W - bathyNavd88[i];
       cellDepthFt[i] = d;
-      if (d <= 0.15) {
+      if (d <= 0.15 || !marineConnectedMask[i]) {
         cellTrans[i] = 0.0;
         continue;
       }
@@ -961,7 +1100,8 @@ export async function createMarineOps(params: {
       const stepDistFt = dx * Math.hypot(1, tFrac);
 
       const edgeOpenFetch = (r: number, c: number): number => {
-        if (cellDepthFt[r * nx + c] <= 0.15) return 0.0;
+        const idx = r * nx + c;
+        if (cellDepthFt[idx] <= 0.15 || !marineConnectedMask[idx]) return 0.0;
         const x = xMin + (c + 0.5) * dx;
         const z = zMin + (r + 0.5) * dz;
         // South / East open Atlantic & outer Cape Cod Bay vs West Bay
@@ -1023,14 +1163,9 @@ export async function createMarineOps(params: {
     let maxHs = 0;
     for (let i = 0; i < count; i++) {
       const dFt = cellDepthFt[i];
-      if (dFt <= 0.15) {
+      if (dFt <= 0.15 || !marineConnectedMask[i]) {
         hsGridFt[i] = 0;
         shelterGrid01[i] = 0.05;
-        const o = i * 4;
-        waveTexBytes[o] = 0;
-        waveTexBytes[o + 1] = 13;
-        waveTexBytes[o + 2] = 0;
-        waveTexBytes[o + 3] = 255;
         continue;
       }
 
@@ -1050,12 +1185,55 @@ export async function createMarineOps(params: {
       hsGridFt[i] = hsFt;
       shelterGrid01[i] = shelter;
       if (hsFt > maxHs) maxHs = hsFt;
+    }
 
-      const o = i * 4;
-      waveTexBytes[o] = Math.max(0, Math.min(255, Math.round((hsFt / 10.0) * 255)));
-      waveTexBytes[o + 1] = Math.max(12, Math.min(255, Math.round(shelter * 255)));
-      waveTexBytes[o + 2] = 255;
-      waveTexBytes[o + 3] = 255;
+    for (let r = 0; r < nz; r++) {
+      for (let c = 0; c < nx; c++) {
+        const i = r * nx + c;
+        const o = i * 4;
+        if (marineConnectedMask[i] && cellDepthFt[i] > 0.15) {
+          waveTexBytes[o] = Math.max(0, Math.min(255, Math.round((hsGridFt[i] / 10.0) * 255)));
+          waveTexBytes[o + 1] = Math.max(12, Math.min(255, Math.round(shelterGrid01[i] * 255)));
+          waveTexBytes[o + 2] = 255;
+          waveTexBytes[o + 3] = 255;
+        } else if (marineGpuMask[i]) {
+          let sumHs = 0;
+          let sumSh = 0;
+          let nWet = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            const nr = r + dr;
+            if (nr < 0 || nr >= nz) continue;
+            for (let dc = -1; dc <= 1; dc++) {
+              const nc = c + dc;
+              if (nc < 0 || nc >= nx) continue;
+              const nidx = nr * nx + nc;
+              if (marineConnectedMask[nidx] && cellDepthFt[nidx] > 0.15) {
+                sumHs += hsGridFt[nidx];
+                sumSh += shelterGrid01[nidx];
+                nWet++;
+              }
+            }
+          }
+          if (nWet > 0) {
+            const avgHs = sumHs / nWet;
+            const avgSh = sumSh / nWet;
+            waveTexBytes[o] = Math.max(0, Math.min(255, Math.round((avgHs / 10.0) * 255)));
+            waveTexBytes[o + 1] = Math.max(12, Math.min(255, Math.round(avgSh * 255)));
+            waveTexBytes[o + 2] = 255;
+            waveTexBytes[o + 3] = 255;
+          } else {
+            waveTexBytes[o] = 0;
+            waveTexBytes[o + 1] = 13;
+            waveTexBytes[o + 2] = 0;
+            waveTexBytes[o + 3] = 255;
+          }
+        } else {
+          waveTexBytes[o] = 0;
+          waveTexBytes[o + 1] = 13;
+          waveTexBytes[o + 2] = 0;
+          waveTexBytes[o + 3] = 255;
+        }
+      }
     }
 
     waveTex.needsUpdate = true;
@@ -1093,6 +1271,7 @@ export async function createMarineOps(params: {
   function recomputeUkcOverlay(): void {
     const draft = state.ukcDraftFt;
     const W = currentWaterLevel;
+    ukcMat.uniforms.uDraftFt.value = draft;
     ukcOverlayGroup.visible = draft > 0;
     sceneCtx.layers.setVisible("ukcOverlay", draft > 0);
     if (draft <= 0) {
@@ -1101,41 +1280,26 @@ export async function createMarineOps(params: {
       return;
     }
 
-    const dryCutoff = Math.max(W + 2.0, 5.5);
     let grounds = 0;
     let marginals = 0;
 
     for (let i = 0; i < count; i++) {
-      const bed = bathyNavd88[i];
       const o = i * 4;
-      if (bed > dryCutoff) {
-        ukcTexBytes[o] = 0;
-        ukcTexBytes[o + 1] = 0;
-        ukcTexBytes[o + 2] = 0;
-        ukcTexBytes[o + 3] = 0;
+      ukcTexBytes[o] = marineGpuMask[i] ? 255 : 0;
+      ukcTexBytes[o + 1] = marineConnectedMask[i] ? 255 : 0;
+      ukcTexBytes[o + 2] = 0;
+      ukcTexBytes[o + 3] = 255;
+
+      if (!marineConnectedMask[i]) {
         continue;
       }
-      const depth = W - bed;
+      const depth = W - bathyNavd88[i];
       const ukc = depth - draft;
       if (ukc >= 2.0) {
-        // Safe Green
-        ukcTexBytes[o] = 34;
-        ukcTexBytes[o + 1] = 197;
-        ukcTexBytes[o + 2] = 94;
-        ukcTexBytes[o + 3] = 135;
+        // Safe
       } else if (ukc > 0.0) {
-        // Marginal Amber
-        ukcTexBytes[o] = 245;
-        ukcTexBytes[o + 1] = 158;
-        ukcTexBytes[o + 2] = 11;
-        ukcTexBytes[o + 3] = 165;
         marginals++;
       } else {
-        // Grounding / Exposed Red
-        ukcTexBytes[o] = 239;
-        ukcTexBytes[o + 1] = 68;
-        ukcTexBytes[o + 2] = 68;
-        ukcTexBytes[o + 3] = 178;
         grounds++;
       }
     }
@@ -1191,11 +1355,12 @@ export async function createMarineOps(params: {
 
   const waveHeatMat = new THREE.ShaderMaterial({
     uniforms: {
+      ...sharedSeabedUniforms,
       uWaveTex: { value: waveTex },
+      uGridMin: { value: new THREE.Vector2(xMin, zMin) },
+      uGridSpan: { value: new THREE.Vector2(planeW, planeH) },
       uWaterLevel: { value: initialWaterLevelNAVD88 },
       uMaxScaleHs: { value: 4.0 },
-      uFogColor: sharedSeabedUniforms.uFogColor,
-      uFogDensity: sharedSeabedUniforms.uFogDensity,
     },
     vertexShader: WAVE_HEATMAP_VERTEX,
     fragmentShader: WAVE_HEATMAP_FRAGMENT,
@@ -1215,24 +1380,18 @@ export async function createMarineOps(params: {
   (waveHeatMesh.userData as ClickableUserData).noExport = true;
   waveExposureGroup.add(waveHeatMesh);
 
-  // 2. UKC Grounding Overlay Mesh (pre-baked seabed elevation attribute for zero GPU depth lookups)
-  const ukcPlaneGeo = new THREE.PlaneGeometry(planeW, planeH, 80, 80);
+  // 2. UKC Grounding Overlay Mesh (world-XZ LOD2/LOD1 seabed evaluation + marine mask)
+  const ukcPlaneGeo = new THREE.PlaneGeometry(planeW, planeH, 16, 16);
   ukcPlaneGeo.rotateX(-Math.PI / 2);
   ukcPlaneGeo.translate(planeCx, 0, planeCz);
-  {
-    const posAttr = ukcPlaneGeo.getAttribute("position") as THREE.BufferAttribute;
-    const seabeds = new Float32Array(posAttr.count);
-    for (let i = 0; i < posAttr.count; i++) {
-      seabeds[i] = sampleHarborBathyNAVD88(posAttr.getX(i), posAttr.getZ(i)) ?? -20.0;
-    }
-    ukcPlaneGeo.setAttribute("aSeabedFt", new THREE.BufferAttribute(seabeds, 1));
-  }
   const ukcMat = new THREE.ShaderMaterial({
     uniforms: {
+      ...sharedSeabedUniforms,
       uUkcTex: { value: ukcTex },
+      uGridMin: { value: new THREE.Vector2(xMin, zMin) },
+      uGridSpan: { value: new THREE.Vector2(planeW, planeH) },
       uWaterLevel: { value: initialWaterLevelNAVD88 },
-      uFogColor: sharedSeabedUniforms.uFogColor,
-      uFogDensity: sharedSeabedUniforms.uFogDensity,
+      uDraftFt: { value: 0 },
     },
     vertexShader: UKC_OVERLAY_VERTEX,
     fragmentShader: UKC_OVERLAY_FRAGMENT,
@@ -1673,7 +1832,8 @@ export async function createMarineOps(params: {
   function sampleLocation(x: number, z: number): MarineLocationSample {
     const bed = sampleHarborBathyNAVD88(x, z);
     const inBounds = bed !== null;
-    const seabedNavd88Ft = bed ?? -30.0;
+    const terrainBed = inBounds ? terrain?.sampleElevationNAVD88(x, z) ?? null : null;
+    const seabedNavd88Ft = terrainBed ?? bed ?? -30.0;
     const waterDepthFt = currentWaterLevel - seabedNavd88Ft;
     const { hs, shelter } = sampleHarborGrid(x, z);
     const draftFt = state.ukcDraftFt;
@@ -1840,6 +2000,7 @@ export async function createMarineOps(params: {
     currentWaterLevel = waterLevelNAVD88;
     waveHeatMat.uniforms.uWaterLevel.value = waterLevelNAVD88;
     ukcMat.uniforms.uWaterLevel.value = waterLevelNAVD88;
+    recomputeMarineConnectedMask(waterLevelNAVD88);
     recomputeWaveExposure();
     recomputeUkcOverlay();
     syncMooringsVertical(performance.now() * 0.001);
@@ -1948,6 +2109,7 @@ export async function createMarineOps(params: {
   }
 
   // Initial computation
+  recomputeMarineConnectedMask(currentWaterLevel);
   recomputeWaveExposure();
   recomputeUkcOverlay();
   syncMooringsVertical(0);
