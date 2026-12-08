@@ -83,6 +83,12 @@ docker run -d \
 
 The repository includes a root [`Dockerfile`](../Dockerfile) and [`.dockerignore`](../.dockerignore) so **Railway** automatically detects and builds the relay service cleanly instead of trying to run the static Vite frontend build (which stays on GitHub Pages via `.github/workflows/deploy-pages.yml`).
 
+> **Live Production Railway Instance:**
+> - **Relay Base URL:** `https://macmillan-production.up.railway.app`
+> - **Health Check:** `https://macmillan-production.up.railway.app/api/health`
+> - **Digital Twin (Live SSE):** `https://ptownharbormaster.github.io/macmillan/?relay=https://macmillan-production.up.railway.app`
+> - **QGIS Live Feeds:** `https://macmillan-production.up.railway.app/api/infra_points.geojson` and `.../api/infra_lines.geojson`
+
 > **Why there is no `railway.json`:** Railway deprecated legacy Config as Code (`railway.json` / `railway.toml`) for new services (hard cutoff `2027-01-01`). New Railway services use the auto-detected root `Dockerfile` configured in the Railway Dashboard (Option A) or Railway Infrastructure as Code `.railway/railway.ts` (Option B).
 
 ### Option A — Railway Dashboard (Zero CLI)

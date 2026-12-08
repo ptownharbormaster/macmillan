@@ -71,8 +71,8 @@ When the **MacMillan Pier Telemetry Relay** (`relay/server.mjs` or `relay/cloudf
 1. In QGIS, open **Layer → Data Source Manager… → Vector**.
 2. Set **Source Type** to **Protocol (HTTP(S), Cloud, etc.)** and set **Protocol Type** to **GeoJSON**.
 3. Enter your relay endpoint URLs (if `READ_AUTH_TOKEN` is configured, append `?token=<READ_AUTH_TOKEN>`):
-   - Points: `http://<relay-host>:8787/api/infra_points.geojson` (or `https://<worker-subdomain>.workers.dev/api/infra_points.geojson`)
-   - Lines: `http://<relay-host>:8787/api/infra_lines.geojson` (or `https://<worker-subdomain>.workers.dev/api/infra_lines.geojson`)
+   - Points (Production Railway): `https://macmillan-production.up.railway.app/api/infra_points.geojson` *(or local `http://<relay-host>:8787/api/infra_points.geojson` / Cloudflare `https://<worker-subdomain>.workers.dev/api/infra_points.geojson`)*
+   - Lines (Production Railway): `https://macmillan-production.up.railway.app/api/infra_lines.geojson` *(or local `http://<relay-host>:8787/api/infra_lines.geojson` / Cloudflare `https://<worker-subdomain>.workers.dev/api/infra_lines.geojson`)*
 4. Click **Add** to mount both live layers above `macmillan_pier_reference.geojson`.
 5. Apply the live status symbology to the live points layer:
    - Right-click **`infra_points`** (live protocol layer) → **Properties…** → **Symbology** → **Style** → **Load Style…** → select `gis/qgis/infra_points_live_status.qml` → **OK**.
