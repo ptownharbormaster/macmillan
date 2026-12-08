@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Phase 4B (#16) Verification Suite (pure Python 3 standard library):
+Phase 4B (#16) & Phase 4D Verification Suite (pure Python 3 standard library):
 Validates:
   - public/data/pier/infra_points.geojson
   - public/data/pier/infra_lines.geojson
   - public/data/pier/macmillan_pier_reference.geojson
-  - gis/qgis/infra_points.qml & gis/qgis/infra_lines.qml
+  - gis/qgis/infra_points.qml, gis/qgis/infra_points_live_status.qml & gis/qgis/infra_lines.qml
 """
 
 from __future__ import annotations
@@ -95,6 +95,27 @@ EXPECTED_QML_COLORS = {
     "ice": "34,211,238,255",
     "mechanical": "148,163,184,255",
 }
+
+EXPECTED_LIVE_STATUS_QML_COLORS = {
+    "alarm": "239,68,68,255",
+    "comm_lost": "234,88,12,255",
+    "not_working": "249,115,22,255",
+    "warning": "245,158,11,255",
+    "good": "34,197,94,255",
+    "unknown": "100,116,139,255",
+}
+
+LIVE_STATUS_REQUIRED_FIELDS = (
+    "live_status",
+    "live_alarm_msg",
+    "live_last_seen",
+    "live_updated_at",
+    "live_acknowledged",
+    "live_acknowledged_by",
+    "live_manual_override",
+    "live_manual_note",
+    "live_metrics_summary",
+)
 
 
 def _is_finite_number(val: Any) -> bool:
@@ -406,6 +427,87 @@ def validate_qml(path: Path, expected_geom_type: str, expected_asset_types: set[
     print(f"  {path.name}: valid QGIS 3.x XML, categorized colors, 'name' label & 4 ValueMaps [PASS]")
 
 
+def validate_live_status_qml(path: Path) -> None:
+    assert path.exists(), f"Missing live status QML file: {path}"
+    raw_text = path.read_text(encoding="utf-8")
+    assert "<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>" in raw_text, (
+        f"{path.name}: missing standard QGIS DOCTYPE header"
+    )
+    root = ET.fromstring(raw_text)
+    assert root.tag == "qgis", f"{path.name}: root tag must be <qgis>, got <{root.tag}>"
+    assert root.attrib.get("labelsEnabled") == "1", f"{path.name}: labelsEnabled must be '1'"
+
+    geom_el = root.find("./layerGeometryType")
+    assert geom_el is not None and geom_el.text == "0", (
+        f"{path.name}: expected <layerGeometryType>0</layerGeometryType>"
+    )
+
+    renderer = root.find("./renderer-v2")
+    assert renderer is not None, f"{path.name}: missing <renderer-v2>"
+    assert renderer.attrib.get("type") == "categorizedSymbol", (
+        f"{path.name}: renderer-v2 type must be 'categorizedSymbol'"
+    )
+    assert renderer.attrib.get("attr") == "live_status", (
+        f"{path.name}: renderer-v2 attr must be 'live_status'"
+    )
+
+    cat_symbols: dict[str, str] = {}
+    has_fallback_cat = False
+    for cat in renderer.findall("./categories/category"):
+        val = cat.attrib.get("value", "")
+        sym = cat.attrib.get("symbol", "")
+        if val == "":
+            has_fallback_cat = True
+            cat_symbols["__fallback__"] = sym
+        else:
+            cat_symbols[val] = sym
+
+    assert has_fallback_cat, f"{path.name}: missing fallback empty category value=''"
+
+    sym_colors: dict[str, str] = {}
+    for sym in renderer.findall("./symbols/symbol"):
+        sname = sym.attrib.get("name", "")
+        for opt in sym.findall("./layer/Option/Option"):
+            if opt.attrib.get("name") in ("color", "line_color"):
+                sym_colors[sname] = opt.attrib.get("value", "")
+
+    assert cat_symbols.get("__fallback__") in sym_colors, (
+        f"{path.name}: fallback category symbol missing in <symbols>"
+    )
+
+    for status_name, expected_rgba in EXPECTED_LIVE_STATUS_QML_COLORS.items():
+        assert status_name in cat_symbols, (
+            f"{path.name}: missing category for live_status='{status_name}'"
+        )
+        sym_name = cat_symbols[status_name]
+        assert sym_colors.get(sym_name) == expected_rgba, (
+            f"{path.name}: live_status '{status_name}' color={sym_colors.get(sym_name)!r} != {expected_rgba!r}"
+        )
+
+    text_style = root.find("./labeling/settings/text-style")
+    assert text_style is not None and text_style.attrib.get("fieldName") == "name", (
+        f"{path.name}: labeling text-style must have fieldName='name'"
+    )
+
+    fields_by_name: dict[str, ET.Element] = {}
+    for field_el in root.findall("./fieldConfiguration/field"):
+        fname = field_el.attrib.get("name", "")
+        if fname:
+            fields_by_name[fname] = field_el
+
+    for req_live in LIVE_STATUS_REQUIRED_FIELDS:
+        assert req_live in fields_by_name, f"{path.name}: missing <field name='{req_live}'>"
+
+    live_status_vals = _extract_valuemap_values(fields_by_name["live_status"])
+    assert live_status_vals == set(EXPECTED_LIVE_STATUS_QML_COLORS.keys()), (
+        f"{path.name}: ValueMap for 'live_status' mismatch: {live_status_vals}"
+    )
+
+    print(
+        f"  {path.name}: valid QGIS 3.x XML, categorized live_status colors (6 + fallback), 'name' label & 9 live fields [PASS]"
+    )
+
+
 def main() -> int:
     print("=== 1. MacMillan Pier Reference GeoJSON ===")
     validate_reference_geojson()
@@ -416,13 +518,19 @@ def main() -> int:
     print("\n=== 3. QGIS 3.x Style Companion Bundle (.qml & README) ===")
     validate_qml(QGIS_DIR / "infra_points.qml", "0", VALID_POINT_TYPES)
     validate_qml(QGIS_DIR / "infra_lines.qml", "1", VALID_LINE_TYPES)
+    validate_live_status_qml(QGIS_DIR / "infra_points_live_status.qml")
     readme_path = QGIS_DIR / "README.md"
     assert readme_path.exists() and readme_path.stat().st_size > 200, "Missing or empty gis/qgis/README.md"
+    readme_txt = readme_path.read_text(encoding="utf-8")
+    assert "infra_points_live_status.qml" in readme_txt and "api/infra_points.geojson" in readme_txt, (
+        "gis/qgis/README.md missing live GeoJSON feed instructions"
+    )
     print(f"  {readme_path.name}: {readme_path.stat().st_size:,} bytes [PASS]")
 
-    print("\nALL PHASE 4B PIER INFRASTRUCTURE GIS VERIFICATION CHECKS PASSED!")
+    print("\nALL PHASE 4B & PHASE 4D PIER INFRASTRUCTURE GIS VERIFICATION CHECKS PASSED!")
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
+

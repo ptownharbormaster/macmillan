@@ -213,6 +213,7 @@ export function createAlertsHud(params: {
       <div class="ah-title-wrap">
         <span class="ah-dot" id="ah-dot"></span>
         <span class="ah-title" id="ah-title">Pier Systems: All Normal</span>
+        <span class="ah-feed-pill" id="ah-feed-pill" style="display:none"></span>
         <span class="ah-badge ok" id="ah-badge">(0/0)</span>
       </div>
       <button type="button" class="icon-btn ah-toggle-btn" id="ah-toggle" title="Collapse / expand pier alerts" aria-expanded="false">▸</button>
@@ -229,6 +230,7 @@ export function createAlertsHud(params: {
   const headEl = el.querySelector<HTMLElement>("#ah-head")!;
   const dotEl = el.querySelector<HTMLElement>("#ah-dot")!;
   const titleEl = el.querySelector<HTMLElement>("#ah-title")!;
+  const feedPillEl = el.querySelector<HTMLElement>("#ah-feed-pill")!;
   const badgeEl = el.querySelector<HTMLElement>("#ah-badge")!;
   const toggleBtn = el.querySelector<HTMLButtonElement>("#ah-toggle")!;
   const filtersEl = el.querySelector<HTMLElement>("#ah-filters")!;
@@ -277,6 +279,32 @@ export function createAlertsHud(params: {
 
   function render(): void {
     const summary = alerts.getSummary();
+    const feed = alerts.getFeedStatus();
+    if (!feed.isLive) {
+      feedPillEl.style.display = "none";
+      feedPillEl.textContent = "";
+      feedPillEl.className = "ah-feed-pill";
+      feedPillEl.removeAttribute("title");
+    } else {
+      feedPillEl.style.display = "inline-flex";
+      if (feed.mode === "live_sse") {
+        feedPillEl.textContent = "LIVE";
+        feedPillEl.className = "ah-feed-pill live";
+      } else if (feed.mode === "live_poll") {
+        feedPillEl.textContent = "POLL";
+        feedPillEl.className = "ah-feed-pill poll";
+      } else if (feed.mode === "connecting") {
+        feedPillEl.textContent = "CONN";
+        feedPillEl.className = "ah-feed-pill poll";
+      } else {
+        feedPillEl.textContent = "ERR";
+        feedPillEl.className = "ah-feed-pill err";
+      }
+      feedPillEl.title = feed.lastError
+        ? `${feed.sourceName}: ${feed.lastError}`
+        : feed.sourceName;
+    }
+
     const criticalCount =
       summary.alarmCount + summary.commLostCount + summary.notWorkingCount;
     const unackedCount = summary.unacknowledgedCount;
