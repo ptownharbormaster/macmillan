@@ -1,0 +1,7 @@
+*
+!relay/
+!relay/**
+relay/data/
+relay/.env
+!public/data/pier/infra_points.geojson
+!public/data/pier/infra_lines.geojson

@@ -15,7 +15,8 @@ Built strictly with **Web-Standard APIs** (`Request`, `Response`, `ReadableStrea
 | `relay/server.mjs` | Standalone Node.js 22 HTTP + SSE bridge (`startRelayServer`) with periodic watchdog timer |
 | `relay/cloudflare/worker.mjs` | Cloudflare Worker entrypoint (`fetch` + `scheduled` cron watchdog) backed by KV |
 | `relay/cloudflare/wrangler.toml` | Cloudflare Wrangler configuration (`INFRA_KV`, 5-minute cron trigger, vars) |
-| `relay/Dockerfile` | Lightweight `node:22-alpine` container image |
+| `Dockerfile` / `relay/Dockerfile` | Lightweight `node:22-alpine` container image (auto-detected by Railway at repo root) |
+| `.dockerignore` | Limits Docker/Railway build context to `relay/` and static pier GeoJSON registries |
 | `relay/.env.example` | Environment variable template |
 
 ---
@@ -55,9 +56,11 @@ State is persisted atomically to `relay/data/state.json` (ignored by Git via `.g
 
 ## 4. Running with Docker
 
-Build from the **repository root** so `public/data/pier/` and `relay/` are both included in the build context:
+Build from the **repository root** (`.dockerignore` shrinks build context to `relay/` and the two `infra_*.geojson` files):
 
 ```bash
+docker build -t macmillan-pier-relay .
+# Or equivalently using relay/Dockerfile:
 docker build -f relay/Dockerfile -t macmillan-pier-relay .
 ```
 
@@ -76,7 +79,67 @@ docker run -d \
 
 ---
 
-## 5. Deploying to Cloudflare Workers
+## 5. Deploying to Railway
+
+The repository includes a root [`Dockerfile`](../Dockerfile) and [`.dockerignore`](../.dockerignore) so **Railway** automatically detects and builds the relay service cleanly instead of trying to run the static Vite frontend build (which stays on GitHub Pages via `.github/workflows/deploy-pages.yml`).
+
+> **Why there is no `railway.json`:** Railway deprecated legacy Config as Code (`railway.json` / `railway.toml`) for new services (hard cutoff `2027-01-01`). New Railway services use the auto-detected root `Dockerfile` configured in the Railway Dashboard (Option A) or Railway Infrastructure as Code `.railway/railway.ts` (Option B).
+
+### Option A — Railway Dashboard (Zero CLI)
+
+1. In Railway, choose **New Project → Deploy from GitHub Repo** and select `ptownharbormaster/macmillan` (Railway auto-detects the root `Dockerfile`).
+2. Under **Service → Settings → Build → Watch Paths**, set:
+   - `relay/**`
+   - `public/data/pier/infra_points.geojson`
+   - `public/data/pier/infra_lines.geojson`
+   - `Dockerfile`
+   *(Prevents frontend/UI commits from redeploying the relay.)*
+3. Under **Service → Settings → Deploy → Healthcheck Path**, set `/api/health`.
+4. Under **Service → Volumes → Add Volume**, set mount path to `/app/relay/data` (matches `RELAY_DATA_FILE=/app/relay/data/state.json` so staff overrides, notes, and audit history persist across redeploys).
+5. Under **Service → Variables**, generate and set strong random tokens (`openssl rand -hex 24`):
+   - `INGEST_TOKEN` — used by `pilot/edge-bridge` and hardware webhooks
+   - `STAFF_TOKEN` — entered by Harbormaster staff in the 3D Digital Twin to acknowledge alarms or save manual overrides
+   - Optional: `NOTIFY_WEBHOOK_URL`, `READ_AUTH_TOKEN`
+   *(Note: Railway injects `PORT` automatically and `relay/server.mjs` binds `0.0.0.0:$PORT`.)*
+6. Under **Service → Settings → Networking → Generate Domain**, copy `https://<your-service>.up.railway.app`:
+   - Connect from the Digital Twin (**Tools → Pier Infrastructure & Alerts → Live Telemetry Relay**) or open `?relay=https://<your-service>.up.railway.app`.
+   - Load live QGIS feeds from `https://<your-service>.up.railway.app/api/infra_points.geojson` and `.../api/infra_lines.geojson`.
+
+### Option B — Railway Infrastructure as Code (`.railway/railway.ts`)
+
+If managing the Railway project via `railway` CLI (`npm install railway` + `railway config apply`), use:
+
+```ts
+import { defineRailway, preserve, project, service, volume } from "railway/iac";
+
+export default defineRailway(() => {
+  const relayData = volume("macmillan-relay-data", { sizeMB: 512 });
+  const relay = service("macmillan-relay", {
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "Dockerfile",
+      watchPatterns: [
+        "relay/**",
+        "public/data/pier/infra_points.geojson",
+        "public/data/pier/infra_lines.geojson",
+        "Dockerfile",
+      ],
+    },
+    deploy: { healthcheckPath: "/api/health" },
+    env: {
+      INGEST_TOKEN: preserve(),
+      STAFF_TOKEN: preserve(),
+    },
+    volumeMounts: { "/app/relay/data": relayData },
+  });
+
+  return project("macmillan-pier-relay", { resources: [relay, relayData] });
+});
+```
+
+---
+
+## 6. Deploying to Cloudflare Workers
 
 1. Create the KV namespace from `relay/cloudflare/`:
 
@@ -106,7 +169,7 @@ npx wrangler deploy
 
 ---
 
-## 6. HTTP & SSE API Reference (`curl` Examples)
+## 7. HTTP & SSE API Reference (`curl` Examples)
 
 ### Health & Status
 
