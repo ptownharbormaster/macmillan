@@ -38,6 +38,10 @@ import {
   type MarineOpsController,
 } from "../sim/marineOps";
 import type { EmergencyRoutingController } from "../sim/routing";
+import type {
+  FaultScenarioId,
+  InfraAlertsController,
+} from "../sim/infraAlerts";
 import type { PierInfraController } from "../sim/pierInfra";
 import type { SolarAnalysisController } from "../sim/solarAnalysis";
 import type { TownXrayController } from "../sim/townXray";
@@ -95,6 +99,7 @@ export interface AppController {
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
   pierInfra: PierInfraController;
+  infraAlerts: InfraAlertsController;
   roiExport: RoiExporterController;
   boardMode: BoardModeController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
@@ -130,6 +135,7 @@ export function wireUIAndInteractions(params: {
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
   pierInfra: PierInfraController;
+  infraAlerts: InfraAlertsController;
   roiExport: RoiExporterController;
   preBoard: PreBoardConfig;
 }): AppController {
@@ -156,6 +162,7 @@ export function wireUIAndInteractions(params: {
     routing,
     townXray,
     pierInfra,
+    infraAlerts,
     roiExport,
     preBoard,
   } = params;
@@ -610,6 +617,7 @@ export function wireUIAndInteractions(params: {
     pier.updateWaterAndFloats(valNAVD88);
     water.setWaterLevel(valNAVD88);
     marineOps.setWaterLevel(valNAVD88);
+    infraAlerts.onTideChanged(valNAVD88);
     renderTideUI();
     renderMarineOpsUI();
     void floodEngine
@@ -646,6 +654,7 @@ export function wireUIAndInteractions(params: {
     pier.updateWaterAndFloats(nextWater);
     water.setWaterLevel(nextWater);
     marineOps.setWaterLevel(nextWater);
+    infraAlerts.onTideChanged(nextWater);
     renderTideUI();
     renderMarineOpsUI();
 
@@ -1111,6 +1120,18 @@ export function wireUIAndInteractions(params: {
     }
   });
 
+  document.getElementById("fault-sim-grid")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-fault-scenario]");
+    const scenario = btn?.dataset.faultScenario as FaultScenarioId | undefined;
+    if (!scenario) return;
+    infraAlerts.triggerScenario(scenario);
+    document
+      .querySelectorAll<HTMLElement>("#fault-sim-grid [data-fault-scenario]")
+      .forEach((b) =>
+        b.classList.toggle("active", scenario !== "reset_all" && b === btn)
+      );
+  });
+
   document.getElementById("water-op")?.addEventListener("input", (e) => {
     const v = parseFloat((e.target as HTMLInputElement).value);
     state.waterOpacity = v;
@@ -1126,7 +1147,40 @@ export function wireUIAndInteractions(params: {
     document.getElementById("drawer")?.classList.remove("collapsed");
   });
 
+  let layoutObserversAttached = false;
+  function attachLayoutObservers(): void {
+    if (layoutObserversAttached) return;
+    layoutObserversAttached = true;
+    const tb = document.querySelector(".topbar");
+    const dr = document.getElementById("drawer");
+    const sc = document.getElementById("impact-scorecard");
+    const inspEl = document.getElementById("inspector");
+    const dockEl = document.getElementById("board-nav-dock");
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => {
+        syncLayoutOffsets();
+      });
+      if (tb) ro.observe(tb);
+      if (dr) ro.observe(dr);
+      if (sc) ro.observe(sc);
+      if (inspEl) ro.observe(inspEl);
+      if (dockEl) ro.observe(dockEl);
+    }
+    if (typeof MutationObserver !== "undefined") {
+      const mo = new MutationObserver(() => {
+        syncLayoutOffsets();
+      });
+      if (dr) mo.observe(dr, { attributes: true, attributeFilter: ["class"] });
+      if (sc) mo.observe(sc, { attributes: true, attributeFilter: ["class", "style"] });
+      if (inspEl) mo.observe(inspEl, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (document.fonts && typeof document.fonts.ready?.then === "function") {
+      document.fonts.ready.then(() => syncLayoutOffsets()).catch(() => {});
+    }
+  }
+
   function syncLayoutOffsets(): void {
+    attachLayoutObservers();
     const isBoard = document.body.classList.contains("board-mode");
     const isAnnotate = document.body.classList.contains("annotate-mode");
     if (isAnnotate) {
@@ -1143,6 +1197,7 @@ export function wireUIAndInteractions(params: {
     const measureHud = document.getElementById("measure-hud");
     const dock = document.getElementById("board-nav-dock");
     const viewsPopover = document.getElementById("board-views-popover");
+    const alertsHudEl = document.getElementById("pier-alerts-hud");
 
     if (drawer) drawer.style.top = `${topOffset}px`;
     if (insp) {
@@ -1159,6 +1214,48 @@ export function wireUIAndInteractions(params: {
         measureHud.style.top = "";
         measureHud.style.bottom = "";
       }
+    }
+
+    if (alertsHudEl) {
+      const drawerCollapsed = drawer?.classList.contains("collapsed") ?? false;
+      const drawerW = drawer ? drawer.getBoundingClientRect().width : isBoard ? 392 : 288;
+      const hudLeft = drawerCollapsed
+        ? isBoard
+          ? 24
+          : 14
+        : Math.round((isBoard ? 24 : 10) + drawerW + 12);
+      const hudTop = drawerCollapsed ? topOffset + (isBoard ? 52 : 44) : topOffset;
+      const inspOpen = Boolean(insp && insp.classList.contains("open"));
+      const inspRect = inspOpen && insp ? insp.getBoundingClientRect() : null;
+      const rightLimit =
+        inspRect && inspRect.width > 0
+          ? inspRect.left - 12
+          : window.innerWidth - (isBoard ? 436 : 344);
+      const maxW = Math.min(
+        isBoard ? 368 : 326,
+        Math.max(220, Math.round(rightLimit - hudLeft))
+      );
+      const scEl = document.getElementById("impact-scorecard");
+      const bottomCandidates: number[] = [];
+      for (const el of [scEl, dock]) {
+        if (!el) continue;
+        const st = getComputedStyle(el);
+        if (st.display === "none" || st.visibility === "hidden") continue;
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.top > hudTop + 100) {
+          bottomCandidates.push(r.top);
+        }
+      }
+      const bottomLimit =
+        bottomCandidates.length > 0
+          ? Math.min(...bottomCandidates)
+          : window.innerHeight - (isBoard ? 160 : 100);
+      const maxH = Math.max(120, Math.round(bottomLimit - hudTop - 10));
+
+      alertsHudEl.style.top = `${hudTop}px`;
+      alertsHudEl.style.left = `${hudLeft}px`;
+      alertsHudEl.style.maxWidth = `${maxW}px`;
+      alertsHudEl.style.maxHeight = `${maxH}px`;
     }
 
     if (dock) {
@@ -1288,6 +1385,7 @@ export function wireUIAndInteractions(params: {
     routing,
     townXray,
     pierInfra,
+    infraAlerts,
     roiExport,
     boardMode,
     applyTideNAVD88,
