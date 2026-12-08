@@ -1654,18 +1654,7 @@ export function buildMacMillanPier(
       layerGroups.buildings.add(shed, sroof);
     }
 
-    // T-Head East End Storage Containers & Ice/Tool Shed
-    const matConex = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
-    [
-      [295, 1235, 20, 9, 8],
-      [322, 1235, 20, 9, 8],
-      [260, 1234, 14, 9, 10],
-    ].forEach(([cx, cz, w, h, d]) => {
-      const bx = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matConex);
-      bx.position.set(cx, 16.8 + h * 0.5, cz);
-      bx.castShadow = true;
-      layerGroups.buildings.add(bx);
-    });
+    // T-Head East End Storage Containers & Ice Machine are now driven by GeoJSON `pierInfra` layer.
   }
 
   // -------------------------------------------------------------------------
@@ -1733,42 +1722,15 @@ export function buildMacMillanPier(
   }
 
   // -------------------------------------------------------------------------
-  // 8. Cranes, Light Poles, Substations & Night Illumination
+  // 8. Light Poles & Night Illumination (Cranes & Substations driven by pierInfra)
   // -------------------------------------------------------------------------
   {
-    const matYellow = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      roughness: 0.45,
-      metalness: 0.35,
-    });
     const matPole = new THREE.MeshStandardMaterial({
       color: 0x475569,
       metalness: 0.5,
       roughness: 0.5,
     });
     const matBulb = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
-
-    [
-      [74, 16.6, 665, 0.3],
-      [79, 16.6, 1036, 0.0],
-      [275, 16.8, 1224, -Math.PI / 2],
-    ].forEach(([x, y, z, rot]) => {
-      const cg = new THREE.Group();
-      cg.position.set(x, y, z);
-      cg.rotation.y = rot;
-      const mast = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.65, 0.8, 14, 10),
-        matYellow
-      );
-      mast.position.y = 7;
-      mast.castShadow = true;
-      const jib = new THREE.Mesh(new THREE.BoxGeometry(14, 0.8, 0.8), matYellow);
-      jib.position.set(6, 13.8, 0);
-      jib.rotation.z = 0.14;
-      jib.castShadow = true;
-      cg.add(mast, jib);
-      layerGroups.utilities.add(cg);
-    });
 
     [
       [78, 1055],
@@ -1795,20 +1757,6 @@ export function buildMacMillanPier(
       b.position.set(lx, 34.8, lz);
       layerGroups.utilities.add(p, b);
     }
-
-    [
-      [55, 580],
-      [74, 1015],
-      [74, 1140],
-      [180, 1245],
-    ].forEach(([x, z]) => {
-      const sub = new THREE.Mesh(
-        new THREE.BoxGeometry(4, 5, 4),
-        new THREE.MeshStandardMaterial({ color: 0x64748b })
-      );
-      sub.position.set(x, 19.0, z);
-      layerGroups.utilities.add(sub);
-    });
   }
 
   // -------------------------------------------------------------------------

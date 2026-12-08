@@ -8,6 +8,7 @@ import { buildMacMillanPier } from "./pier/buildMacMillanPier";
 import { createFloodEngine } from "./sim/floodEngine";
 import { createMarineOps, type MarineOpsController } from "./sim/marineOps";
 import { createEmergencyRoutingEngine } from "./sim/routing";
+import { createPierInfraController } from "./sim/pierInfra";
 import { createSolarAnalysis } from "./sim/solarAnalysis";
 import { createTownXrayController } from "./sim/townXray";
 import {
@@ -217,6 +218,44 @@ async function bootstrap(): Promise<AppController> {
     labels,
   });
 
+  const pierInfra = await createPierInfraController({
+    sceneCtx,
+    pier,
+    floodEngine,
+    inspector,
+  });
+
+  const syncInfraSearch = () => {
+    search.setDynamicEntries(
+      "pierInfra",
+      pierInfra.getAssets().map((asset) => {
+        const pos = pierInfra.getAssetWorldPosition(asset.assetId);
+        const x = pos ? pos.x : asset.centerTown[0];
+        const y = pos ? pos.y : asset.centerTown[1];
+        const z = pos ? pos.z : asset.centerTown[2];
+        return {
+          entry: [
+            `infra:${asset.assetId}`,
+            asset.name,
+            `${asset.system.toUpperCase()} · ${asset.assetType.replace(/_/g, " ")} · ${asset.mount.replace(/_/g, " ")}`,
+            x,
+            y,
+            z,
+            "MacMillan Pier",
+          ],
+          onSelect: () => {
+            const cur = pierInfra.getAssetById(asset.assetId);
+            if (cur) {
+              inspector.open({ inspKey: "pierInfra", customData: cur }, getAppCtx());
+            }
+          },
+        };
+      })
+    );
+  };
+  syncInfraSearch();
+  pierInfra.onAssetsChanged(syncInfraSearch);
+
   const roiExport = createRoiExporter({
     sceneCtx,
     pier,
@@ -227,6 +266,7 @@ async function bootstrap(): Promise<AppController> {
     roadsAndCanopy,
     viewshed,
     townXray,
+    pierInfra,
   });
 
   app = wireUIAndInteractions({
@@ -251,6 +291,7 @@ async function bootstrap(): Promise<AppController> {
     viewshed,
     routing,
     townXray,
+    pierInfra,
     roiExport,
     preBoard,
   });

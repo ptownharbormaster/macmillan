@@ -414,13 +414,7 @@ export function createTownXrayController(params: {
       z: -45,
       specs: "Duplex Vacuum Skid · 2× 50 HP Pumps · Standby Gen",
     },
-    {
-      id: "ps_pier",
-      name: "MacMillan Pier Headworks Pump Vault",
-      x: -260,
-      z: 215,
-      specs: "Marine Grinder Lift Vault · 6\" Force Main",
-    },
+    // MacMillan Pier Headworks Pump Vault (`sewer-vault-headworks`) is now owned by GeoJSON `pierInfra` layer.
     {
       id: "ps_west_end",
       name: "West End Vacuum Lift Station",

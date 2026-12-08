@@ -6,6 +6,7 @@ import type { SceneContext } from "../core/scene";
 import type { ClickableUserData } from "../core/types";
 import type { MacMillanPierBuild } from "../pier/buildMacMillanPier";
 import type { TownXrayController } from "../sim/townXray";
+import type { PierInfraController } from "../sim/pierInfra";
 import type { ViewshedAndMassingController } from "../sim/viewshed";
 import type { TownBuildingsController } from "../town/buildings";
 import type { CoastalStructuresController } from "../town/coastalStructures";
@@ -371,6 +372,7 @@ export function createRoiExporter(params: {
   roadsAndCanopy: RoadsAndCanopyController;
   viewshed: ViewshedAndMassingController;
   townXray: TownXrayController;
+  pierInfra?: PierInfraController;
 }): RoiExporterController {
   const {
     sceneCtx,
@@ -382,6 +384,7 @@ export function createRoiExporter(params: {
     roadsAndCanopy,
     viewshed,
     townXray,
+    pierInfra,
   } = params;
 
   const panelEl = document.getElementById("roi-export-panel");
@@ -571,6 +574,13 @@ export function createRoiExporter(params: {
     // 6. Underground X-Ray Utilities (when visible)
     if (isVisibleInTree(townXray.group)) {
       addFromContainer(townXray.group, "Town_Underground_XRay", {
+        stripTexture: true,
+      });
+    }
+
+    // 6b. GeoJSON Pier Infrastructure (when visible)
+    if (pierInfra && isVisibleInTree(pierInfra.group)) {
+      addFromContainer(pierInfra.group, "MacMillan_Pier_Infra", {
         stripTexture: true,
       });
     }

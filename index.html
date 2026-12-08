@@ -436,7 +436,8 @@
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="watersheet" checked><span class="swatch" style="background:#facc15"></span>54' Grid &amp; 10' Buffers (2026)</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="buildings" checked><span class="swatch" style="background:#ef4444"></span>Buildings, 16m &amp; Trap Sheds</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ferry" checked><span class="swatch" style="background:#38bdf8"></span>Ferry Barge &amp; 40' Pavilion</span></label>
-        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="utilities" checked><span class="swatch" style="background:#f59e0b"></span>Cranes, Lights &amp; Utilities</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="utilities" checked><span class="swatch" style="background:#f59e0b"></span>Pier Lighting</span></label>
+        <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="pierInfra" checked><span class="swatch" style="background:#eab308"></span>Pier Infrastructure &amp; Utilities</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="vessels" checked><span class="swatch" style="background:#f8fafc"></span>Representative Vessels</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsBathy" checked><span class="swatch" style="background:#14b8a6"></span>CCS 2025 50cm Bathymetry</span></label>
         <label class="chk"><span class="chk-left"><input type="checkbox" data-layer="ccsVectors"><span class="swatch" style="background:#22c55e"></span>CCS Eelgrass &amp; Sonar Targets</span></label>
@@ -494,6 +495,22 @@
           <button class="action-btn" id="btn-roi-obj" type="button">⬇ Export .OBJ</button>
         </div>
         <div class="sub-readout" id="roi-export-status">Select ROI scope and format (.glb / .obj)</div>
+      </div>
+
+      <!-- Pier Infrastructure GIS & Alerts Tools -->
+      <div class="subpanel" id="pier-infra-tools-subpanel" style="margin-top:9px">
+        <div class="subpanel-head">
+          <span>Pier Infrastructure &amp; Alerts</span>
+        </div>
+        <div class="xray-import-row">
+          <label class="action-btn file-btn" for="input-infra-geojson">📂 Load Infra GeoJSON</label>
+          <input type="file" id="input-infra-geojson" accept=".geojson,.json" hidden>
+        </div>
+        <div class="tool-row" style="margin-top:5px">
+          <button class="action-btn" id="btn-infra-export-pts" type="button">⬇ Export Points</button>
+          <button class="action-btn" id="btn-infra-export-lines" type="button">⬇ Export Lines</button>
+        </div>
+        <div class="sub-readout" id="infra-geojson-status">Pier GeoJSON registry (EPSG:4326)</div>
       </div>
 
       <!-- Board & Display Profile -->

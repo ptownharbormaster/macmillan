@@ -17,6 +17,7 @@ import type {
   LandmarkRecord,
   MarineWindPresetId,
   PierData,
+  PierInfraAsset,
   ScenarioId,
   VisualizationMode,
   WeatherKind,
@@ -37,6 +38,7 @@ import {
   type MarineOpsController,
 } from "../sim/marineOps";
 import type { EmergencyRoutingController } from "../sim/routing";
+import type { PierInfraController } from "../sim/pierInfra";
 import type { SolarAnalysisController } from "../sim/solarAnalysis";
 import type { TownXrayController } from "../sim/townXray";
 import type { ViewshedAndMassingController } from "../sim/viewshed";
@@ -92,6 +94,7 @@ export interface AppController {
   viewshed: ViewshedAndMassingController;
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
+  pierInfra: PierInfraController;
   roiExport: RoiExporterController;
   boardMode: BoardModeController;
   applyTideNAVD88: (valNAVD88: number, labelName?: string | null) => void;
@@ -126,6 +129,7 @@ export function wireUIAndInteractions(params: {
   viewshed: ViewshedAndMassingController;
   routing: EmergencyRoutingController;
   townXray: TownXrayController;
+  pierInfra: PierInfraController;
   roiExport: RoiExporterController;
   preBoard: PreBoardConfig;
 }): AppController {
@@ -151,6 +155,7 @@ export function wireUIAndInteractions(params: {
     viewshed,
     routing,
     townXray,
+    pierInfra,
     roiExport,
     preBoard,
   } = params;
@@ -209,6 +214,7 @@ export function wireUIAndInteractions(params: {
     sceneCtx.raycaster.setFromCamera(mouse, sceneCtx.camera);
     const targets = [
       ...pier.clickableObjects,
+      ...pierInfra.clickableObjects,
       ...coastalStructures.clickableObjects,
       ...landmarks.clickableObjects,
       ...townBuildings.clickableObjects,
@@ -243,8 +249,14 @@ export function wireUIAndInteractions(params: {
       hitUd?.inspKey === "townLandmark"
         ? (hitUd.customData as LandmarkRecord | undefined)
         : undefined;
+    const hitInfra =
+      hitUd?.inspKey === "pierInfra"
+        ? (hitUd.customData as PierInfraAsset | undefined)
+        : undefined;
 
-    const locPrefix = hitLm
+    const locPrefix = hitInfra
+      ? hitInfra.name
+      : hitLm
       ? hitLm.name
       : hitBldg
       ? hitBldg.addr || `Struct ${hitBldg.id}`
@@ -308,10 +320,14 @@ export function wireUIAndInteractions(params: {
       measure.addPoint(hits[0].point, state.datum);
       return;
     }
-    if (state.mode === "xray" && sceneCtx.layers.isVisible("townXray")) {
-      const xrayHit = hits.find(
-        (h) => (h.object.userData as ClickableUserData | undefined)?.inspKey === "townUtility"
-      );
+    if (
+      state.mode === "xray" &&
+      (sceneCtx.layers.isVisible("townXray") || sceneCtx.layers.isVisible("pierInfra"))
+    ) {
+      const xrayHit = hits.find((h) => {
+        const k = (h.object.userData as ClickableUserData | undefined)?.inspKey;
+        return k === "townUtility" || k === "pierInfra";
+      });
       if (xrayHit && xrayHit.distance - hits[0].distance < 85) {
         const ud = xrayHit.object.userData as ClickableUserData;
         inspector.open(
@@ -1007,6 +1023,8 @@ export function wireUIAndInteractions(params: {
       routing.setVisible(inp.checked);
     } else if (layerId === "townXray") {
       townXray.setVisible(inp.checked);
+    } else if (layerId === "pierInfra") {
+      pierInfra.setVisible(inp.checked);
     } else if (sceneCtx.layers.getLayer(layerId)) {
       sceneCtx.layers.setVisible(layerId, inp.checked);
       if (layerId === "ccsBathy" || layerId === "shore") {
@@ -1034,6 +1052,62 @@ export function wireUIAndInteractions(params: {
       }
     } finally {
       input.value = "";
+    }
+  });
+
+  const infraStatusEl = document.getElementById("infra-geojson-status");
+  if (infraStatusEl) {
+    infraStatusEl.textContent = `${pierInfra.getAssets().length} pier assets loaded (EPSG:4326)`;
+  }
+
+  function downloadTextFile(text: string, fileName: string, mime = "application/geo+json"): void {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    window.setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 5000);
+  }
+
+  document.getElementById("input-infra-geojson")?.addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = pierInfra.importGeoJsonText(text, file.name);
+      pierInfra.setVisible(true);
+      if (infraStatusEl) {
+        infraStatusEl.textContent = `Loaded ${res.count} ${res.kind} asset${res.count === 1 ? "" : "s"} (${res.crsDetected}) · ${file.name}`;
+      }
+    } catch (err) {
+      if (infraStatusEl) {
+        infraStatusEl.textContent = `GeoJSON error: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    } finally {
+      input.value = "";
+    }
+  });
+
+  document.getElementById("btn-infra-export-pts")?.addEventListener("click", () => {
+    const json = pierInfra.exportGeoJson("points");
+    downloadTextFile(json, "infra_points.geojson");
+    if (infraStatusEl) {
+      infraStatusEl.textContent = "Exported infra_points.geojson (RFC 7946 EPSG:4326)";
+    }
+  });
+
+  document.getElementById("btn-infra-export-lines")?.addEventListener("click", () => {
+    const json = pierInfra.exportGeoJson("lines");
+    downloadTextFile(json, "infra_lines.geojson");
+    if (infraStatusEl) {
+      infraStatusEl.textContent = "Exported infra_lines.geojson (RFC 7946 EPSG:4326)";
     }
   });
 
@@ -1213,6 +1287,7 @@ export function wireUIAndInteractions(params: {
     viewshed,
     routing,
     townXray,
+    pierInfra,
     roiExport,
     boardMode,
     applyTideNAVD88,
