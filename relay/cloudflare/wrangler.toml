@@ -1,0 +1,27 @@
+name = "macmillan-pier-relay"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+
+[vars]
+HEARTBEAT_TIMEOUT_SEC = "300"
+NOTIFY_DEBOUNCE_SEC = "0"
+CORS_ORIGIN = "*"
+PUBLIC_BASE_URL = "https://ptownharbormaster.github.io/macmillan/"
+REGISTRY_BASE_URL = "https://ptownharbormaster.github.io/macmillan/data/pier"
+REGISTRY_CACHE_TTL_SEC = "3600"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Create your KV namespace with:
+#   npx wrangler kv namespace create INFRA_KV
+# Then uncomment and populate the ID below:
+# [[kv_namespaces]]
+# binding = "INFRA_KV"
+# id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Configure secrets before deploying:
+#   npx wrangler secret put INGEST_TOKEN
+#   npx wrangler secret put STAFF_TOKEN
+#   npx wrangler secret put READ_AUTH_TOKEN        # optional (leave unset for public read-only)
+#   npx wrangler secret put NOTIFY_WEBHOOK_URL     # optional Slack/Teams/Discord/custom webhook

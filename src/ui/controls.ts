@@ -38,9 +38,14 @@ import {
   type MarineOpsController,
 } from "../sim/marineOps";
 import type { EmergencyRoutingController } from "../sim/routing";
-import type {
-  FaultScenarioId,
-  InfraAlertsController,
+import {
+  clearSavedRelayConfig,
+  getRelayUrlFromQuery,
+  loadSavedRelayConfig,
+  normalizeRelayBaseUrl,
+  saveRelayConfig,
+  type FaultScenarioId,
+  type InfraAlertsController,
 } from "../sim/infraAlerts";
 import type { PierInfraController } from "../sim/pierInfra";
 import type { SolarAnalysisController } from "../sim/solarAnalysis";
@@ -1121,6 +1126,7 @@ export function wireUIAndInteractions(params: {
   });
 
   document.getElementById("fault-sim-grid")?.addEventListener("click", (e) => {
+    if (infraAlerts.getFeedStatus().isLive) return;
     const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-fault-scenario]");
     const scenario = btn?.dataset.faultScenario as FaultScenarioId | undefined;
     if (!scenario) return;
@@ -1131,6 +1137,141 @@ export function wireUIAndInteractions(params: {
         b.classList.toggle("active", scenario !== "reset_all" && b === btn)
       );
   });
+
+  const relayUrlInput = document.getElementById("relay-url-input") as HTMLInputElement | null;
+  const relayTokenInput = document.getElementById("relay-staff-token") as HTMLInputElement | null;
+  const relayActorInput = document.getElementById("relay-staff-actor") as HTMLInputElement | null;
+  const relayRememberChk = document.getElementById("relay-remember-token") as HTMLInputElement | null;
+  const relayConnectBtn = document.getElementById("btn-relay-connect") as HTMLButtonElement | null;
+  const relayDisconnectBtn = document.getElementById("btn-relay-disconnect") as HTMLButtonElement | null;
+  const relayStatusReadout = document.getElementById("relay-status-readout");
+
+  const savedRelayConfig = loadSavedRelayConfig();
+  const queryRelayUrl = getRelayUrlFromQuery();
+  if (relayUrlInput) {
+    relayUrlInput.value = queryRelayUrl ?? savedRelayConfig.baseUrl;
+  }
+  if (relayTokenInput) {
+    relayTokenInput.value = savedRelayConfig.staffToken;
+  }
+  if (relayActorInput) {
+    relayActorInput.value = savedRelayConfig.staffActor;
+  }
+  if (relayRememberChk) {
+    relayRememberChk.checked = savedRelayConfig.rememberToken;
+  }
+
+  let relayFormError: string | null = null;
+
+  function syncRelayUI(): void {
+    const feed = infraAlerts.getFeedStatus();
+    relayConnectBtn?.classList.toggle("active", feed.isLive);
+    relayDisconnectBtn?.classList.toggle("active", !feed.isLive);
+
+    document
+      .querySelectorAll<HTMLButtonElement>("#fault-sim-grid [data-fault-scenario]")
+      .forEach((btn) => {
+        btn.disabled = feed.isLive;
+        if (feed.isLive) {
+          btn.classList.remove("active");
+          btn.title = "Disabled while connected to Live Telemetry Relay";
+        } else {
+          btn.removeAttribute("title");
+        }
+      });
+
+    if (relayStatusReadout) {
+      if (relayFormError) {
+        relayStatusReadout.textContent = relayFormError;
+        relayStatusReadout.classList.add("error");
+        return;
+      }
+      if (!feed.isLive) {
+        relayStatusReadout.textContent = "Simulated Mode · Fault Sim active";
+        relayStatusReadout.classList.remove("error");
+        return;
+      }
+
+      const modeLabel =
+        feed.mode === "live_sse"
+          ? "Live SSE"
+          : feed.mode === "live_poll"
+          ? "Live Polling (5s)"
+          : feed.mode === "connecting"
+          ? "Connecting…"
+          : "Relay Error";
+      const authLabel = feed.hasStaffToken ? "Staff Write" : "Read-Only";
+      const syncText = feed.lastSyncAt
+        ? ` · Synced ${new Date(feed.lastSyncAt).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })}`
+        : "";
+      const errText = feed.lastError ? ` · ${feed.lastError}` : "";
+      relayStatusReadout.textContent = `${modeLabel} · ${authLabel}${syncText}${errText}`;
+      relayStatusReadout.classList.toggle(
+        "error",
+        feed.mode === "error" || Boolean(feed.lastError)
+      );
+    }
+  }
+
+  relayConnectBtn?.addEventListener("click", () => {
+    const rawUrl = relayUrlInput?.value ?? "";
+    const staffToken = relayTokenInput?.value.trim() ?? "";
+    const staffActor = relayActorInput?.value.trim() ?? "";
+    const rememberToken = relayRememberChk?.checked ?? false;
+    try {
+      const baseUrl = normalizeRelayBaseUrl(rawUrl);
+      if (relayUrlInput) relayUrlInput.value = baseUrl;
+      relayFormError = null;
+      saveRelayConfig({
+        baseUrl,
+        staffToken,
+        staffActor,
+        rememberToken,
+        enabled: true,
+      });
+      infraAlerts.connectLiveRelay({
+        baseUrl,
+        staffToken,
+        staffActor,
+        rememberToken,
+      });
+    } catch (err) {
+      relayFormError = err instanceof Error ? err.message : String(err);
+    }
+    syncRelayUI();
+  });
+
+  relayDisconnectBtn?.addEventListener("click", () => {
+    relayFormError = null;
+    const rawUrl = relayUrlInput?.value.trim() ?? "";
+    const staffToken = relayTokenInput?.value.trim() ?? "";
+    const staffActor = relayActorInput?.value.trim() ?? "";
+    const rememberToken = relayRememberChk?.checked ?? false;
+    if (rawUrl) {
+      try {
+        const baseUrl = normalizeRelayBaseUrl(rawUrl);
+        saveRelayConfig({
+          baseUrl,
+          staffToken,
+          staffActor,
+          rememberToken,
+          enabled: false,
+        });
+      } catch {
+        clearSavedRelayConfig();
+      }
+    } else {
+      clearSavedRelayConfig();
+    }
+    infraAlerts.disconnectLiveRelay();
+    syncRelayUI();
+  });
+
+  infraAlerts.onChange(syncRelayUI);
 
   document.getElementById("water-op")?.addEventListener("input", (e) => {
     const v = parseFloat((e.target as HTMLInputElement).value);
@@ -1361,6 +1502,27 @@ export function wireUIAndInteractions(params: {
   env.applyWeather("clear");
   solarAnalysis.refreshReadout();
   viewshed.refreshFloodExposure();
+  if (queryRelayUrl) {
+    infraAlerts.connectLiveRelay({
+      baseUrl: queryRelayUrl,
+      staffToken: savedRelayConfig.staffToken,
+      staffActor: savedRelayConfig.staffActor,
+      rememberToken: savedRelayConfig.rememberToken,
+    });
+  } else if (savedRelayConfig.enabled && savedRelayConfig.baseUrl) {
+    try {
+      const normalized = normalizeRelayBaseUrl(savedRelayConfig.baseUrl);
+      infraAlerts.connectLiveRelay({
+        baseUrl: normalized,
+        staffToken: savedRelayConfig.staffToken,
+        staffActor: savedRelayConfig.staffActor,
+        rememberToken: savedRelayConfig.rememberToken,
+      });
+    } catch {
+      clearSavedRelayConfig();
+    }
+  }
+  syncRelayUI();
 
   return {
     state,

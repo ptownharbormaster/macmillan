@@ -799,16 +799,43 @@ export interface InfraAssetRuntimeState {
   history: InfraEventEntry[];
 }
 
+export type InfraConnectionMode =
+  | "simulated"
+  | "connecting"
+  | "live_sse"
+  | "live_poll"
+  | "error";
+
+export interface InfraFeedStatus {
+  mode: InfraConnectionMode;
+  sourceName: string;
+  isLive: boolean;
+  endpointUrl: string | null;
+  hasStaffToken: boolean;
+  lastSyncAt: number | null;
+  lastError: string | null;
+}
+
 export interface InfraFeedAdapter {
   readonly sourceName: string;
   readonly isLive: boolean;
   start?: (
-    onUpdate: (updates: Array<Partial<InfraAssetRuntimeState> & { assetId: string }>) => void
+    onUpdate: (
+      updates: Array<
+        Partial<InfraAssetRuntimeState> & {
+          assetId: string;
+          authoritative?: boolean;
+        }
+      >
+    ) => void
   ) => void;
   stop?: () => void;
   updateAsset?: (
     assetId: string,
-    patch: Partial<InfraAssetRuntimeState>
+    patch: Partial<InfraAssetRuntimeState> & { clearOverride?: boolean }
   ) => Promise<void> | void;
+  getStatus?: () => InfraFeedStatus;
+  onStatusChange?: (cb: (status: InfraFeedStatus) => void) => () => void;
 }
+
 

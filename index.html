@@ -522,6 +522,24 @@
           <button class="mini-btn" data-fault-scenario="comm_loss_panel" type="button">Comm Loss</button>
           <button class="mini-btn" data-fault-scenario="reset_all" type="button">Reset All</button>
         </div>
+        <div class="live-relay-panel" id="live-relay-panel">
+          <div class="env-row-head">
+            <span class="env-sub-lbl">Live Telemetry Relay (Phase 4D)</span>
+          </div>
+          <div class="live-relay-inputs">
+            <input type="url" id="relay-url-input" placeholder="http://127.0.0.1:8787 or relay URL" autocomplete="off" spellcheck="false">
+            <input type="password" id="relay-staff-token" placeholder="Staff Token (optional read-only if empty)" autocomplete="off">
+            <input type="text" id="relay-staff-actor" placeholder="Operator name (e.g. Harbormaster)" autocomplete="off">
+            <label class="chk live-relay-remember">
+              <span class="chk-left"><input type="checkbox" id="relay-remember-token">Remember token across reloads</span>
+            </label>
+          </div>
+          <div class="live-relay-row">
+            <button class="action-btn" id="btn-relay-connect" type="button">Connect Live</button>
+            <button class="mini-btn active" id="btn-relay-disconnect" type="button">Simulated</button>
+          </div>
+          <div class="sub-readout" id="relay-status-readout">Simulated Mode · Fault Sim active</div>
+        </div>
       </div>
 
       <!-- Board & Display Profile -->

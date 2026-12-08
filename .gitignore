@@ -5,3 +5,5 @@ __pycache__/
 .cache/
 node_modules/
 dist/
+relay/data/
+pilot/qr/*.html

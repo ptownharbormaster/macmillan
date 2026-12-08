@@ -1,0 +1,166 @@
+{
+  "bridgeId": "ptown-pier-pi-01",
+  "pollIntervalSec": 5,
+  "devices": [
+    {
+      "asset_id": "elec-panel-thead",
+      "name": "T-Head Electrical Substation",
+      "sensor_id": "scada:panel-thead-01",
+      "source": "http_json",
+      "url": "http://192.168.50.21/state.json",
+      "timeoutMs": 3000,
+      "heartbeatIntervalSec": 30,
+      "actor": "Edge Bridge (T-Head Relay)",
+      "metricsMap": {
+        "Voltage": { "field": "voltage_v", "unit": "V", "decimals": 0 },
+        "Load": { "field": "load_a", "unit": "A", "decimals": 0 },
+        "Breaker": { "field": "breaker_state" }
+      },
+      "faultRules": [
+        {
+          "field": "breaker_tripped",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "Main Breaker Tripped — Phase / Ground Fault"
+        },
+        {
+          "field": "phase_fault",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "Phase Loss / Imbalance Detected on T-Head Substation"
+        },
+        {
+          "field": "voltage_v",
+          "op": "lt",
+          "value": 440,
+          "status": "alarm",
+          "message": "Under-Voltage Fault (<440 V) on T-Head Substation"
+        },
+        {
+          "field": "load_a",
+          "op": "gt",
+          "value": 180,
+          "status": "warning",
+          "message": "High Feeder Load (>180 A) on T-Head Substation"
+        }
+      ],
+      "nominalMessage": "Nominal operation (480 V T-Head substation)"
+    },
+    {
+      "asset_id": "ice-machine-thead",
+      "name": "T-Head Commercial Ice Plant",
+      "sensor_id": "scada:ice-plant-01",
+      "source": "file_json",
+      "filePath": "/var/run/ptown-pilot/ice_machine_thead.json",
+      "heartbeatIntervalSec": 30,
+      "actor": "Edge Bridge (Ice Plant PLC)",
+      "metricsMap": {
+        "Temp": { "field": "bin_temp_f", "unit": "°F", "decimals": 0 },
+        "Bin": { "field": "bin_level_pct", "unit": "%", "decimals": 0 },
+        "Compressor": { "field": "compressor_state" }
+      },
+      "faultRules": [
+        {
+          "field": "high_head_pressure",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "High Condenser Head Pressure — Ice Production Halted"
+        },
+        {
+          "field": "compressor_fault",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "Ice Plant Compressor Fault — Manual Reset Required"
+        },
+        {
+          "field": "bin_temp_f",
+          "op": "gt",
+          "value": 32,
+          "status": "alarm",
+          "message": "Ice Storage Bin Over-Temp (>32 °F)"
+        },
+        {
+          "field": "bin_level_pct",
+          "op": "lt",
+          "value": 25,
+          "status": "warning",
+          "message": "Ice Bin Low (<25% capacity)"
+        }
+      ],
+      "nominalMessage": "Nominal operation (Ice plant refrigeration normal)"
+    },
+    {
+      "asset_id": "sewer-vault-headworks",
+      "name": "MacMillan Pier Headworks Pump Vault",
+      "sensor_id": "scada:sewer-headworks-01",
+      "source": "http_json",
+      "url": "http://192.168.50.22/api/wetwell.json",
+      "timeoutMs": 3000,
+      "heartbeatIntervalSec": 30,
+      "actor": "Edge Bridge (Headworks Vault)",
+      "metricsMap": {
+        "Wet Well": { "field": "wet_well_ft", "unit": "ft", "decimals": 1 },
+        "Pumps": { "field": "pump_mode" },
+        "Seal": { "field": "seal_status" }
+      },
+      "faultRules": [
+        {
+          "field": "high_water_float",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "Wet Well High-Water Float Switch Active"
+        },
+        {
+          "field": "wet_well_ft",
+          "op": "gte",
+          "value": 5.5,
+          "status": "alarm",
+          "message": "Wet Well High Level (>= 5.5 ft) — Lag Pump Alarm"
+        },
+        {
+          "field": "wet_well_ft",
+          "op": "gte",
+          "value": 4.2,
+          "status": "warning",
+          "message": "Wet Well Elevated Level (>= 4.2 ft)"
+        },
+        {
+          "field": "seal_status",
+          "op": "eq",
+          "value": "FAULT",
+          "status": "warning",
+          "message": "Pump Mechanical Seal Moisture Warning"
+        }
+      ],
+      "nominalMessage": "Nominal operation (Headworks wet well normal)"
+    },
+    {
+      "asset_id": "elec-switchgear-approach",
+      "name": "Main Approach Switchgear",
+      "sensor_id": "scada:swgr-approach-01",
+      "source": "simulated",
+      "heartbeatIntervalSec": 60,
+      "actor": "Edge Bridge (Approach Sim)",
+      "simulatedBaseline": {
+        "voltage_v": 480,
+        "load_a": 142,
+        "breaker_state": "Closed",
+        "breaker_tripped": false
+      },
+      "metricsMap": {
+        "Voltage": { "field": "voltage_v", "unit": "V", "decimals": 0 },
+        "Load": { "field": "load_a", "unit": "A", "decimals": 0 },
+        "Breaker": { "field": "breaker_state" }
+      },
+      "faultRules": [
+        {
+          "field": "breaker_tripped",
+          "op": "truthy",
+          "status": "alarm",
+          "message": "Main Approach Switchgear Tripped"
+        }
+      ],
+      "nominalMessage": "Nominal operation (480 V main approach switchgear)"
+    }
+  ]
+}

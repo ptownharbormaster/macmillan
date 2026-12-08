@@ -16,11 +16,35 @@ import type {
   InfraAssetType,
   InfraEventEntry,
   InfraFeedAdapter,
+  InfraFeedStatus,
   OperationalStatus,
   PierInfraAsset,
 } from "../core/types";
 import { formatCoordBlock, type InspectorController } from "../ui/inspector";
+import {
+  LiveInfraAdapter,
+  RELAY_CONFIG_STORAGE_KEY,
+  RELAY_TOKEN_SESSION_KEY,
+  clearSavedRelayConfig,
+  getRelayUrlFromQuery,
+  loadSavedRelayConfig,
+  normalizeRelayBaseUrl,
+  saveRelayConfig,
+  type RelayClientConfig,
+} from "./liveInfraAdapter";
 import type { PierInfraController } from "./pierInfra";
+
+export {
+  LiveInfraAdapter,
+  RELAY_CONFIG_STORAGE_KEY,
+  RELAY_TOKEN_SESSION_KEY,
+  clearSavedRelayConfig,
+  getRelayUrlFromQuery,
+  loadSavedRelayConfig,
+  normalizeRelayBaseUrl,
+  saveRelayConfig,
+  type RelayClientConfig,
+};
 
 export type FaultScenarioId =
   | "trip_thead_panel"
@@ -56,8 +80,13 @@ export interface InfraAlertsController {
   getAllSurgeRisks: () => SurgeRiskInfo[];
   getSummary: () => AlertsSummary;
   setManualStatus: (assetId: string, status: OperationalStatus, note?: string) => void;
+  clearManualOverride: (assetId: string) => void;
   acknowledgeAlarm: (assetId: string, actor?: string) => void;
   setAdapter: (adapter: InfraFeedAdapter) => void;
+  getFeedStatus: () => InfraFeedStatus;
+  connectLiveRelay: (cfg: RelayClientConfig) => void;
+  disconnectLiveRelay: () => void;
+  setSimulatedMode: () => void;
   triggerScenario: (scenario: FaultScenarioId) => void;
   onTideChanged: (waterLevelNAVD88: number) => void;
   focusAndInspectAsset: (assetId: string) => boolean;
@@ -468,8 +497,23 @@ export class SimulatedInfraAdapter implements InfraFeedAdapter {
     }
   }
 
-  updateAsset(assetId: string, patch: Partial<InfraAssetRuntimeState>): void {
-    if (patch.status === "good") {
+  getStatus(): InfraFeedStatus {
+    return {
+      mode: "simulated",
+      sourceName: this.sourceName,
+      isLive: false,
+      endpointUrl: null,
+      hasStaffToken: false,
+      lastSyncAt: null,
+      lastError: null,
+    };
+  }
+
+  updateAsset(
+    assetId: string,
+    patch: Partial<InfraAssetRuntimeState> & { clearOverride?: boolean }
+  ): void {
+    if (patch.clearOverride || patch.status === "good") {
       this.faultedScenarioIds.delete(assetId);
       this.silencedIds.delete(assetId);
     } else if (patch.status === "comm_lost") {
@@ -1199,6 +1243,8 @@ export function createInfraAlertsController(params: {
   }
 
   function evaluateWatchdog(nowMs = Date.now()): boolean {
+    if (activeAdapter?.isLive) return false;
+
     let changed = false;
     for (const asset of pierInfra.getAssets()) {
       if (asset.telemetryMode !== "auto" && asset.telemetryMode !== "hybrid") continue;
@@ -1240,6 +1286,25 @@ export function createInfraAlertsController(params: {
     const meta = getStatusVisualMeta(state.status);
     const cascadeParent = getCascadeParent(asset.assetId);
     const nowMs = Date.now();
+    const feed = getFeedStatus();
+
+    let feedBadgeLabel = "Simulated";
+    let feedBadgeClass = "sim";
+    if (feed.isLive) {
+      if (feed.mode === "live_sse") {
+        feedBadgeLabel = "Live Relay SSE";
+        feedBadgeClass = "live";
+      } else if (feed.mode === "live_poll") {
+        feedBadgeLabel = "Live Polling";
+        feedBadgeClass = "poll";
+      } else if (feed.mode === "connecting") {
+        feedBadgeLabel = "Relay Connecting";
+        feedBadgeClass = "poll";
+      } else {
+        feedBadgeLabel = "Relay Error";
+        feedBadgeClass = "err";
+      }
+    }
 
     const ackBtnHtml =
       (state.status === "alarm" || state.status === "comm_lost") && !state.acknowledged
@@ -1250,6 +1315,10 @@ export function createInfraAlertsController(params: {
 
     const overrideTagHtml = state.manualOverride
       ? ` <span style="font-size:9.5px;color:#fcd34d;font-family:var(--mono)">[MANUAL]</span>`
+      : "";
+
+    const clearOverrideBtnHtml = state.manualOverride
+      ? `<button type="button" class="mini-btn" data-infra-clear-override="${escapeHtml(asset.assetId)}">Clear Override</button>`
       : "";
 
     let cascadeHtml = "";
@@ -1398,7 +1467,10 @@ export function createInfraAlertsController(params: {
       html: `
         <div class="infra-insp-root" data-infra-asset-id="${escapeHtml(asset.assetId)}" style="display:flex;flex-direction:column;gap:8px">
           <div class="insp-row">
-            <div class="insp-lbl">Operational Status</div>
+            <div class="insp-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span>Operational Status</span>
+              <span class="infra-feed-badge ${feedBadgeClass}" title="${escapeHtml(feed.sourceName)}">${escapeHtml(feedBadgeLabel)}</span>
+            </div>
             <div class="infra-status-bar">
               <span><span class="rating-pill" style="background:${meta.bg};color:${meta.fg}">${escapeHtml(meta.label)}</span>${overrideTagHtml}</span>
               ${ackBtnHtml}
@@ -1428,7 +1500,10 @@ export function createInfraAlertsController(params: {
           </div>
 
           <div class="insp-row">
-            <div class="insp-lbl">Manual Override &amp; Field Note</div>
+            <div class="insp-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span>Manual Override &amp; Field Note</span>
+              ${clearOverrideBtnHtml}
+            </div>
             <div class="insp-status-btns">
               <button type="button" class="${state.status === "good" ? "active" : ""}" data-infra-set-status="good" data-asset-id="${escapeHtml(asset.assetId)}">Good</button>
               <button type="button" class="${state.status === "warning" ? "active" : ""}" data-infra-set-status="warning" data-asset-id="${escapeHtml(asset.assetId)}">Warning</button>
@@ -1483,6 +1558,15 @@ export function createInfraAlertsController(params: {
           return;
         }
 
+        const clearBtn = target.closest<HTMLElement>("[data-infra-clear-override]");
+        if (clearBtn) {
+          const assetId = clearBtn.dataset.infraClearOverride || fallbackAssetId;
+          if (assetId) {
+            clearManualOverride(assetId);
+          }
+          return;
+        }
+
         const ackBtn = target.closest<HTMLElement>("[data-infra-ack]");
         if (ackBtn) {
           const assetId = ackBtn.dataset.infraAck || fallbackAssetId;
@@ -1525,10 +1609,30 @@ export function createInfraAlertsController(params: {
   }
 
   let activeAdapter: InfraFeedAdapter | null = null;
+  let activeStatusUnsub: (() => void) | null = null;
+  let activeStaffActor = "Harbormaster";
   const defaultSimAdapter = new SimulatedInfraAdapter(() => pierInfra.getAssets());
 
+  function areMetricsEqual(
+    a: Record<string, string | number | boolean>,
+    b: Record<string, string | number | boolean>
+  ): boolean {
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (const k of ka) {
+      if (a[k] !== b[k]) return false;
+    }
+    return true;
+  }
+
   function handleAdapterUpdates(
-    updates: Array<Partial<InfraAssetRuntimeState> & { assetId: string }>
+    updates: Array<
+      Partial<InfraAssetRuntimeState> & {
+        assetId: string;
+        authoritative?: boolean;
+      }
+    >
   ): void {
     const now = Date.now();
     let visualChanged = false;
@@ -1538,12 +1642,41 @@ export function createInfraAlertsController(params: {
       const state = statesById.get(patch.assetId);
       const asset = pierInfra.getAssetById(patch.assetId);
       if (!state || !asset) continue;
-      if (state.manualOverride) continue;
+
+      const isAuthoritative = Boolean(patch.authoritative || activeAdapter?.isLive);
+      if (!isAuthoritative && state.manualOverride) continue;
 
       if (patch.lastHeartbeatAt !== undefined) {
-        state.lastHeartbeatAt = patch.lastHeartbeatAt;
+        if (patch.lastHeartbeatAt !== state.lastHeartbeatAt) {
+          state.lastHeartbeatAt = patch.lastHeartbeatAt;
+          stateChanged = true;
+        }
       } else if (patch.status !== "comm_lost") {
         state.lastHeartbeatAt = now;
+      }
+
+      if (isAuthoritative) {
+        if (
+          patch.manualOverride !== undefined &&
+          patch.manualOverride !== state.manualOverride
+        ) {
+          state.manualOverride = patch.manualOverride;
+          stateChanged = true;
+        }
+
+        if ("manualNote" in patch) {
+          const nextNote =
+            typeof patch.manualNote === "string" && patch.manualNote.trim().length > 0
+              ? patch.manualNote.trim()
+              : undefined;
+          if (nextNote !== state.manualNote) {
+            state.manualNote = nextNote;
+            stateChanged = true;
+          }
+        } else if (patch.manualOverride === false && state.manualNote !== undefined) {
+          state.manualNote = undefined;
+          stateChanged = true;
+        }
       }
 
       // Prevent non-live simulated jitter ticks from clearing active scenario faults
@@ -1555,8 +1688,11 @@ export function createInfraAlertsController(params: {
 
       if (!isSimHealthyTick) {
         if (patch.metrics) {
-          state.metrics = { ...state.metrics, ...patch.metrics };
-          stateChanged = true;
+          const mergedMetrics = { ...state.metrics, ...patch.metrics };
+          if (!areMetricsEqual(state.metrics, mergedMetrics)) {
+            state.metrics = mergedMetrics;
+            stateChanged = true;
+          }
         }
 
         if (patch.status !== undefined && patch.status !== state.status) {
@@ -1566,25 +1702,78 @@ export function createInfraAlertsController(params: {
             state.acknowledgedBy = undefined;
           } else if (patch.acknowledgedBy) {
             state.acknowledgedBy = patch.acknowledgedBy;
+          } else if (isAuthoritative) {
+            state.acknowledgedBy = state.acknowledgedBy || "Harbormaster";
           }
           state.message = patch.message ?? defaultStatusMessage(patch.status);
-          recordHistory(state, {
-            timestampIso: new Date(now).toISOString(),
-            status: patch.status,
-            message: state.message,
-            actor: activeAdapter?.sourceName ?? "Telemetry",
-          });
+          if (!isAuthoritative || !Array.isArray(patch.history)) {
+            recordHistory(state, {
+              timestampIso: new Date(now).toISOString(),
+              status: patch.status,
+              message: state.message,
+              actor: activeAdapter?.sourceName ?? "Telemetry",
+            });
+          }
           visualChanged = true;
           stateChanged = true;
-        } else if (patch.message !== undefined && patch.message !== state.message) {
-          state.message = patch.message;
-          stateChanged = true;
+        } else {
+          if (
+            isAuthoritative &&
+            patch.acknowledged !== undefined &&
+            patch.acknowledged !== state.acknowledged
+          ) {
+            state.acknowledged = patch.acknowledged;
+            state.acknowledgedBy = state.acknowledged
+              ? patch.acknowledgedBy || state.acknowledgedBy || "Harbormaster"
+              : undefined;
+            visualChanged = true;
+            stateChanged = true;
+          } else if (
+            isAuthoritative &&
+            state.acknowledged &&
+            patch.acknowledgedBy !== undefined &&
+            patch.acknowledgedBy !== state.acknowledgedBy
+          ) {
+            state.acknowledgedBy = patch.acknowledgedBy || undefined;
+            stateChanged = true;
+          }
+
+          if (patch.message !== undefined && patch.message !== state.message) {
+            state.message = patch.message;
+            stateChanged = true;
+          }
+        }
+
+        if (isAuthoritative && Array.isArray(patch.history)) {
+          const nextHistory = patch.history
+            .slice(0, MAX_HISTORY_ENTRIES)
+            .map((h) => ({ ...h }));
+          const changedHistory =
+            nextHistory.length !== state.history.length ||
+            nextHistory.some(
+              (h, idx) =>
+                h.timestampIso !== state.history[idx]?.timestampIso ||
+                h.status !== state.history[idx]?.status ||
+                h.message !== state.history[idx]?.message ||
+                h.actor !== state.history[idx]?.actor
+            );
+          if (changedHistory) {
+            state.history = nextHistory;
+            stateChanged = true;
+          }
         }
       } else {
         stateChanged = true;
       }
 
-      state.updatedAt = patch.updatedAt ?? now;
+      if (patch.updatedAt !== undefined) {
+        if (patch.updatedAt !== state.updatedAt) {
+          state.updatedAt = patch.updatedAt;
+          stateChanged = true;
+        }
+      } else if (!isAuthoritative || stateChanged) {
+        state.updatedAt = now;
+      }
     }
 
     if (visualChanged) {
@@ -1596,10 +1785,38 @@ export function createInfraAlertsController(params: {
     }
   }
 
+  function getFeedStatus(): InfraFeedStatus {
+    if (activeAdapter?.getStatus) {
+      return { ...activeAdapter.getStatus() };
+    }
+    if (activeAdapter) {
+      return {
+        mode: activeAdapter.isLive ? "live_sse" : "simulated",
+        sourceName: activeAdapter.sourceName,
+        isLive: activeAdapter.isLive,
+        endpointUrl: null,
+        hasStaffToken: false,
+        lastSyncAt: null,
+        lastError: null,
+      };
+    }
+    return defaultSimAdapter.getStatus();
+  }
+
   function setAdapter(adapter: InfraFeedAdapter): void {
+    activeStatusUnsub?.();
+    activeStatusUnsub = null;
     activeAdapter?.stop?.();
     activeAdapter = adapter;
+    if (adapter.onStatusChange) {
+      activeStatusUnsub = adapter.onStatusChange(() => {
+        refreshInspectorIfInfraOpen(true);
+        emitChange();
+      });
+    }
     activeAdapter.start?.(handleAdapterUpdates);
+    refreshInspectorIfInfraOpen(true);
+    emitChange();
   }
 
   function getState(assetId: string): InfraAssetRuntimeState {
@@ -1741,16 +1958,18 @@ export function createInfraAlertsController(params: {
       timestampIso: new Date(now).toISOString(),
       status,
       message: state.message,
-      actor: "Operator",
+      actor: activeAdapter?.isLive ? activeStaffActor : "Operator",
     });
 
-    savePersistedOverrides();
+    if (!activeAdapter?.isLive) {
+      savePersistedOverrides();
+    }
     try {
       void Promise.resolve(
         activeAdapter?.updateAsset?.(assetId, {
           status: state.status,
           manualOverride: state.manualOverride,
-          manualNote: state.manualNote,
+          manualNote: note !== undefined ? (state.manualNote ?? "") : state.manualNote,
           message: state.message,
           acknowledged: state.acknowledged,
           acknowledgedBy: state.acknowledgedBy,
@@ -1766,12 +1985,66 @@ export function createInfraAlertsController(params: {
     emitChange();
   }
 
-  function acknowledgeAlarm(assetId: string, actor = "Harbormaster"): void {
+  function clearManualOverride(assetId: string): void {
+    const asset = pierInfra.getAssetById(assetId);
+    const state = statesById.get(assetId);
+    if (!asset || !state) return;
+
+    const now = Date.now();
+    state.manualOverride = false;
+    state.manualNote = undefined;
+    state.updatedAt = now;
+
+    if (!activeAdapter?.isLive) {
+      state.status = "good";
+      state.acknowledged = false;
+      state.acknowledgedBy = undefined;
+      state.lastHeartbeatAt = now;
+      state.metrics = getBaselineMetrics(asset.assetType);
+      state.message = "Nominal operation";
+      scenarioFaultedIds.delete(assetId);
+      defaultSimAdapter.setScenarioFault(assetId, false);
+      defaultSimAdapter.setCommSilent(assetId, false);
+      recordHistory(state, {
+        timestampIso: new Date(now).toISOString(),
+        status: "good",
+        message: "Manual override cleared — returned to simulated telemetry",
+        actor: "Operator",
+      });
+      savePersistedOverrides();
+    } else {
+      recordHistory(state, {
+        timestampIso: new Date(now).toISOString(),
+        status: state.status,
+        message: "Manual override cleared — returning to live telemetry",
+        actor: activeStaffActor,
+      });
+    }
+
+    try {
+      void Promise.resolve(
+        activeAdapter?.updateAsset?.(assetId, {
+          clearOverride: true,
+          manualOverride: false,
+          manualNote: undefined,
+          updatedAt: now,
+        })
+      ).catch(() => {});
+    } catch {
+      // Ignore adapter writeback errors
+    }
+
+    rebuildVisuals();
+    refreshInspectorIfInfraOpen(false);
+    emitChange();
+  }
+
+  function acknowledgeAlarm(assetId: string, actor?: string): void {
     const state = statesById.get(assetId);
     if (!state) return;
 
     const now = Date.now();
-    const cleanActor = actor.trim() || "Harbormaster";
+    const cleanActor = (actor ?? activeStaffActor).trim() || "Harbormaster";
     state.acknowledged = true;
     state.acknowledgedBy = cleanActor;
     state.updatedAt = now;
@@ -1783,7 +2056,9 @@ export function createInfraAlertsController(params: {
       actor: cleanActor,
     });
 
-    savePersistedOverrides();
+    if (!activeAdapter?.isLive) {
+      savePersistedOverrides();
+    }
     try {
       void Promise.resolve(
         activeAdapter?.updateAsset?.(assetId, {
@@ -1799,6 +2074,37 @@ export function createInfraAlertsController(params: {
     rebuildVisuals();
     refreshInspectorIfInfraOpen(false);
     emitChange();
+  }
+
+  function connectLiveRelay(cfg: RelayClientConfig): void {
+    activeStaffActor = cfg.staffActor?.trim() || "Harbormaster";
+    scenarioFaultedIds.clear();
+    defaultSimAdapter.clearAllScenarios();
+    const liveAdapter = new LiveInfraAdapter(cfg);
+    setAdapter(liveAdapter);
+  }
+
+  function disconnectLiveRelay(): void {
+    activeStaffActor = "Harbormaster";
+    scenarioFaultedIds.clear();
+    defaultSimAdapter.clearAllScenarios();
+
+    const persisted = loadPersistedOverrides();
+    const now = Date.now();
+    statesById.clear();
+    for (const asset of pierInfra.getAssets()) {
+      statesById.set(
+        asset.assetId,
+        createBaselineState(asset, now, persisted[asset.assetId])
+      );
+    }
+
+    rebuildVisuals();
+    setAdapter(defaultSimAdapter);
+  }
+
+  function setSimulatedMode(): void {
+    disconnectLiveRelay();
   }
 
   function applyScenarioFault(
@@ -2068,8 +2374,13 @@ export function createInfraAlertsController(params: {
     getAllSurgeRisks,
     getSummary,
     setManualStatus,
+    clearManualOverride,
     acknowledgeAlarm,
     setAdapter,
+    getFeedStatus,
+    connectLiveRelay,
+    disconnectLiveRelay,
+    setSimulatedMode,
     triggerScenario,
     onTideChanged,
     focusAndInspectAsset,

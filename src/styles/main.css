@@ -2827,6 +2827,37 @@ body.perf-balanced .exit-annotate-btn {
   border: 1px solid rgba(239, 68, 68, 0.52);
 }
 
+.ah-feed-pill {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.ah-feed-pill.live {
+  color: #bbf7d0;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.52);
+}
+
+.ah-feed-pill.poll {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+}
+
+.ah-feed-pill.err {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.24);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+}
+
 .ah-toggle-btn {
   padding: 1px 6px;
   font-size: 10px;
@@ -3386,6 +3417,103 @@ body.perf-balanced .exit-annotate-btn {
   line-height: 1.25;
 }
 
+.fault-sim-grid button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Phase 4D: Live Telemetry Relay Controls & Inspector Feed Badge */
+.infra-feed-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
+
+.infra-feed-badge.sim {
+  color: #cbd5e1;
+  background: rgba(100, 116, 139, 0.22);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.infra-feed-badge.live {
+  color: #bbf7d0;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+}
+
+.infra-feed-badge.poll {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+}
+
+.infra-feed-badge.err {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.24);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+}
+
+.live-relay-panel {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.live-relay-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.live-relay-inputs input[type="url"],
+.live-relay-inputs input[type="password"],
+.live-relay-inputs input[type="text"] {
+  width: 100%;
+  background: rgba(7, 17, 30, 0.78);
+  border: 1px solid rgba(148, 197, 255, 0.25);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 10.5px;
+  padding: 5px 7px;
+  outline: none;
+  user-select: text;
+}
+
+.live-relay-inputs input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+}
+
+.live-relay-remember {
+  font-size: 10px;
+  padding: 2px 3px;
+}
+
+.live-relay-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.live-relay-row .action-btn.active {
+  background: #10b981;
+  border-color: #34d399;
+  color: #031a12;
+}
+
+.sub-readout.error {
+  color: #fca5a5;
+}
+
 /* Board Mode Overrides for Phase 4C Alerts HUD, Badges & Inspector */
 body.board-mode .pier-alerts-hud {
   top: 90px;
@@ -3408,6 +3536,11 @@ body.board-mode .ah-head {
 
 body.board-mode .ah-title {
   font-size: 12px;
+}
+
+body.board-mode .ah-feed-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
 }
 
 body.board-mode .ah-badge {
@@ -3561,6 +3694,42 @@ body.board-mode .fault-sim-grid .action-btn {
   min-height: 44px;
   padding: 6px 8px;
   font-size: 12px;
+  border-radius: 7px;
+}
+
+body.board-mode .live-relay-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  gap: 8px;
+}
+
+body.board-mode .live-relay-inputs {
+  gap: 7px;
+}
+
+body.board-mode .live-relay-inputs input[type="url"],
+body.board-mode .live-relay-inputs input[type="password"],
+body.board-mode .live-relay-inputs input[type="text"] {
+  min-height: 42px;
+  padding: 7px 10px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+body.board-mode .live-relay-remember {
+  min-height: 40px;
+  font-size: 12px;
+}
+
+body.board-mode .live-relay-row {
+  gap: 6px;
+}
+
+body.board-mode .live-relay-row .action-btn,
+body.board-mode .live-relay-row .mini-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 12.5px;
   border-radius: 7px;
 }
 
