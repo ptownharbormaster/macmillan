@@ -7,6 +7,7 @@ import {
   formatElev,
   formatStation,
   townToStatePlane,
+  townXZToLonLat,
 } from "../core/coords";
 import type {
   BuildingRecord,
@@ -70,6 +71,42 @@ function formatUsd(val: number | null): string {
   return USD_FMT.format(val);
 }
 
+export function formatCoordBlock(xTown: number, zTown: number): string {
+  const [spE, spN] = townToStatePlane(xTown, zTown);
+  const [lon, lat] = townXZToLonLat(xTown, zTown);
+  const copyStr = `${lat.toFixed(6)}, ${lon.toFixed(6)} | EPSG:2249 E ${spE.toFixed(1)}, N ${spN.toFixed(1)}`;
+  return (
+    `<div class="insp-coord-block">` +
+    `<span style="color:var(--muted)">WGS84 ${lat.toFixed(6)}, ${lon.toFixed(6)}<br>` +
+    `EPSG:2249 E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</span> ` +
+    `<button type="button" class="mini-btn insp-copy-coords-btn" data-copy-coords="${escapeHtml(copyStr)}">Copy Coords</button>` +
+    `</div>`
+  );
+}
+
+async function copyTextWithFallback(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fall back to execCommand below
+    }
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand("copy");
+  } finally {
+    ta.remove();
+  }
+}
+
 export function createInspector(
   pierData: PierData,
   pier: MacMillanPierBuild
@@ -90,6 +127,21 @@ export function createInspector(
   }
 
   closeBtn?.addEventListener("click", close);
+
+  bodyEl?.addEventListener("click", (e) => {
+    const copyBtn = (e.target as HTMLElement).closest<HTMLButtonElement>(
+      ".insp-copy-coords-btn"
+    );
+    if (!copyBtn?.dataset.copyCoords) return;
+    const text = copyBtn.dataset.copyCoords;
+    void copyTextWithFallback(text).then(() => {
+      const prev = copyBtn.textContent || "Copy Coords";
+      copyBtn.textContent = "Copied ✓";
+      window.setTimeout(() => {
+        if (copyBtn.isConnected) copyBtn.textContent = prev;
+      }, 1600);
+    });
+  });
 
   function registerHandler(inspKey: string, handler: CustomInspectorHandler): void {
     customHandlers.set(inspKey, handler);
@@ -129,7 +181,6 @@ export function createInspector(
       if (!b) return;
       if (!payload.customData) lastPayload = { ...payload, customData: b };
 
-      const [spE, spN] = townToStatePlane(b.cx, b.cz);
       const navd = b.groundNavd88Ft;
       const mlw = convertElevation(navd, "MLW");
       const activeGround = formatElev(navd, ctx.datum, 2);
@@ -205,7 +256,7 @@ export function createInspector(
         <div class="insp-row"><div class="insp-lbl">Ground Elevation</div><div><strong>${activeGround}</strong> &nbsp;(${navd >= 0 ? "+" : ""}${navd.toFixed(2)} ft NAVD88 &nbsp;/&nbsp; ${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW)</div></div>
         <div class="insp-row"><div class="insp-lbl">Eave &amp; Roof Peak</div><div>+${b.eaveFt.toFixed(1)}' eave &nbsp;·&nbsp; +${b.ridgeFt.toFixed(1)}' peak (${roofLabel} roof) &nbsp;·&nbsp; Peak ${peakElev}</div></div>
         <div class="insp-row"><div class="insp-lbl">Assessed Value (MassGIS)</div><div>Bldg ${formatUsd(b.bldgVal)} &nbsp;·&nbsp; Total <strong>${formatUsd(b.totalVal)}</strong></div></div>
-        <div class="insp-row"><div class="insp-lbl">Parcel LOC_ID &amp; Coordinates</div><div>${escapeHtml(b.locId || "Unparceled")} &nbsp;·&nbsp; Struct ${escapeHtml(b.id)}<br><span style="color:var(--muted)">EPSG:2249 E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</span></div></div>
+        <div class="insp-row"><div class="insp-lbl">Parcel LOC_ID &amp; Coordinates</div><div>${escapeHtml(b.locId || "Unparceled")} &nbsp;·&nbsp; Struct ${escapeHtml(b.id)}${formatCoordBlock(b.cx, b.cz)}</div></div>
       `;
     } else if (payload.inspKey === "townLandmark" && payload.customData) {
       const lm = payload.customData as LandmarkRecord;
@@ -226,7 +277,7 @@ export function createInspector(
         <div class="insp-row"><div class="insp-lbl">Street Address</div><div>${escapeHtml(lm.addr)}</div></div>
         <div class="insp-row"><div class="insp-lbl">Structure Height &amp; Peak</div><div><strong>${lm.heightFt.toFixed(1)} ft</strong> above grade &nbsp;·&nbsp; Top ${formatElev(lm.topNavd88Ft, ctx.datum, 1)}</div></div>
         <div class="insp-row"><div class="insp-lbl">Ground Elevation</div><div><strong>${formatElev(navd, ctx.datum, 2)}</strong> &nbsp;(${navd >= 0 ? "+" : ""}${navd.toFixed(2)} ft NAVD88 &nbsp;/&nbsp; ${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW)</div></div>
-        <div class="insp-row"><div class="insp-lbl">Footprint &amp; Coordinates</div><div>${Math.round(lm.areaSqFt).toLocaleString()} sq ft &nbsp;·&nbsp; EPSG:2249 E ${lm.epsg2249[0].toFixed(1)} ft, N ${lm.epsg2249[1].toFixed(1)} ft<br><span style="color:var(--muted)">Town (${lm.townXYZ[0].toFixed(0)}, ${lm.townXYZ[2].toFixed(0)})</span></div></div>
+        <div class="insp-row"><div class="insp-lbl">Footprint &amp; Coordinates</div><div>${Math.round(lm.areaSqFt).toLocaleString()} sq ft &nbsp;·&nbsp; Town (${lm.townXYZ[0].toFixed(0)}, ${lm.townXYZ[2].toFixed(0)})${formatCoordBlock(lm.townXYZ[0], lm.townXYZ[2])}</div></div>
         <div class="insp-row"><div class="insp-lbl">Parcel LOC_ID</div><div>${escapeHtml(lm.locId || "Federal / Municipal Reserve")}</div></div>
       `;
     } else if (payload.inspKey === "ccsBathy" && payload.hitPoint) {
@@ -237,7 +288,6 @@ export function createInspector(
       const mllw = convertElevation(navdFt, "MLLW");
       const navdM = navdFt / M_TO_FT;
       const depthFt = ctx.waterLevelNAVD88 - navdFt;
-      const [spE, spN] = townToStatePlane(payload.hitPoint.x, payload.hitPoint.z);
       const staStr = formatStation(
         approxStationTown(payload.hitPoint.x, payload.hitPoint.z, pierData.meta.curve)
       );
@@ -248,7 +298,7 @@ export function createInspector(
         <div class="insp-row"><div class="insp-lbl">Raw Survey Sounding</div><div><strong>${navdM.toFixed(2)} m NAVD88</strong> (50cm Multibeam / Sonar Grid)</div></div>
         <div class="insp-row"><div class="insp-lbl">Converted Elevations</div><div>${navdFt >= 0 ? "+" : ""}${navdFt.toFixed(2)} ft NAVD88 &nbsp;|&nbsp; ${mlw >= 0 ? "+" : ""}${mlw.toFixed(2)} ft MLW &nbsp;|&nbsp; ${mllw >= 0 ? "+" : ""}${mllw.toFixed(2)} ft MLLW</div></div>
         <div class="insp-row"><div class="insp-lbl">Water Depth at Current Tide (${tideInDatum >= 0 ? "+" : ""}${tideInDatum.toFixed(2)}' ${ctx.datum})</div><div><strong>${depthFt > 0 ? depthFt.toFixed(1) + " ft" : "Exposed / Dry"}</strong></div></div>
-        <div class="insp-row"><div class="insp-lbl">Location (EPSG:2249)</div><div>STA ${staStr} &nbsp;|&nbsp; E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</div></div>
+        <div class="insp-row"><div class="insp-lbl">Location</div><div>STA ${staStr}${formatCoordBlock(payload.hitPoint.x, payload.hitPoint.z)}</div></div>
         <div class="insp-row"><div class="insp-lbl">Survey Metadata</div><div>Center for Coastal Studies (Oct 7 &amp; 10, 2025 · 232 lines · 2.6 km² · ${cb.validCells.toLocaleString()} grid nodes in pier window)</div></div>
         <div class="insp-row"><div class="insp-lbl">Authoritative Source</div><div>${cb.source}</div></div>
       `;

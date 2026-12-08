@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { E0, N0 } from "../core/coords";
 import type { SceneContext } from "../core/scene";
 import type { ClickableUserData } from "../core/types";
 import type { MacMillanPierBuild } from "../pier/buildMacMillanPier";
@@ -292,7 +293,8 @@ function fmt2(n: number): string {
 function serializeGroupToObj(root: THREE.Group, scopeLabel: string): string {
   const chunks: string[] = [
     `# Provincetown & MacMillan Pier 3D Digital Twin — ROI Export (${scopeLabel})\n` +
-      "# Units: US Feet | Town Canonical World Frame (EPSG:2249 relative to E0=1013485.78, N0=2846356.57) | +Y = ft NAVD88 | -Z = North\n",
+      `# CRS: EPSG:2249 (MA State Plane Mainland US Survey Feet) | Origin: E0=${E0}, N0=${N0}\n` +
+      `# Vertical Datum: NAVD88 | Units: US_survey_feet | Axes: +X East, +Y Up (ft NAVD88), -Z North\n`,
   ];
   let vOff = 1;
   root.traverse((obj) => {
@@ -595,6 +597,14 @@ export function createRoiExporter(params: {
 
     const exportRoot = new THREE.Group();
     exportRoot.name = `Provincetown_${label}`;
+    exportRoot.userData.georeference = {
+      crs: "EPSG:2249",
+      originStatePlaneFtUS: { E0, N0 },
+      verticalDatum: "NAVD88",
+      units: "US_survey_feet",
+      axes: "+X East, +Y Up (ft NAVD88), -Z North",
+      scope,
+    };
     let meshCount = 0;
 
     let bIdx = 0;

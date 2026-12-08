@@ -1,16 +1,15 @@
 import * as THREE from "three";
+import { convertElevation, formatElev } from "../core/coords";
 import {
-  convertElevation,
-  formatElev,
-  lonLatToTownXZ,
-  statePlaneToTown,
-  townToStatePlane,
-} from "../core/coords";
+  detectAndConvertGeoJsonCoord,
+  parseGeoJsonFeatures,
+  resolveFeatureElevationNavd88,
+} from "../core/geojson";
 import type { SceneContext } from "../core/scene";
 import type { ClickableUserData } from "../core/types";
 import type { LandmarksController } from "../town/landmarks";
 import type { RoadsAndCanopyController } from "../town/roadsAndCanopy";
-import type { InspectorController } from "../ui/inspector";
+import { formatCoordBlock, type InspectorController } from "../ui/inspector";
 import type { LabelManager } from "../ui/labels";
 import type { FloodSimulationEngine } from "./floodEngine";
 
@@ -671,58 +670,11 @@ export function createTownXrayController(params: {
     importedCount = 0;
   }
 
-  function detectAndConvertCoord(
-    c: number[],
-    forceCrs?: string
-  ): { x: number; z: number; crs: string } {
-    const xRaw = Number(c[0]);
-    const yRaw = Number(c[1]);
-    if (
-      forceCrs === "4326" ||
-      (Math.abs(xRaw) <= 180 && Math.abs(yRaw) <= 90 && xRaw < 0 && yRaw > 0)
-    ) {
-      const [tx, tz] = lonLatToTownXZ(xRaw, yRaw);
-      return { x: tx, z: tz, crs: "EPSG:4326 (WGS84)" };
-    }
-    if (forceCrs === "2249" || (xRaw > 500000 && yRaw > 1500000)) {
-      const [tx, tz] = statePlaneToTown(xRaw, yRaw);
-      return { x: tx, z: tz, crs: "EPSG:2249 (MA State Plane)" };
-    }
-    return { x: xRaw, z: yRaw, crs: "Town Local Frame" };
-  }
-
   function importGeoJsonText(
     text: string,
     fileName = "custom_utilities.geojson"
   ): { count: number; crsDetected: string } {
-    const parsed = JSON.parse(text) as {
-      type?: string;
-      crs?: { properties?: { name?: string } };
-      features?: Array<{
-        type?: string;
-        properties?: Record<string, unknown>;
-        geometry?: { type?: string; coordinates?: unknown } | null;
-      }>;
-      geometry?: { type?: string; coordinates?: unknown };
-      properties?: Record<string, unknown>;
-      coordinates?: unknown;
-    };
-
-    const crsName = String(parsed.crs?.properties?.name || "");
-    const forceCrs = crsName.includes("2249")
-      ? "2249"
-      : crsName.includes("4326") || crsName.includes("CRS84")
-      ? "4326"
-      : undefined;
-
-    const features =
-      parsed.type === "FeatureCollection" && Array.isArray(parsed.features)
-        ? parsed.features
-        : parsed.type === "Feature"
-        ? [{ properties: parsed.properties || {}, geometry: parsed.geometry || null }]
-        : parsed.type && parsed.coordinates
-        ? [{ properties: {}, geometry: { type: parsed.type, coordinates: parsed.coordinates } }]
-        : [];
+    const { features, forceCrs } = parseGeoJsonFeatures(text);
 
     clearImported();
     let count = 0;
@@ -733,13 +685,11 @@ export function createTownXrayController(params: {
       props: Record<string, unknown>,
       idx: number
     ) => {
-      const conv = detectAndConvertCoord(coord, forceCrs);
+      const conv = detectAndConvertGeoJsonCoord(coord, forceCrs);
       detected = conv.crs;
       const g = sampleGround(conv.x, conv.z);
       const depth = Number(props.depth_ft ?? props.depth ?? 5.0) || 5.0;
-      const inv = Number.isFinite(Number(props.invert_ft))
-        ? Number(props.invert_ft)
-        : g - depth;
+      const inv = resolveFeatureElevationNavd88(props, conv.zElevMeters, g - depth);
 
       const geo = new THREE.CylinderGeometry(6.5, 6.5, 5.0, 12);
       const mesh = new THREE.Mesh(geo, importedMat);
@@ -781,12 +731,10 @@ export function createTownXrayController(params: {
       let sumZ = 0;
       let sumG = 0;
       for (const c of coordsList) {
-        const conv = detectAndConvertCoord(c, forceCrs);
+        const conv = detectAndConvertGeoJsonCoord(c, forceCrs);
         detected = conv.crs;
         const g = sampleGround(conv.x, conv.z);
-        const inv = Number.isFinite(Number(props.invert_ft))
-          ? Number(props.invert_ft)
-          : g - depth;
+        const inv = resolveFeatureElevationNavd88(props, conv.zElevMeters, g - depth);
         pts3.push([conv.x, inv, conv.z]);
         sumX += conv.x;
         sumZ += conv.z;
@@ -871,7 +819,6 @@ export function createTownXrayController(params: {
   inspector.registerHandler("townUtility", (payload, ctx) => {
     const u = payload.customData as TownUtilityRecord | undefined;
     if (!u) return null;
-    const [spE, spN] = townToStatePlane(u.x, u.z);
     const invMlw = convertElevation(u.invertNavd88Ft, "MLW");
     const surcharged = ctx.waterLevelNAVD88 > u.invertNavd88Ft;
     const diff = ctx.waterLevelNAVD88 - u.invertNavd88Ft;
@@ -902,7 +849,7 @@ export function createTownXrayController(params: {
         <div class="insp-row"><div class="insp-lbl">Diameter &amp; Material</div><div>${u.diameterMat}</div></div>
         <div class="insp-row"><div class="insp-lbl">Invert &amp; Ground Elevation</div><div>Invert: <strong>${formatElev(u.invertNavd88Ft, ctx.datum, 2)}</strong> (${u.invertNavd88Ft.toFixed(2)}' NAVD88 / ${invMlw.toFixed(2)}' MLW)<br>Depth Below Grade: <strong>${u.depthBelowGradeFt.toFixed(1)} ft</strong> (Ground ${formatElev(u.groundNavd88Ft, ctx.datum, 1)})</div></div>
         ${u.extraNotes ? `<div class="insp-row"><div class="insp-lbl">Engineering Notes</div><div>${u.extraNotes}</div></div>` : ""}
-        <div class="insp-row"><div class="insp-lbl">Data Source &amp; Coordinates</div><div>${u.source}<br><span style="color:var(--muted)">EPSG:2249 E ${spE.toFixed(1)} ft, N ${spN.toFixed(1)} ft</span></div></div>
+        <div class="insp-row"><div class="insp-lbl">Data Source &amp; Coordinates</div><div>${u.source}${formatCoordBlock(u.x, u.z)}</div></div>
       `,
     };
   });
