@@ -1,0 +1,3197 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Approach Pier Deck (Bents 1-41)",
+        "category": "pier_deck",
+        "feature_id": "deck_approach_pier",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "dims": "931' x 56'-0\" (STA 0+00 to 9+31)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1852639,
+              42.0513481
+            ],
+            [
+              -70.1846235,
+              42.0510874
+            ],
+            [
+              -70.1845913,
+              42.0510742
+            ],
+            [
+              -70.1845592,
+              42.0510607
+            ],
+            [
+              -70.1845273,
+              42.0510471
+            ],
+            [
+              -70.1844956,
+              42.0510333
+            ],
+            [
+              -70.184464,
+              42.0510193
+            ],
+            [
+              -70.1844326,
+              42.051005
+            ],
+            [
+              -70.1844013,
+              42.0509906
+            ],
+            [
+              -70.1843702,
+              42.050976
+            ],
+            [
+              -70.1843393,
+              42.0509612
+            ],
+            [
+              -70.1843085,
+              42.0509462
+            ],
+            [
+              -70.1842779,
+              42.050931
+            ],
+            [
+              -70.1842475,
+              42.0509157
+            ],
+            [
+              -70.1842172,
+              42.0509001
+            ],
+            [
+              -70.1841871,
+              42.0508844
+            ],
+            [
+              -70.1841572,
+              42.0508684
+            ],
+            [
+              -70.1841275,
+              42.0508523
+            ],
+            [
+              -70.184098,
+              42.050836
+            ],
+            [
+              -70.1840686,
+              42.0508195
+            ],
+            [
+              -70.1840394,
+              42.0508028
+            ],
+            [
+              -70.1840104,
+              42.050786
+            ],
+            [
+              -70.1839816,
+              42.050769
+            ],
+            [
+              -70.183953,
+              42.0507518
+            ],
+            [
+              -70.1839246,
+              42.0507344
+            ],
+            [
+              -70.1838964,
+              42.0507168
+            ],
+            [
+              -70.1825071,
+              42.0498453
+            ],
+            [
+              -70.1823743,
+              42.0499629
+            ],
+            [
+              -70.1837636,
+              42.0508344
+            ],
+            [
+              -70.1837931,
+              42.0508528
+            ],
+            [
+              -70.1838229,
+              42.050871
+            ],
+            [
+              -70.1838528,
+              42.050889
+            ],
+            [
+              -70.183883,
+              42.0509068
+            ],
+            [
+              -70.1839133,
+              42.0509244
+            ],
+            [
+              -70.1839439,
+              42.0509419
+            ],
+            [
+              -70.1839746,
+              42.0509591
+            ],
+            [
+              -70.1840055,
+              42.0509762
+            ],
+            [
+              -70.1840366,
+              42.0509931
+            ],
+            [
+              -70.1840679,
+              42.0510097
+            ],
+            [
+              -70.1840994,
+              42.0510262
+            ],
+            [
+              -70.1841311,
+              42.0510425
+            ],
+            [
+              -70.1841629,
+              42.0510586
+            ],
+            [
+              -70.184195,
+              42.0510745
+            ],
+            [
+              -70.1842272,
+              42.0510902
+            ],
+            [
+              -70.1842596,
+              42.0511057
+            ],
+            [
+              -70.1842921,
+              42.051121
+            ],
+            [
+              -70.1843248,
+              42.0511361
+            ],
+            [
+              -70.1843577,
+              42.0511509
+            ],
+            [
+              -70.1843908,
+              42.0511656
+            ],
+            [
+              -70.184424,
+              42.0511801
+            ],
+            [
+              -70.1844574,
+              42.0511944
+            ],
+            [
+              -70.1844909,
+              42.0512084
+            ],
+            [
+              -70.1845246,
+              42.0512223
+            ],
+            [
+              -70.185165,
+              42.051483
+            ],
+            [
+              -70.1852639,
+              42.0513481
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Approach Pier East Bumpout (Bents 25-30)",
+        "category": "pier_deck",
+        "feature_id": "deck_bumpout",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "dims": "126' x 20'-0\" east widening (76'-0\" total pier width, STA 5+58 to 6+84)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.183425,
+              42.050622
+            ],
+            [
+              -70.1830701,
+              42.0503994
+            ],
+            [
+              -70.1830227,
+              42.0504413
+            ],
+            [
+              -70.1833776,
+              42.050664
+            ],
+            [
+              -70.183425,
+              42.050622
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Main Pier Deck (Bents 42-54)",
+        "category": "pier_deck",
+        "feature_id": "deck_main_pier",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "dims": "290.9' x 81'-8\" (STA 9+31 to 12+21.93)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1825071,
+              42.0498453
+            ],
+            [
+              -70.1816876,
+              42.0493312
+            ],
+            [
+              -70.1814939,
+              42.0495026
+            ],
+            [
+              -70.1823134,
+              42.0500168
+            ],
+            [
+              -70.1825071,
+              42.0498453
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Berthing Pier Deck (Bents 55-70)",
+        "category": "pier_deck",
+        "feature_id": "deck_t_head",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "dims": "379'-0\" E-W x 60'-0\" N-S"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1817172,
+              42.0493049
+            ],
+            [
+              -70.1815482,
+              42.0491989
+            ],
+            [
+              -70.1806496,
+              42.0499946
+            ],
+            [
+              -70.1808186,
+              42.0501006
+            ],
+            [
+              -70.1817172,
+              42.0493049
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "North Commercial Finger Pier (270'x14')",
+        "category": "finger_pier",
+        "feature_id": "finger_north",
+        "elev_mlw_ft": 15.55,
+        "source": "2003 As-Built Sheet 26; 2022 GEI Inspection Memo; 2024 Foth FS",
+        "dims": "270'-0\" x 14'-0\""
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1822853,
+              42.0499991
+            ],
+            [
+              -70.1822458,
+              42.0499744
+            ],
+            [
+              -70.1816057,
+              42.0505412
+            ],
+            [
+              -70.1816451,
+              42.050566
+            ],
+            [
+              -70.1822853,
+              42.0499991
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "South Commercial Finger Pier (208'x14')",
+        "category": "finger_pier",
+        "feature_id": "finger_south",
+        "elev_mlw_ft": 15.55,
+        "source": "2016 BCE Report; 2024 Foth FS; Oct 2026 Foth Phase 1",
+        "dims": "208'-0\" x 14'-0\""
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1818346,
+              42.0497163
+            ],
+            [
+              -70.1817951,
+              42.0496916
+            ],
+            [
+              -70.181302,
+              42.0501283
+            ],
+            [
+              -70.1813414,
+              42.050153
+            ],
+            [
+              -70.1818346,
+              42.0497163
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Harbormaster Office & Public Restrooms",
+        "category": "building",
+        "feature_id": "bldg_harbormaster",
+        "elev_mlw_ft": 20.0,
+        "source": "2003 As-Built Sheet 29; 2006 Alessi Sheet 2; 2024 Foth FS",
+        "dims": "20'-0\" x 50'-0\""
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1822646,
+              42.0499066
+            ],
+            [
+              -70.1821238,
+              42.0498182
+            ],
+            [
+              -70.1820763,
+              42.0498602
+            ],
+            [
+              -70.1822172,
+              42.0499486
+            ],
+            [
+              -70.1822646,
+              42.0499066
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "16 MacMillan Wharf Deck",
+        "category": "pier_deck",
+        "feature_id": "deck_mac16_wharf",
+        "elev_mlw_ft": 15.8,
+        "source": "Zillow 186982575_zpid & BluWater Plans; Jan 2026 Foth Pile Inspection; Ch. 91 #5795",
+        "dims": "98'-0\" x 86'-0\""
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1828268,
+              42.0496943
+            ],
+            [
+              -70.1825845,
+              42.0495424
+            ],
+            [
+              -70.1823521,
+              42.0497481
+            ],
+            [
+              -70.1825944,
+              42.0499001
+            ],
+            [
+              -70.1828268,
+              42.0496943
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "40' Ferry Terminal Pavilion",
+        "category": "building",
+        "feature_id": "ferry_pavilion",
+        "elev_mlw_ft": 16.5,
+        "source": "2006\u20132007 Pier Plan Sheet 2; 2013 Deck Plan Exhibit 2",
+        "dims": "40'-0\" diameter octagon"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1815261,
+              42.0493375
+            ],
+            [
+              -70.1815798,
+              42.0493502
+            ],
+            [
+              -70.1816299,
+              42.0493308
+            ],
+            [
+              -70.1816469,
+              42.0492908
+            ],
+            [
+              -70.1816209,
+              42.0492535
+            ],
+            [
+              -70.1815672,
+              42.0492408
+            ],
+            [
+              -70.1815172,
+              42.0492602
+            ],
+            [
+              -70.1815002,
+              42.0493002
+            ],
+            [
+              -70.1815261,
+              42.0493375
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Steel Ferry Barge (Main 87'x30')",
+        "category": "ferry_barge",
+        "feature_id": "ferry_barge_main",
+        "elev_mlw_ft": 4.5,
+        "source": "2003 As-Built TP-090 Sheet 35; 2016 BCE Report; 2024 Foth FS",
+        "dims": "30'-0\" x 87'-0\" (4.5' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1818539,
+              42.0492347
+            ],
+            [
+              -70.1816089,
+              42.049081
+            ],
+            [
+              -70.1815378,
+              42.0491439
+            ],
+            [
+              -70.1817828,
+              42.0492977
+            ],
+            [
+              -70.1818539,
+              42.0492347
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Steel Ferry Barge (North Access Float 40'x16')",
+        "category": "ferry_barge",
+        "feature_id": "ferry_barge_north",
+        "elev_mlw_ft": 3.1,
+        "source": "2003 As-Built TP-090 Sheet 35; 2016 BCE Report; 2024 Foth FS",
+        "dims": "16'-0\" x 40'-0\" (3.1' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1819457,
+              42.0493281
+            ],
+            [
+              -70.1818331,
+              42.0492575
+            ],
+            [
+              -70.1817951,
+              42.049291
+            ],
+            [
+              -70.1819078,
+              42.0493617
+            ],
+            [
+              -70.1819457,
+              42.0493281
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "East Floating Concrete Wave Attenuator (C-D-E)",
+        "category": "wave_attenuator",
+        "feature_id": "marina_wave_attenuator",
+        "elev_mlw_ft": 2.2,
+        "source": "2018 BCE Stamped Drawing Sheet 8; 2024 Foth FS; Oct 2026 Foth Phase 1",
+        "dims": "592'-9\" x 13'-6\" (2.2' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1823971,
+              42.0513691
+            ],
+            [
+              -70.1817529,
+              42.0511216
+            ],
+            [
+              -70.1806419,
+              42.0504246
+            ],
+            [
+              -70.1806099,
+              42.050453
+            ],
+            [
+              -70.1817251,
+              42.0511526
+            ],
+            [
+              -70.1823743,
+              42.051402
+            ],
+            [
+              -70.1823971,
+              42.0513691
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "North Floating Marina Main Float (A-B)",
+        "category": "marina_float",
+        "feature_id": "marina_north_float",
+        "elev_mlw_ft": 1.7,
+        "source": "2018 BCE Stamped Drawings Sheets 7,9,10",
+        "dims": "250'-11\" x 10'-0\" (1.7' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1831562,
+              42.050633
+            ],
+            [
+              -70.1825613,
+              42.0511598
+            ],
+            [
+              -70.1825894,
+              42.0511774
+            ],
+            [
+              -70.1831843,
+              42.0506507
+            ],
+            [
+              -70.1831562,
+              42.050633
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "South Floating Marina Main Float (H-I)",
+        "category": "marina_float",
+        "feature_id": "marina_south_float_main",
+        "elev_mlw_ft": 1.7,
+        "source": "2018 BCE Stamped Drawings Sheets 7,8,9,10",
+        "dims": "276'-5\" x 10'-0\" (1.7' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1826872,
+              42.0502389
+            ],
+            [
+              -70.1820319,
+              42.0508192
+            ],
+            [
+              -70.1820601,
+              42.0508368
+            ],
+            [
+              -70.1827154,
+              42.0502565
+            ],
+            [
+              -70.1826872,
+              42.0502389
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "South Floating Marina Return Float (G-F)",
+        "category": "marina_float",
+        "feature_id": "marina_south_float_return",
+        "elev_mlw_ft": 1.7,
+        "source": "2018 BCE Stamped Drawings Sheets 7,8,9,10",
+        "dims": "65'-7\" x 10'-0\" (1.7' freeboard at MLW)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1829039,
+              42.0503354
+            ],
+            [
+              -70.182719,
+              42.0502189
+            ],
+            [
+              -70.1826953,
+              42.0502399
+            ],
+            [
+              -70.1828801,
+              42.0503564
+            ],
+            [
+              -70.1829039,
+              42.0503354
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 1W (Jon Salvador (Salvador Corp.))",
+        "category": "west_float",
+        "feature_id": "west_float_1w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "1W",
+        "licensee": "Jon Salvador (Salvador Corp.)",
+        "ch_from": 55.75,
+        "ch_to": 99.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1841664,
+              42.0508644
+            ],
+            [
+              -70.1844408,
+              42.050572
+            ],
+            [
+              -70.1843081,
+              42.0505028
+            ],
+            [
+              -70.1840337,
+              42.0507952
+            ],
+            [
+              -70.1841664,
+              42.0508644
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 2W (Cee-Jay Corp. (Vaughn Cabral))",
+        "category": "west_float",
+        "feature_id": "west_float_2w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "2W",
+        "licensee": "Cee-Jay Corp. (Vaughn Cabral)",
+        "ch_from": 109.75,
+        "ch_to": 153.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1840035,
+              42.0507794
+            ],
+            [
+              -70.1842779,
+              42.0504871
+            ],
+            [
+              -70.1842524,
+              42.0504738
+            ],
+            [
+              -70.184185,
+              42.0504315
+            ],
+            [
+              -70.1838767,
+              42.0507044
+            ],
+            [
+              -70.1839605,
+              42.050757
+            ],
+            [
+              -70.1840035,
+              42.0507794
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 3W (Center for Coastal Studies)",
+        "category": "west_float",
+        "feature_id": "west_float_3w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "3W",
+        "licensee": "Center for Coastal Studies",
+        "ch_from": 163.75,
+        "ch_to": 207.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1838486,
+              42.0506867
+            ],
+            [
+              -70.1841569,
+              42.0504139
+            ],
+            [
+              -70.184033,
+              42.0503361
+            ],
+            [
+              -70.1837246,
+              42.050609
+            ],
+            [
+              -70.1838486,
+              42.0506867
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 4W (Dolphin Fleet)",
+        "category": "west_float",
+        "feature_id": "west_float_4w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "4W",
+        "licensee": "Dolphin Fleet",
+        "ch_from": 217.75,
+        "ch_to": 261.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1836965,
+              42.0505913
+            ],
+            [
+              -70.1840048,
+              42.0503184
+            ],
+            [
+              -70.1838809,
+              42.0502406
+            ],
+            [
+              -70.1835726,
+              42.0505135
+            ],
+            [
+              -70.1836965,
+              42.0505913
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 5W (Dolphin Fleet)",
+        "category": "west_float",
+        "feature_id": "west_float_5w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "5W",
+        "licensee": "Dolphin Fleet",
+        "ch_from": 271.75,
+        "ch_to": 315.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1835444,
+              42.0504959
+            ],
+            [
+              -70.1838527,
+              42.050223
+            ],
+            [
+              -70.1837288,
+              42.0501452
+            ],
+            [
+              -70.1834205,
+              42.0504181
+            ],
+            [
+              -70.1835444,
+              42.0504959
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 6W (Dolphin Fleet)",
+        "category": "west_float",
+        "feature_id": "west_float_6w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "6W",
+        "licensee": "Dolphin Fleet",
+        "ch_from": 325.75,
+        "ch_to": 369.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1833923,
+              42.0504004
+            ],
+            [
+              -70.1837006,
+              42.0501275
+            ],
+            [
+              -70.1835767,
+              42.0500498
+            ],
+            [
+              -70.1832684,
+              42.0503226
+            ],
+            [
+              -70.1833923,
+              42.0504004
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 7W (Dolphin Fleet)",
+        "category": "west_float",
+        "feature_id": "west_float_7w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "7W",
+        "licensee": "Dolphin Fleet",
+        "ch_from": 379.75,
+        "ch_to": 423.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1832402,
+              42.050305
+            ],
+            [
+              -70.1835485,
+              42.0500321
+            ],
+            [
+              -70.1834246,
+              42.0499543
+            ],
+            [
+              -70.1831163,
+              42.0502272
+            ],
+            [
+              -70.1832402,
+              42.050305
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 8W (Float Space 8W, Inc. (Noah Santos))",
+        "category": "west_float",
+        "feature_id": "west_float_8w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "8W",
+        "licensee": "Float Space 8W, Inc. (Noah Santos)",
+        "ch_from": 433.75,
+        "ch_to": 477.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1830881,
+              42.0502095
+            ],
+            [
+              -70.1833964,
+              42.0499366
+            ],
+            [
+              -70.1832725,
+              42.0498589
+            ],
+            [
+              -70.1829642,
+              42.0501317
+            ],
+            [
+              -70.1830881,
+              42.0502095
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 9W (Cape Cod Bay Sails (Kathleen Burns))",
+        "category": "west_float",
+        "feature_id": "west_float_9w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "9W",
+        "licensee": "Cape Cod Bay Sails (Kathleen Burns)",
+        "ch_from": 487.75,
+        "ch_to": 531.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.182936,
+              42.0501141
+            ],
+            [
+              -70.1832443,
+              42.0498412
+            ],
+            [
+              -70.1831204,
+              42.0497634
+            ],
+            [
+              -70.1828121,
+              42.0500363
+            ],
+            [
+              -70.182936,
+              42.0501141
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "West Float Space 10W (Schooner Hindu Inc. / Hindu Charters LLC (Joshua Rowan))",
+        "category": "west_float",
+        "feature_id": "west_float_10w",
+        "elev_mlw_ft": 0.0,
+        "source": "Town of Provincetown Marine Dept / Ch. 91 Watersheet Allocation",
+        "space": "10W",
+        "licensee": "Schooner Hindu Inc. / Hindu Charters LLC (Joshua Rowan)",
+        "ch_from": 541.75,
+        "ch_to": 585.75,
+        "width_ft": 44.0,
+        "depth_ft": 130.0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -70.1827839,
+              42.0500186
+            ],
+            [
+              -70.1830922,
+              42.0497457
+            ],
+            [
+              -70.1829683,
+              42.049668
+            ],
+            [
+              -70.18266,
+              42.0499409
+            ],
+            [
+              -70.1827839,
+              42.0500186
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 1 (Approach, STA 0+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_01",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 1,
+        "zone": "approach",
+        "station_ft": 8.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1852364,
+            42.0513369
+          ],
+          [
+            -70.1851375,
+            42.0514718
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 2 (Approach, STA 0+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_02",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 2,
+        "zone": "approach",
+        "station_ft": 33.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1851556,
+            42.051304
+          ],
+          [
+            -70.1850567,
+            42.0514389
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 3 (Approach, STA 0+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_03",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 3,
+        "zone": "approach",
+        "station_ft": 58.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1850748,
+            42.0512711
+          ],
+          [
+            -70.1849759,
+            42.051406
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 4 (Approach, STA 0+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_04",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 4,
+        "zone": "approach",
+        "station_ft": 83.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.184994,
+            42.0512383
+          ],
+          [
+            -70.1848952,
+            42.0513731
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 5 (Approach, STA 1+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_05",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 5,
+        "zone": "approach",
+        "station_ft": 108.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1849132,
+            42.0512054
+          ],
+          [
+            -70.1848144,
+            42.0513402
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 6 (Approach, STA 1+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_06",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 6,
+        "zone": "approach",
+        "station_ft": 133.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1848324,
+            42.0511725
+          ],
+          [
+            -70.1847336,
+            42.0513074
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 7 (Approach, STA 1+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_07",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 7,
+        "zone": "approach",
+        "station_ft": 158.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1847517,
+            42.0511396
+          ],
+          [
+            -70.1846528,
+            42.0512745
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 8 (Approach, STA 1+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_08",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 8,
+        "zone": "approach",
+        "station_ft": 183.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1846709,
+            42.0511067
+          ],
+          [
+            -70.184572,
+            42.0512416
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 9 (Approach, STA 2+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_09",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 9,
+        "zone": "approach",
+        "station_ft": 208.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1845902,
+            42.0510737
+          ],
+          [
+            -70.1844898,
+            42.0512079
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 10 (Approach, STA 2+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_10",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 10,
+        "zone": "approach",
+        "station_ft": 233.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1845102,
+            42.0510397
+          ],
+          [
+            -70.1844061,
+            42.0511723
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 11 (Approach, STA 2+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_11",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 11,
+        "zone": "approach",
+        "station_ft": 258.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1844313,
+            42.0510044
+          ],
+          [
+            -70.1843235,
+            42.0511354
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 12 (Approach, STA 2+82)",
+        "category": "bent_centerline",
+        "feature_id": "bent_12",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 12,
+        "zone": "approach",
+        "station_ft": 281.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1843595,
+            42.0509709
+          ],
+          [
+            -70.1842483,
+            42.0511003
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 13 (Approach, STA 2+86)",
+        "category": "bent_centerline",
+        "feature_id": "bent_13",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 13,
+        "zone": "approach",
+        "station_ft": 285.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1843471,
+            42.050965
+          ],
+          [
+            -70.1842354,
+            42.0510941
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 14 (Approach, STA 3+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_14",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 14,
+        "zone": "approach",
+        "station_ft": 308.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1842764,
+            42.0509303
+          ],
+          [
+            -70.1841613,
+            42.0510578
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 15 (Approach, STA 3+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_15",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 15,
+        "zone": "approach",
+        "station_ft": 333.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1842005,
+            42.0508914
+          ],
+          [
+            -70.184082,
+            42.0510171
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 16 (Approach, STA 3+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_16",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 16,
+        "zone": "approach",
+        "station_ft": 358.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1841258,
+            42.0508514
+          ],
+          [
+            -70.1840037,
+            42.0509752
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 17 (Approach, STA 3+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_17",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 17,
+        "zone": "approach",
+        "station_ft": 383.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1840522,
+            42.0508102
+          ],
+          [
+            -70.1839267,
+            42.0509321
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 18 (Approach, STA 4+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_18",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 18,
+        "zone": "approach",
+        "station_ft": 408.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1839797,
+            42.0507679
+          ],
+          [
+            -70.1838508,
+            42.0508878
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 19 (Approach, STA 4+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_19",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 19,
+        "zone": "approach",
+        "station_ft": 433.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1839085,
+            42.0507244
+          ],
+          [
+            -70.1837763,
+            42.0508423
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 20 (Approach, STA 4+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_20",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 20,
+        "zone": "approach",
+        "station_ft": 458.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.183838,
+            42.0506803
+          ],
+          [
+            -70.1837053,
+            42.0507978
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 21 (Approach, STA 4+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_21",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 21,
+        "zone": "approach",
+        "station_ft": 483.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1837676,
+            42.0506361
+          ],
+          [
+            -70.1836348,
+            42.0507536
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 22 (Approach, STA 5+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_22",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 22,
+        "zone": "approach",
+        "station_ft": 508.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1836972,
+            42.0505919
+          ],
+          [
+            -70.1835644,
+            42.0507095
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 23 (Approach, STA 5+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_23",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 23,
+        "zone": "approach",
+        "station_ft": 533.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1836268,
+            42.0505477
+          ],
+          [
+            -70.183494,
+            42.0506653
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 24 (Approach, STA 5+57)",
+        "category": "bent_centerline",
+        "feature_id": "bent_24",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 24,
+        "zone": "approach",
+        "station_ft": 556.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.183562,
+            42.0505071
+          ],
+          [
+            -70.1834292,
+            42.0506246
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 25 (Bumpout, STA 5+61)",
+        "category": "bent_centerline",
+        "feature_id": "bent_25",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 25,
+        "zone": "bumpout",
+        "station_ft": 560.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1835507,
+            42.0505
+          ],
+          [
+            -70.1833705,
+            42.0506596
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 26 (Bumpout, STA 5+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_26",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 26,
+        "zone": "bumpout",
+        "station_ft": 583.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1834859,
+            42.0504594
+          ],
+          [
+            -70.1833057,
+            42.0506189
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 27 (Bumpout, STA 6+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_27",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 27,
+        "zone": "bumpout",
+        "station_ft": 608.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1834155,
+            42.0504152
+          ],
+          [
+            -70.1832353,
+            42.0505747
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 28 (Bumpout, STA 6+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_28",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 28,
+        "zone": "bumpout",
+        "station_ft": 633.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1833451,
+            42.050371
+          ],
+          [
+            -70.1831649,
+            42.0505306
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 29 (Bumpout, STA 6+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_29",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 29,
+        "zone": "bumpout",
+        "station_ft": 658.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1832747,
+            42.0503268
+          ],
+          [
+            -70.1830945,
+            42.0504864
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 30 (Bumpout, STA 6+82)",
+        "category": "bent_centerline",
+        "feature_id": "bent_30",
+        "elev_mlw_ft": 16.5,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 30,
+        "zone": "bumpout",
+        "station_ft": 681.51,
+        "width_ft": 76.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1832099,
+            42.0502862
+          ],
+          [
+            -70.1830297,
+            42.0504457
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 31 (Approach, STA 6+86)",
+        "category": "bent_centerline",
+        "feature_id": "bent_31",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 31,
+        "zone": "approach",
+        "station_ft": 685.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1831986,
+            42.0502791
+          ],
+          [
+            -70.1830658,
+            42.0503967
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 32 (Approach, STA 7+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_32",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 32,
+        "zone": "approach",
+        "station_ft": 708.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1831338,
+            42.0502385
+          ],
+          [
+            -70.183001,
+            42.050356
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 33 (Approach, STA 7+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_33",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 33,
+        "zone": "approach",
+        "station_ft": 733.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1830634,
+            42.0501943
+          ],
+          [
+            -70.1829306,
+            42.0503119
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 34 (Approach, STA 7+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_34",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 34,
+        "zone": "approach",
+        "station_ft": 758.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.182993,
+            42.0501501
+          ],
+          [
+            -70.1828602,
+            42.0502677
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 35 (Approach, STA 7+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_35",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 35,
+        "zone": "approach",
+        "station_ft": 783.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1829225,
+            42.0501059
+          ],
+          [
+            -70.1827898,
+            42.0502235
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 36 (Approach, STA 8+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_36",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 36,
+        "zone": "approach",
+        "station_ft": 808.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1828521,
+            42.0500618
+          ],
+          [
+            -70.1827193,
+            42.0501793
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 37 (Approach, STA 8+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_37",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 37,
+        "zone": "approach",
+        "station_ft": 833.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1827817,
+            42.0500176
+          ],
+          [
+            -70.1826489,
+            42.0501352
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 38 (Approach, STA 8+59)",
+        "category": "bent_centerline",
+        "feature_id": "bent_38",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 38,
+        "zone": "approach",
+        "station_ft": 858.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1827113,
+            42.0499734
+          ],
+          [
+            -70.1825785,
+            42.050091
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 39 (Approach, STA 8+84)",
+        "category": "bent_centerline",
+        "feature_id": "bent_39",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 39,
+        "zone": "approach",
+        "station_ft": 883.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1826409,
+            42.0499292
+          ],
+          [
+            -70.1825081,
+            42.0500468
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 40 (Approach, STA 9+09)",
+        "category": "bent_centerline",
+        "feature_id": "bent_40",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 40,
+        "zone": "approach",
+        "station_ft": 908.51,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1825704,
+            42.049885
+          ],
+          [
+            -70.1824377,
+            42.0500026
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 41 (Approach, STA 9+29)",
+        "category": "bent_centerline",
+        "feature_id": "bent_41",
+        "elev_mlw_ft": 16.35,
+        "source": "2003 As-Built TP-090 Sheets 3,4,10,17; 2016 BCE Report; 2024 Foth FS",
+        "bent_num": 41,
+        "zone": "approach",
+        "station_ft": 929.01,
+        "width_ft": 56.0,
+        "cap_bot_mlw_ft": 12.39
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1825127,
+            42.0498488
+          ],
+          [
+            -70.1823799,
+            42.0499664
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 42 (Main, STA 9+34)",
+        "category": "bent_centerline",
+        "feature_id": "bent_42",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 42,
+        "zone": "main",
+        "station_ft": 933.51,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1825,
+            42.0498409
+          ],
+          [
+            -70.1823064,
+            42.0500123
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 43 (Main, STA 9+51)",
+        "category": "bent_centerline",
+        "feature_id": "bent_43",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 43,
+        "zone": "main",
+        "station_ft": 951.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1824501,
+            42.0498096
+          ],
+          [
+            -70.1822565,
+            42.0499811
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 44 (Main, STA 9+73)",
+        "category": "bent_centerline",
+        "feature_id": "bent_44",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 44,
+        "zone": "main",
+        "station_ft": 973.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1823882,
+            42.0497707
+          ],
+          [
+            -70.1821945,
+            42.0499422
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 45 (Main, STA 9+98)",
+        "category": "bent_centerline",
+        "feature_id": "bent_45",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 45,
+        "zone": "main",
+        "station_ft": 998.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1823178,
+            42.0497265
+          ],
+          [
+            -70.1821241,
+            42.049898
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 46 (Main, STA 10+23)",
+        "category": "bent_centerline",
+        "feature_id": "bent_46",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 46,
+        "zone": "main",
+        "station_ft": 1023.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1822473,
+            42.0496824
+          ],
+          [
+            -70.1820537,
+            42.0498538
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 47 (Main, STA 10+48)",
+        "category": "bent_centerline",
+        "feature_id": "bent_47",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 47,
+        "zone": "main",
+        "station_ft": 1048.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1821769,
+            42.0496382
+          ],
+          [
+            -70.1819833,
+            42.0498096
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 48 (Main, STA 10+73)",
+        "category": "bent_centerline",
+        "feature_id": "bent_48",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 48,
+        "zone": "main",
+        "station_ft": 1073.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1821065,
+            42.049594
+          ],
+          [
+            -70.1819129,
+            42.0497655
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 49 (Main, STA 10+98)",
+        "category": "bent_centerline",
+        "feature_id": "bent_49",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 49,
+        "zone": "main",
+        "station_ft": 1098.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1820361,
+            42.0495498
+          ],
+          [
+            -70.1818424,
+            42.0497213
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 50 (Main, STA 11+23)",
+        "category": "bent_centerline",
+        "feature_id": "bent_50",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 50,
+        "zone": "main",
+        "station_ft": 1123.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1819656,
+            42.0495056
+          ],
+          [
+            -70.181772,
+            42.0496771
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 51 (Main, STA 11+48)",
+        "category": "bent_centerline",
+        "feature_id": "bent_51",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 51,
+        "zone": "main",
+        "station_ft": 1148.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1818952,
+            42.0494615
+          ],
+          [
+            -70.1817016,
+            42.0496329
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 52 (Main, STA 11+73)",
+        "category": "bent_centerline",
+        "feature_id": "bent_52",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 52,
+        "zone": "main",
+        "station_ft": 1173.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1818248,
+            42.0494173
+          ],
+          [
+            -70.1816312,
+            42.0495887
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 53 (Main, STA 11+98)",
+        "category": "bent_centerline",
+        "feature_id": "bent_53",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 53,
+        "zone": "main",
+        "station_ft": 1198.21,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1817544,
+            42.0493731
+          ],
+          [
+            -70.1815607,
+            42.0495446
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bent 54 (Main, STA 12+18)",
+        "category": "bent_centerline",
+        "feature_id": "bent_54",
+        "elev_mlw_ft": 16.53,
+        "source": "2003 As-Built TP-090 Sheets 3,4,11,18; 2024 Foth Feasibility Study",
+        "bent_num": 54,
+        "zone": "main",
+        "station_ft": 1217.51,
+        "width_ft": 81.67,
+        "cap_bot_mlw_ft": 12.15
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1817,
+            42.049339
+          ],
+          [
+            -70.1815064,
+            42.0495105
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 55 (x=-10.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_55",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 55,
+        "zone": "thead",
+        "x_pier_ft": -10.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1817125,
+            42.0493091
+          ],
+          [
+            -70.1815435,
+            42.0492031
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 56 (x=14.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_56",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 56,
+        "zone": "thead",
+        "x_pier_ft": 14.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1816532,
+            42.0493616
+          ],
+          [
+            -70.1814842,
+            42.0492556
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 57 (x=39.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_57",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 57,
+        "zone": "thead",
+        "x_pier_ft": 39.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1815939,
+            42.0494141
+          ],
+          [
+            -70.1814249,
+            42.0493081
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 58 (x=64.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_58",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 58,
+        "zone": "thead",
+        "x_pier_ft": 64.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1815346,
+            42.0494666
+          ],
+          [
+            -70.1813656,
+            42.0493606
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 59 (x=89.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_59",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 59,
+        "zone": "thead",
+        "x_pier_ft": 89.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1814754,
+            42.0495191
+          ],
+          [
+            -70.1813064,
+            42.0494131
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 60 (x=114.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_60",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 60,
+        "zone": "thead",
+        "x_pier_ft": 114.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1814161,
+            42.0495716
+          ],
+          [
+            -70.1812471,
+            42.0494655
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 61 (x=139.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_61",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 61,
+        "zone": "thead",
+        "x_pier_ft": 139.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1813568,
+            42.0496241
+          ],
+          [
+            -70.1811878,
+            42.049518
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 62 (x=164.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_62",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 62,
+        "zone": "thead",
+        "x_pier_ft": 164.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1812975,
+            42.0496765
+          ],
+          [
+            -70.1811285,
+            42.0495705
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 63 (x=189.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_63",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 63,
+        "zone": "thead",
+        "x_pier_ft": 189.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1812383,
+            42.049729
+          ],
+          [
+            -70.1810693,
+            42.049623
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 64 (x=214.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_64",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 64,
+        "zone": "thead",
+        "x_pier_ft": 214.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.181179,
+            42.0497815
+          ],
+          [
+            -70.18101,
+            42.0496755
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 65 (x=239.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_65",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 65,
+        "zone": "thead",
+        "x_pier_ft": 239.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1811197,
+            42.049834
+          ],
+          [
+            -70.1809507,
+            42.049728
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 66 (x=264.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_66",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 66,
+        "zone": "thead",
+        "x_pier_ft": 264.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1810604,
+            42.0498865
+          ],
+          [
+            -70.1808914,
+            42.0497805
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 67 (x=289.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_67",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 67,
+        "zone": "thead",
+        "x_pier_ft": 289.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1810012,
+            42.049939
+          ],
+          [
+            -70.1808321,
+            42.0498329
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 68 (x=314.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_68",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 68,
+        "zone": "thead",
+        "x_pier_ft": 314.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1809419,
+            42.0499915
+          ],
+          [
+            -70.1807729,
+            42.0498854
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 69 (x=339.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_69",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 69,
+        "zone": "thead",
+        "x_pier_ft": 339.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1808826,
+            42.0500439
+          ],
+          [
+            -70.1807136,
+            42.0499379
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "T-Head Bent 70 (x=364.5')",
+        "category": "bent_centerline",
+        "feature_id": "bent_70",
+        "elev_mlw_ft": 16.78,
+        "source": "2003 As-Built TP-090 Sheets 4,11,18; 2016 BCE Report; Oct 2026 Foth Phase 1",
+        "bent_num": 70,
+        "zone": "thead",
+        "x_pier_ft": 364.5,
+        "cap_bot_north_mlw_ft": 12.87,
+        "cap_bot_south_mlw_ft": 11.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1808233,
+            42.0500964
+          ],
+          [
+            -70.1806543,
+            42.0499904
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -91,6 +91,41 @@ export function lonLatToTownXZ(lonDeg: number, latDeg: number): [number, number]
   return statePlaneToTown(e, n);
 }
 
+/** Convert EPSG:2249 (E, N) US Survey ft -> WGS84 [lonDeg, latDeg] EPSG:4326. */
+export function statePlane2249ToLonLat(easting: number, northing: number): [number, number] {
+  const eMeters = easting / LCC_M_TO_FTUS;
+  const nMeters = northing / LCC_M_TO_FTUS;
+  const de = eMeters - LCC_FE;
+  const dn = LCC_RHO0 - (nMeters - LCC_FN);
+  const rho = Math.sign(LCC_N) * Math.hypot(de, dn);
+  const theta = Math.atan2(de, dn);
+  const lam = LCC_LAM0 + theta / LCC_N;
+  const t = Math.pow(rho / (LCC_A * LCC_F_CONST), 1 / LCC_N);
+  let phi = Math.PI / 2 - 2 * Math.atan(t);
+  for (let i = 0; i < 8; i++) {
+    const sinPhi = Math.sin(phi);
+    phi =
+      Math.PI / 2 -
+      2 *
+        Math.atan(
+          t * Math.pow((1 - LCC_E * sinPhi) / (1 + LCC_E * sinPhi), LCC_E / 2)
+        );
+  }
+  return [lam / LCC_DEG, phi / LCC_DEG];
+}
+
+/** Convert Town Canonical World (X_east, Z_south) ft -> WGS84 [lonDeg, latDeg] EPSG:4326. */
+export function townXZToLonLat(x: number, z: number): [number, number] {
+  const [e, n] = townToStatePlane(x, z);
+  return statePlane2249ToLonLat(e, n);
+}
+
+/** Convert MacMillan Pier local (x_p, z_p) ft -> WGS84 [lonDeg, latDeg] EPSG:4326. */
+export function pierLocalToLonLat(xp: number, zp: number): [number, number] {
+  const [e, n] = pierLocalToStatePlane(xp, zp);
+  return statePlane2249ToLonLat(e, n);
+}
+
 /** Convert MacMillan Pier local (x_p, y_mlw, z_p) -> Town World [X, Y_navd88, Z] ft. */
 export function pierLocalToTown(xp: number, ypMlw: number, zp: number): [number, number, number] {
   const dz = zp - S0;
@@ -167,10 +202,14 @@ export function pierPoint(
 
 /** Approximate inverse station (ft from STA 0+00) given pier-local (x_p, z_p). */
 export function approxStation(xp: number, zp: number, curve: PierCurve = DEFAULT_CURVE): number {
-  void xp;
-  const delta = (curve.deltaDeg * Math.PI) / 180;
   if (zp >= curve.PT) return zp;
-  return zp / Math.cos(delta * 0.5);
+  const th = Math.atan2(curve.PT - zp, xp + curve.R);
+  const delta = (curve.deltaDeg * Math.PI) / 180;
+  if (th <= delta) return curve.PT - curve.R * th;
+  const xpc = -curve.R * (1 - Math.cos(delta));
+  const zpc = curve.PT - curve.R * Math.sin(delta);
+  const d = (xpc - xp) * Math.sin(delta) + (zpc - zp) * Math.cos(delta);
+  return curve.PC - d;
 }
 
 /** Approximate station (ft from STA 0+00) given Town World (X, Z). */

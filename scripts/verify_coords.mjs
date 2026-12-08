@@ -151,3 +151,90 @@ assert(Math.abs(coords.compassDegFromCamDir(0, -1) - 0) < 1e-12);
 assert(Math.abs(coords.compassDegFromCamDir(1, 0) - -90) < 1e-12);
 assert(Math.abs(coords.compassDegFromCamDir(-1, 0) - 90) < 1e-12);
 console.log("  PASS: North-Up Town azimuths, pier axis 129.2025°, and compass rotation verified.\n");
+
+console.log("=== 4. Inverse LCC (EPSG:2249 <-> EPSG:4326), pierLocalToLonLat & approxStation ===");
+let maxSpErrFt = 0;
+let maxTownErrFt = 0;
+let maxDegErr = 0;
+let maxPierConsistencyDeg = 0;
+
+for (const [id, [e, n]] of Object.entries(BCE_CONTROL_SP)) {
+  const [lon, lat] = coords.statePlane2249ToLonLat(e, n);
+  const [eBack, nBack] = coords.lonLatToStatePlane2249(lon, lat);
+  const spErrFt = Math.hypot(eBack - e, nBack - n);
+  maxSpErrFt = Math.max(maxSpErrFt, spErrFt);
+  assert(spErrFt < 0.001, `EPSG:2249 roundtrip error on ${id}: ${spErrFt} ft`);
+
+  const [lon2, lat2] = coords.statePlane2249ToLonLat(eBack, nBack);
+  const degErr = Math.hypot(lon2 - lon, lat2 - lat);
+  maxDegErr = Math.max(maxDegErr, degErr);
+  assert(degErr < 1e-7, `EPSG:4326 roundtrip error on ${id}: ${degErr} deg`);
+
+  const [tx, tz] = coords.statePlaneToTown(e, n);
+  const [lonTown, latTown] = coords.townXZToLonLat(tx, tz);
+  const townDegErr = Math.hypot(lonTown - lon, latTown - lat);
+  maxDegErr = Math.max(maxDegErr, townDegErr);
+  assert(townDegErr < 1e-7, `townXZToLonLat mismatch on ${id}: ${townDegErr} deg`);
+
+  const [txBack, tzBack] = coords.lonLatToTownXZ(lonTown, latTown);
+  const townErrFt = Math.hypot(txBack - tx, tzBack - tz);
+  maxTownErrFt = Math.max(maxTownErrFt, townErrFt);
+  assert(townErrFt < 0.001, `townXZ <-> lonLat roundtrip error on ${id}: ${townErrFt} ft`);
+
+  const cpLocal = pierData.controlPoints[id];
+  const [lonPier, latPier] = coords.pierLocalToLonLat(cpLocal[0], cpLocal[1]);
+  const [ePier, nPier] = coords.pierLocalToStatePlane(cpLocal[0], cpLocal[1]);
+  const [lonSpPier, latSpPier] = coords.statePlane2249ToLonLat(ePier, nPier);
+  const pierConsDeg = Math.hypot(lonPier - lonSpPier, latPier - latSpPier);
+  maxPierConsistencyDeg = Math.max(maxPierConsistencyDeg, pierConsDeg);
+  assert(
+    pierConsDeg < 1e-12,
+    `pierLocalToLonLat vs statePlane2249ToLonLat mismatch on ${id}: ${pierConsDeg} deg`
+  );
+
+  const [eFromPierLonLat, nFromPierLonLat] = coords.lonLatToStatePlane2249(lonPier, latPier);
+  const bceSpDiffFt = Math.hypot(eFromPierLonLat - e, nFromPierLonLat - n);
+  assert(
+    bceSpDiffFt < 0.05,
+    `pierLocalToLonLat vs BCE SP ${id} discrepancy ${bceSpDiffFt} ft exceeds 0.05 ft`
+  );
+
+  console.log(
+    `  ${id}: lon=${lon.toFixed(7)}, lat=${lat.toFixed(7)} ` +
+      `spErr=${spErrFt.toExponential(2)} ft, degErr=${degErr.toExponential(2)} deg`
+  );
+}
+
+const testStations = [50, 150, 250, 350, 437.81, 700, 1100];
+const testOffsets = [-10, 0, 28, 60];
+let maxStationErrFt = 0;
+
+for (const s of testStations) {
+  for (const eastOffset of testOffsets) {
+    const [xp, zp] = coords.pierPoint(s, eastOffset, pierData.meta.curve);
+    const sEst = coords.approxStation(xp, zp, pierData.meta.curve);
+    const err = Math.abs(sEst - s);
+    maxStationErrFt = Math.max(maxStationErrFt, err);
+    assert(
+      err < 0.05,
+      `approxStation error at s=${s}, eastOffset=${eastOffset}: ${err} ft`
+    );
+
+    const [tx, tz] = coords.pierLocalXZToTown(xp, zp);
+    const sTownEst = coords.approxStationTown(tx, tz, pierData.meta.curve);
+    const townStaErr = Math.abs(sTownEst - s);
+    maxStationErrFt = Math.max(maxStationErrFt, townStaErr);
+    assert(
+      townStaErr < 0.05,
+      `approxStationTown error at s=${s}, eastOffset=${eastOffset}: ${townStaErr} ft`
+    );
+  }
+}
+
+console.log(
+  `  PASS: max roundtrips sp=${maxSpErrFt.toExponential(2)} ft, ` +
+    `town=${maxTownErrFt.toExponential(2)} ft, deg=${maxDegErr.toExponential(2)} deg, ` +
+    `pierCons=${maxPierConsistencyDeg.toExponential(2)} deg, ` +
+    `approxStation max err=${maxStationErrFt.toExponential(2)} ft (< 0.05 ft).\n`
+);
+

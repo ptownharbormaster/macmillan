@@ -3,6 +3,7 @@ import {
   NAVD88_IN_MLW,
   PIER_ROT_Y,
   S0,
+  approxStation,
   pierPoint,
   pierWestEdge,
   townXZToPierLocal,
@@ -20,6 +21,34 @@ import type { LabelManager } from "../ui/labels";
 
 export const CCS_BATHY_OFFSET_FT = 0.2;
 
+export type PierSurfaceZone =
+  | "approach"
+  | "bumpout"
+  | "main"
+  | "thead"
+  | "north_finger"
+  | "south_finger"
+  | "mac16"
+  | "attenuator"
+  | "north_marina"
+  | "south_marina"
+  | "ferry_barge"
+  | "harbormaster_float"
+  | "mac16_floats"
+  | "west_float"
+  | "off_pier";
+
+export interface PierSurfaceSample {
+  onPier: boolean;
+  isFloat: boolean;
+  zone: PierSurfaceZone;
+  deckMlwFt: number;
+  underDeckMlwFt: number;
+  headingRad: number;
+  floatGroupId: string | null;
+  pierLocalXZ: [number, number];
+}
+
 export interface MacMillanPierBuild {
   pierRoot: THREE.Group;
   pierInner: THREE.Group;
@@ -32,8 +61,10 @@ export interface MacMillanPierBuild {
   conditionMeshes: ConditionMeshEntry[];
   tideDynamic: TideDynamicItem[];
   nightLights: THREE.PointLight[];
+  floatGroups: Record<string, THREE.Group>;
   sampleBathyLocalMlw: (xp: number, zp: number) => number;
   sampleBathyTownNavd88: (xTown: number, zTown: number) => number;
+  samplePierSurface: (xTown: number, zTown: number) => PierSurfaceSample;
   updateWaterAndFloats: (waterNAVD88: number) => void;
 }
 
@@ -320,6 +351,22 @@ function makeGablePrism(
   return grp;
 }
 
+function distToSegment2D(
+  px: number,
+  pz: number,
+  a: [number, number],
+  b: [number, number]
+): number {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq <= 1e-9) return Math.hypot(px - a[0], pz - a[1]);
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / lenSq));
+  const cx = a[0] + t * dx;
+  const cz = a[1] + t * dz;
+  return Math.hypot(px - cx, pz - cz);
+}
+
 export function buildMacMillanPier(
   sceneCtx: SceneContext,
   pierData: PierData,
@@ -378,6 +425,15 @@ export function buildMacMillanPier(
   const conditionMeshes: ConditionMeshEntry[] = [];
   const tideDynamic: TideDynamicItem[] = [];
   const nightLights: THREE.PointLight[] = [];
+  const floatGroups: Record<string, THREE.Group> = {};
+  const westFloatBounds: Array<{
+    space: string;
+    pxFloat: number;
+    pzFloat: number;
+    halfLen: number;
+    halfWid: number;
+    heading: number;
+  }> = [];
 
   function registerClick(obj: THREE.Object3D, inspKey: string, customData: unknown = null): void {
     const ud = obj.userData as ClickableUserData;
@@ -864,12 +920,15 @@ export function buildMacMillanPier(
       new THREE.BoxGeometry(45, 2.6, 10),
       new THREE.MeshStandardMaterial({ color: 0xa89f91, roughness: 0.85 })
     );
-    hmFloat.position.set(100, 0.5, 895);
+    hmFloat.position.set(100, 0.4, 895);
     hmFloat.castShadow = true;
-    layerGroups.fingers.add(hmFloat);
+    const hmFloatGrp = new THREE.Group();
+    hmFloatGrp.add(hmFloat);
+    layerGroups.fingers.add(hmFloatGrp);
+    floatGroups.harbormaster_float = hmFloatGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
-        hmFloat.position.y = wyMlw + 0.4;
+        hmFloatGrp.position.y = wyMlw;
       },
     });
     const hmGW = makeArticulatedGangway(56, 16.4, 895, 79, 895, 1.4, 3.6);
@@ -948,6 +1007,7 @@ export function buildMacMillanPier(
     registerCondition(a2, 0x22c55e);
     attenFloatGrp.add(a1, a2);
     layerGroups.marina.add(attenFloatGrp);
+    floatGroups.attenuator = attenFloatGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
         attenFloatGrp.position.y = wyMlw;
@@ -1042,6 +1102,7 @@ export function buildMacMillanPier(
     }
 
     layers.getLayer("marina")!.add(northFloatGrp);
+    floatGroups.north_marina = northFloatGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
         northFloatGrp.position.y = wyMlw;
@@ -1136,6 +1197,7 @@ export function buildMacMillanPier(
     }
 
     layerGroups.marina.add(southFloatGrp);
+    floatGroups.south_marina = southFloatGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
         southFloatGrp.position.y = wyMlw;
@@ -1273,6 +1335,15 @@ export function buildMacMillanPier(
       }
 
       layerGroups.westFloats.add(fGrp);
+      floatGroups[`west_${fs.space}`] = fGrp;
+      westFloatBounds.push({
+        space: fs.space,
+        pxFloat,
+        pzFloat,
+        halfLen: fLen * 0.5 + 3,
+        halfWid: fWid * 0.5 + 3,
+        heading,
+      });
       tideDynamic.push({
         onTide(_wyNavd, wyMlw) {
           fGrp.position.y = wyMlw;
@@ -1506,6 +1577,7 @@ export function buildMacMillanPier(
       m16FloatGrp.add(fl);
     });
     layerGroups.buildings.add(m16FloatGrp);
+    floatGroups.mac16_floats = m16FloatGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
         m16FloatGrp.position.y = wyMlw;
@@ -1582,18 +1654,7 @@ export function buildMacMillanPier(
       layerGroups.buildings.add(shed, sroof);
     }
 
-    // T-Head East End Storage Containers & Ice/Tool Shed
-    const matConex = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
-    [
-      [295, 1235, 20, 9, 8],
-      [322, 1235, 20, 9, 8],
-      [260, 1234, 14, 9, 10],
-    ].forEach(([cx, cz, w, h, d]) => {
-      const bx = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matConex);
-      bx.position.set(cx, 16.8 + h * 0.5, cz);
-      bx.castShadow = true;
-      layerGroups.buildings.add(bx);
-    });
+    // T-Head East End Storage Containers & Ice Machine are now driven by GeoJSON `pierInfra` layer.
   }
 
   // -------------------------------------------------------------------------
@@ -1625,6 +1686,7 @@ export function buildMacMillanPier(
     registerCondition(hull, 0xeab308);
     bGrp.add(hull, yBorder, deck, nHull, nDeck);
     layerGroups.ferry.add(bGrp);
+    floatGroups.ferry_barge = bGrp;
     tideDynamic.push({
       onTide(_wyNavd, wyMlw) {
         bGrp.position.y = wyMlw;
@@ -1660,42 +1722,15 @@ export function buildMacMillanPier(
   }
 
   // -------------------------------------------------------------------------
-  // 8. Cranes, Light Poles, Substations & Night Illumination
+  // 8. Light Poles & Night Illumination (Cranes & Substations driven by pierInfra)
   // -------------------------------------------------------------------------
   {
-    const matYellow = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      roughness: 0.45,
-      metalness: 0.35,
-    });
     const matPole = new THREE.MeshStandardMaterial({
       color: 0x475569,
       metalness: 0.5,
       roughness: 0.5,
     });
     const matBulb = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
-
-    [
-      [74, 16.6, 665, 0.3],
-      [79, 16.6, 1036, 0.0],
-      [275, 16.8, 1224, -Math.PI / 2],
-    ].forEach(([x, y, z, rot]) => {
-      const cg = new THREE.Group();
-      cg.position.set(x, y, z);
-      cg.rotation.y = rot;
-      const mast = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.65, 0.8, 14, 10),
-        matYellow
-      );
-      mast.position.y = 7;
-      mast.castShadow = true;
-      const jib = new THREE.Mesh(new THREE.BoxGeometry(14, 0.8, 0.8), matYellow);
-      jib.position.set(6, 13.8, 0);
-      jib.rotation.z = 0.14;
-      jib.castShadow = true;
-      cg.add(mast, jib);
-      layerGroups.utilities.add(cg);
-    });
 
     [
       [78, 1055],
@@ -1722,20 +1757,6 @@ export function buildMacMillanPier(
       b.position.set(lx, 34.8, lz);
       layerGroups.utilities.add(p, b);
     }
-
-    [
-      [55, 580],
-      [74, 1015],
-      [74, 1140],
-      [180, 1245],
-    ].forEach(([x, z]) => {
-      const sub = new THREE.Mesh(
-        new THREE.BoxGeometry(4, 5, 4),
-        new THREE.MeshStandardMaterial({ color: 0x64748b })
-      );
-      sub.position.set(x, 19.0, z);
-      layerGroups.utilities.add(sub);
-    });
   }
 
   // -------------------------------------------------------------------------
@@ -1882,6 +1903,216 @@ export function buildMacMillanPier(
   sceneCtx.setupCsmObject(pierRoot);
   sceneCtx.computeBvhForObject(pierRoot);
 
+  const cp = pierData.controlPoints;
+
+  function samplePierSurface(xTown: number, zTown: number): PierSurfaceSample {
+    const [xp, zp] = townXZToPierLocal(xTown, zTown);
+
+    // 1. T-Head
+    if (xp >= -14 && xp <= 368 && zp >= 1220 && zp <= 1284) {
+      return {
+        onPier: true,
+        isFloat: false,
+        zone: "thead",
+        deckMlwFt: 16.75,
+        underDeckMlwFt: 14.0,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: null,
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 2. North Finger Pier
+    if (xp >= 81 && xp <= 354 && zp >= 939 && zp <= 957) {
+      return {
+        onPier: true,
+        isFloat: false,
+        zone: "north_finger",
+        deckMlwFt: 15.55,
+        underDeckMlwFt: 13.4,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: null,
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 3. South Finger Pier
+    if (xp >= 81 && xp <= 292 && zp >= 1099 && zp <= 1117) {
+      return {
+        onPier: true,
+        isFloat: false,
+        zone: "south_finger",
+        deckMlwFt: 15.55,
+        underDeckMlwFt: 13.4,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: null,
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 4. 16 MacMillan Wharf
+    if (xp >= -100 && xp <= 2 && zp >= 898 && zp <= 988) {
+      return {
+        onPier: true,
+        isFloat: false,
+        zone: "mac16",
+        deckMlwFt: 15.8,
+        underDeckMlwFt: 13.6,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: null,
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 5. Fixed Pier Shaft (Approach, Bumpout, Main)
+    const s = approxStation(xp, zp, curve);
+    if (s >= -4 && s <= 1223) {
+      const [xw, zw, h] = pierWestEdge(s, curve);
+      const eastOffset = (xp - xw) * Math.cos(h) - (zp - zw) * Math.sin(h);
+      const width = s >= 558 && s <= 684 ? 76 : s >= 931 ? 81.67 : 56;
+      if (eastOffset >= -3 && eastOffset <= width + 3) {
+        const zone: PierSurfaceZone =
+          s >= 558 && s <= 684 ? "bumpout" : s >= 931 ? "main" : "approach";
+        const deckMlwFt =
+          zone === "bumpout" ? 16.5 : zone === "main" ? 16.53 : 16.35;
+        return {
+          onPier: true,
+          isFloat: false,
+          zone,
+          deckMlwFt,
+          underDeckMlwFt: 14.0,
+          headingRad: PIER_ROT_Y + h,
+          floatGroupId: null,
+          pierLocalXZ: [xp, zp],
+        };
+      }
+    }
+
+    // 6. Ferry Barge (main + north float)
+    if (
+      (xp >= -58 && xp <= -24 && zp >= 1208 && zp <= 1299) ||
+      (xp >= -48 && xp <= -28 && zp >= 1167 && zp <= 1211)
+    ) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "ferry_barge",
+        deckMlwFt: 4.5,
+        underDeckMlwFt: 0.5,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "ferry_barge",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 7. Harbormaster Float
+    if (xp >= 75 && xp <= 125 && zp >= 888 && zp <= 902) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "harbormaster_float",
+        deckMlwFt: 1.7,
+        underDeckMlwFt: 0.2,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "harbormaster_float",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 8. 16m Private Floats
+    if (xp >= -106 && xp <= -8 && zp >= 888 && zp <= 1064) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "mac16_floats",
+        deckMlwFt: 1.5,
+        underDeckMlwFt: 0.2,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "mac16_floats",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 9. Wave Attenuator
+    if (
+      distToSegment2D(xp, zp, cp.C, cp.D) <= 10 ||
+      distToSegment2D(xp, zp, cp.D, cp.E) <= 10
+    ) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "attenuator",
+        deckMlwFt: 2.2,
+        underDeckMlwFt: 0.2,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "attenuator",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 10. North Marina
+    if (distToSegment2D(xp, zp, cp.A, cp.B) <= 48) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "north_marina",
+        deckMlwFt: 1.7,
+        underDeckMlwFt: 0.2,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "north_marina",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 11. South Marina
+    if (
+      distToSegment2D(xp, zp, cp.H, cp.I) <= 48 ||
+      distToSegment2D(xp, zp, cp.G, cp.F) <= 48
+    ) {
+      return {
+        onPier: true,
+        isFloat: true,
+        zone: "south_marina",
+        deckMlwFt: 1.7,
+        underDeckMlwFt: 0.2,
+        headingRad: PIER_ROT_Y,
+        floatGroupId: "south_marina",
+        pierLocalXZ: [xp, zp],
+      };
+    }
+
+    // 12. West Floats
+    for (const wf of westFloatBounds) {
+      const dx = xp - wf.pxFloat;
+      const dz = zp - wf.pzFloat;
+      const lx = dx * Math.cos(wf.heading) - dz * Math.sin(wf.heading);
+      const lz = dx * Math.sin(wf.heading) + dz * Math.cos(wf.heading);
+      if (Math.abs(lx) <= wf.halfLen && Math.abs(lz) <= wf.halfWid) {
+        return {
+          onPier: true,
+          isFloat: true,
+          zone: "west_float",
+          deckMlwFt: 1.4,
+          underDeckMlwFt: 0.2,
+          headingRad: PIER_ROT_Y + wf.heading,
+          floatGroupId: `west_${wf.space}`,
+          pierLocalXZ: [xp, zp],
+        };
+      }
+    }
+
+    return {
+      onPier: false,
+      isFloat: false,
+      zone: "off_pier",
+      deckMlwFt: 0,
+      underDeckMlwFt: 0,
+      headingRad: PIER_ROT_Y,
+      floatGroupId: null,
+      pierLocalXZ: [xp, zp],
+    };
+  }
+
   function updateWaterAndFloats(waterNAVD88: number): void {
     const waterMLW = waterNAVD88 + NAVD88_IN_MLW;
     for (const item of tideDynamic) {
@@ -1901,8 +2132,10 @@ export function buildMacMillanPier(
     conditionMeshes,
     tideDynamic,
     nightLights,
+    floatGroups,
     sampleBathyLocalMlw,
     sampleBathyTownNavd88,
+    samplePierSurface,
     updateWaterAndFloats,
   };
 }

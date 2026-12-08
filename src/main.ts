@@ -6,8 +6,10 @@ import type { PierData } from "./core/types";
 import { createEnvironment } from "./env/environment";
 import { buildMacMillanPier } from "./pier/buildMacMillanPier";
 import { createFloodEngine } from "./sim/floodEngine";
+import { createInfraAlertsController } from "./sim/infraAlerts";
 import { createMarineOps, type MarineOpsController } from "./sim/marineOps";
 import { createEmergencyRoutingEngine } from "./sim/routing";
+import { createPierInfraController } from "./sim/pierInfra";
 import { createSolarAnalysis } from "./sim/solarAnalysis";
 import { createTownXrayController } from "./sim/townXray";
 import {
@@ -20,6 +22,7 @@ import { buildLandmarks } from "./town/landmarks";
 import { buildRoadsAndCanopy } from "./town/roadsAndCanopy";
 import { initTownTerrain, type LoadedTileInfo } from "./town/terrain";
 import { createWaterSurface, type WaterSurfaceController } from "./town/waterShader";
+import { createAlertsHud } from "./ui/alertsHud";
 import { wireUIAndInteractions, type AppController } from "./ui/controls";
 import { preDetectBoardConfig } from "./ui/boardMode";
 import { createImpactScorecard } from "./ui/impactScorecard";
@@ -217,6 +220,63 @@ async function bootstrap(): Promise<AppController> {
     labels,
   });
 
+  const pierInfra = await createPierInfraController({
+    sceneCtx,
+    pier,
+    floodEngine,
+    inspector,
+  });
+
+  const infraAlerts = createInfraAlertsController({
+    sceneCtx,
+    pierInfra,
+    inspector,
+    getCtx: getAppCtx,
+    onRequestXray: () => {
+      app?.applyMode("xray");
+    },
+    initialWaterLevelNAVD88: 9.3 - NAVD88_IN_MLW,
+  });
+
+  createAlertsHud({
+    alerts: infraAlerts,
+    pierInfra,
+    onToggleXray: () => {
+      app?.applyMode("xray");
+    },
+  });
+
+  const syncInfraSearch = () => {
+    search.setDynamicEntries(
+      "pierInfra",
+      pierInfra.getAssets().map((asset) => {
+        const pos = pierInfra.getAssetWorldPosition(asset.assetId);
+        const x = pos ? pos.x : asset.centerTown[0];
+        const y = pos ? pos.y : asset.centerTown[1];
+        const z = pos ? pos.z : asset.centerTown[2];
+        return {
+          entry: [
+            `infra:${asset.assetId}`,
+            asset.name,
+            `${asset.system.toUpperCase()} · ${asset.assetType.replace(/_/g, " ")} · ${asset.mount.replace(/_/g, " ")}`,
+            x,
+            y,
+            z,
+            "MacMillan Pier",
+          ],
+          onSelect: () => {
+            const cur = pierInfra.getAssetById(asset.assetId);
+            if (cur) {
+              inspector.open({ inspKey: "pierInfra", customData: cur }, getAppCtx());
+            }
+          },
+        };
+      })
+    );
+  };
+  syncInfraSearch();
+  pierInfra.onAssetsChanged(syncInfraSearch);
+
   const roiExport = createRoiExporter({
     sceneCtx,
     pier,
@@ -227,6 +287,7 @@ async function bootstrap(): Promise<AppController> {
     roadsAndCanopy,
     viewshed,
     townXray,
+    pierInfra,
   });
 
   app = wireUIAndInteractions({
@@ -251,11 +312,15 @@ async function bootstrap(): Promise<AppController> {
     viewshed,
     routing,
     townXray,
+    pierInfra,
+    infraAlerts,
     roiExport,
     preBoard,
   });
 
-  // Expose app context cleanly for modular Phases 1-3C extensions & debugging
+  infraAlerts.openAssetFromUrlParam();
+
+  // Expose app context cleanly for modular Phases 1-4C extensions & debugging
   (window as unknown as { __PTOWN_APP__?: AppController }).__PTOWN_APP__ = app;
 
   let lastFrameMs = performance.now();
@@ -271,6 +336,7 @@ async function bootstrap(): Promise<AppController> {
     const nightBoost = env.getNightBoost();
     landmarks.updateLandmarks(tSec, nightBoost);
     marineOps.updateMarineOps(tSec, nightBoost);
+    infraAlerts.update(tSec);
     search.update(tSec);
     sceneCtx.controls.updateCamera(dt);
     terrain.update(sceneCtx.camera.position, sceneCtx.controls.target);

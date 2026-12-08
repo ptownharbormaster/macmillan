@@ -170,7 +170,8 @@ export type PierLayerKey =
   | "navAids"
   | "vesselTraffic"
   | "emergencyRoutes"
-  | "townXray";
+  | "townXray"
+  | "pierInfra";
 
 export interface LayerRegistry {
   groups: Record<string, THREE.Group>;
@@ -720,3 +721,94 @@ export interface AppState {
   livePinned: boolean;
   env: EnvState;
 }
+
+export type InfraSystemKind = "electrical" | "water" | "sewer" | "ice" | "mechanical";
+
+export type InfraAssetType =
+  | "switchgear"
+  | "panel"
+  | "substation"
+  | "pedestal"
+  | "ice_machine"
+  | "enclosure"
+  | "valve"
+  | "pump_vault"
+  | "crane"
+  | "water_main"
+  | "sewer_main"
+  | "elec_feeder";
+
+export type InfraMountKind = "deck" | "under_deck" | "buried" | "float" | "building";
+
+export type InfraTelemetryMode = "auto" | "manual" | "hybrid";
+
+export type OperationalStatus =
+  | "good"
+  | "warning"
+  | "not_working"
+  | "alarm"
+  | "comm_lost"
+  | "unknown";
+
+export interface PierInfraAsset {
+  assetId: string;
+  name: string;
+  system: InfraSystemKind;
+  assetType: InfraAssetType;
+  mount: InfraMountKind;
+  geometryKind: "point" | "line";
+  townPoints: Array<[number, number, number]>;
+  centerTown: [number, number, number];
+  elevNavd88Ft: number;
+  elevMlwFt: number;
+  widthFt: number;
+  lengthFt: number;
+  heightFt: number;
+  buryDepthFt: number;
+  diameterIn: number;
+  headingDeg: number | null;
+  headingRad: number;
+  floatGroupId: string | null;
+  upstreamId: string | null;
+  telemetryMode: InfraTelemetryMode;
+  sensorId: string | null;
+  asBuiltRef: string | null;
+  notes: string | null;
+  source: string;
+  rawProperties: Record<string, unknown>;
+}
+
+export interface InfraEventEntry {
+  timestampIso: string;
+  status: OperationalStatus;
+  message: string;
+  actor: string;
+}
+
+export interface InfraAssetRuntimeState {
+  assetId: string;
+  status: OperationalStatus;
+  metrics: Record<string, string | number | boolean>;
+  message: string;
+  acknowledged: boolean;
+  acknowledgedBy?: string;
+  lastHeartbeatAt: number;
+  updatedAt: number;
+  manualOverride: boolean;
+  manualNote?: string;
+  history: InfraEventEntry[];
+}
+
+export interface InfraFeedAdapter {
+  readonly sourceName: string;
+  readonly isLive: boolean;
+  start?: (
+    onUpdate: (updates: Array<Partial<InfraAssetRuntimeState> & { assetId: string }>) => void
+  ) => void;
+  stop?: () => void;
+  updateAsset?: (
+    assetId: string,
+    patch: Partial<InfraAssetRuntimeState>
+  ) => Promise<void> | void;
+}
+

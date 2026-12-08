@@ -1,0 +1,298 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "water-main-pier",
+        "name": "Pier Potable Water Main (4\")",
+        "system": "water",
+        "asset_type": "water_main",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.2,
+        "elev_navd88_ft": 9.25,
+        "width_ft": null,
+        "length_ft": null,
+        "height_ft": null,
+        "bury_depth_ft": null,
+        "diameter_in": 4,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "water-valve-approach",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "4-inch under-deck potable water supply main from STA 0+20 along curved pier to T-Head Ice Plant."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1851145,
+            42.0514374
+          ],
+          [
+            -70.1847914,
+            42.0513059
+          ],
+          [
+            -70.1845326,
+            42.0512005
+          ],
+          [
+            -70.1842691,
+            42.0510842
+          ],
+          [
+            -70.1840166,
+            42.050955
+          ],
+          [
+            -70.1837764,
+            42.0508137
+          ],
+          [
+            -70.183382,
+            42.0505663
+          ],
+          [
+            -70.1829876,
+            42.0503189
+          ],
+          [
+            -70.1824806,
+            42.0500009
+          ],
+          [
+            -70.1820581,
+            42.0497358
+          ],
+          [
+            -70.1816355,
+            42.0494707
+          ],
+          [
+            -70.1815054,
+            42.0494752
+          ],
+          [
+            -70.1810371,
+            42.0498557
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "water-branch-north-finger",
+        "name": "North Finger Water Branch (2\")",
+        "system": "water",
+        "asset_type": "water_main",
+        "mount": "under_deck",
+        "elev_mlw_ft": 13.6,
+        "elev_navd88_ft": 8.65,
+        "width_ft": null,
+        "length_ft": null,
+        "height_ft": null,
+        "bury_depth_ft": null,
+        "diameter_in": 2,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "water-valve-marina",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "2-inch under-deck potable water lateral serving North Commercial Finger Pier berths."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1822885,
+            42.0499664
+          ],
+          [
+            -70.1822648,
+            42.0499874
+          ],
+          [
+            -70.1816412,
+            42.0505396
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "sewer-force-main-pier",
+        "name": "Pier Sewer Force Main (4\")",
+        "system": "sewer",
+        "asset_type": "sewer_main",
+        "mount": "under_deck",
+        "elev_mlw_ft": 13.8,
+        "elev_navd88_ft": 8.85,
+        "width_ft": null,
+        "length_ft": null,
+        "height_ft": null,
+        "bury_depth_ft": null,
+        "diameter_in": 4,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "sewer-pump-harbormaster",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "4-inch under-deck sewage force main from Harbormaster pump vault back along curved pier to shoreside headworks vault."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1820895,
+            42.0498273
+          ],
+          [
+            -70.1824056,
+            42.0499394
+          ],
+          [
+            -70.1829126,
+            42.0502575
+          ],
+          [
+            -70.1833915,
+            42.0505579
+          ],
+          [
+            -70.1837859,
+            42.0508053
+          ],
+          [
+            -70.1841497,
+            42.0510121
+          ],
+          [
+            -70.1845397,
+            42.0511909
+          ],
+          [
+            -70.1849277,
+            42.0513488
+          ],
+          [
+            -70.1851539,
+            42.0514409
+          ],
+          [
+            -70.1852792,
+            42.0503972
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-feeder-main",
+        "name": "Pier Primary Electrical Feeder (4\" Conduit)",
+        "system": "electrical",
+        "asset_type": "elec_feeder",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.5,
+        "elev_navd88_ft": 9.55,
+        "width_ft": null,
+        "length_ft": null,
+        "height_ft": null,
+        "bury_depth_ft": null,
+        "diameter_in": 4,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:feeder-main-01",
+        "as_built_ref": null,
+        "notes": "4-inch under-deck primary electrical feeder conduit serving approach switchgear, main panels, and T-Head substation."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1851074,
+            42.051447
+          ],
+          [
+            -70.1846874,
+            42.051276
+          ],
+          [
+            -70.1842612,
+            42.0510934
+          ],
+          [
+            -70.1837669,
+            42.0508221
+          ],
+          [
+            -70.1833654,
+            42.050581
+          ],
+          [
+            -70.182095,
+            42.0498522
+          ],
+          [
+            -70.1817429,
+            42.0496313
+          ],
+          [
+            -70.1811958,
+            42.0496683
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-feeder-thead-ice",
+        "name": "T-Head Ice & Crane Feeder (2.5\" Conduit)",
+        "system": "electrical",
+        "asset_type": "elec_feeder",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.5,
+        "elev_navd88_ft": 9.55,
+        "width_ft": null,
+        "length_ft": null,
+        "height_ft": null,
+        "bury_depth_ft": null,
+        "diameter_in": 2.5,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-panel-thead",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:feeder-thead-01",
+        "as_built_ref": null,
+        "notes": "2.5-inch under-deck electrical branch feeder from T-Head substation to Ice Plant and T-Head East Crane."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.1811958,
+            42.0496683
+          ],
+          [
+            -70.1810371,
+            42.0498557
+          ],
+          [
+            -70.1810297,
+            42.0499049
+          ]
+        ]
+      }
+    }
+  ]
+}

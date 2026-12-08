@@ -5,10 +5,16 @@ import type { TownBuildingsController } from "../town/buildings";
 import type { LandmarksController } from "../town/landmarks";
 import type { InspectorController } from "./inspector";
 
+export interface DynamicSearchItem {
+  entry: SearchIndexEntry;
+  onSelect: () => void;
+}
+
 export interface SearchController {
   entries: SearchIndexEntry[];
   selectEntry: (entry: SearchIndexEntry) => void;
   selectById: (id: string) => boolean;
+  setDynamicEntries: (sourceKey: string, items: DynamicSearchItem[]) => void;
   clearHighlight: () => void;
   update: (tSec: number) => void;
 }
@@ -18,6 +24,7 @@ interface IndexedItem {
   titleLower: string;
   subLower: string;
   isLandmark: boolean;
+  isInfra: boolean;
 }
 
 function escapeHtml(raw: string): string {
@@ -76,14 +83,37 @@ export async function createSearchBar(params: {
   if (!res.ok) {
     throw new Error(`Failed to fetch search_index.json (${res.status})`);
   }
-  const entries = (await res.json()) as SearchIndexEntry[];
+  const baseEntries = (await res.json()) as SearchIndexEntry[];
+  const entries: SearchIndexEntry[] = [...baseEntries];
+  const dynamicSources = new Map<string, DynamicSearchItem[]>();
+  const dynamicHandlers = new Map<string, () => void>();
+  let indexed: IndexedItem[] = [];
 
-  const indexed: IndexedItem[] = entries.map((entry) => ({
-    entry,
-    titleLower: entry[1].toLowerCase(),
-    subLower: entry[2].toLowerCase(),
-    isLandmark: entry[0].startsWith("lm:"),
-  }));
+  function rebuildIndex(): void {
+    entries.length = 0;
+    entries.push(...baseEntries);
+    dynamicHandlers.clear();
+    for (const items of dynamicSources.values()) {
+      for (const item of items) {
+        entries.push(item.entry);
+        dynamicHandlers.set(item.entry[0], item.onSelect);
+      }
+    }
+    indexed = entries.map((entry) => ({
+      entry,
+      titleLower: entry[1].toLowerCase(),
+      subLower: entry[2].toLowerCase(),
+      isLandmark: entry[0].startsWith("lm:"),
+      isInfra: entry[0].startsWith("infra:"),
+    }));
+  }
+
+  function setDynamicEntries(sourceKey: string, items: DynamicSearchItem[]): void {
+    dynamicSources.set(sourceKey, items);
+    rebuildIndex();
+  }
+
+  rebuildIndex();
 
   const inputEl = document.getElementById("town-search-input") as HTMLInputElement | null;
   const clearEl = document.getElementById("town-search-clear") as HTMLButtonElement | null;
@@ -207,7 +237,7 @@ export async function createSearchBar(params: {
       else if (item.titleLower.startsWith(tokens[0])) score += 55;
       else score += 30;
 
-      if (item.isLandmark) score += 28;
+      if (item.isLandmark || item.isInfra) score += 28;
       // Shorter title gets slight boost (e.g., "1 Commercial St" before "101 Commercial St")
       score -= Math.min(20, item.titleLower.length * 0.25);
       scored.push({ entry: item.entry, score });
@@ -222,7 +252,7 @@ export async function createSearchBar(params: {
         if (fz > 0) {
           scored.push({
             entry: item.entry,
-            score: 10 + fz + (item.isLandmark ? 12 : 0),
+            score: 10 + fz + (item.isLandmark || item.isInfra ? 12 : 0),
           });
         }
       }
@@ -254,8 +284,11 @@ export async function createSearchBar(params: {
     resultsEl.innerHTML = matches
       .map((m, idx) => {
         const isLm = m[0].startsWith("lm:");
+        const isInfra = m[0].startsWith("infra:");
         const badge = isLm
           ? `<span class="search-tag lm">Landmark</span>`
+          : isInfra
+          ? `<span class="search-tag lm">Pier Infra</span>`
           : `<span class="search-tag">${escapeHtml(m[6].replace("_", " "))}</span>`;
         return `
           <button type="button" class="search-item${idx === 0 ? " active" : ""}" data-idx="${idx}">
@@ -281,13 +314,19 @@ export async function createSearchBar(params: {
   function selectEntry(entry: SearchIndexEntry): void {
     const [id, title, , x, y, z] = entry;
     const isLm = id.startsWith("lm:");
+    const isInfra = id.startsWith("infra:");
+    const dynHandler = dynamicHandlers.get(id);
 
     // Ensure target layer is visible if user toggled it off
     if (isLm && !sceneCtx.layers.isVisible("landmarks")) {
       sceneCtx.layers.setVisible("landmarks", true);
       const chk = document.querySelector<HTMLInputElement>('#layer-list input[data-layer="landmarks"]');
       if (chk) chk.checked = true;
-    } else if (!isLm && !sceneCtx.layers.isVisible("townBuildings")) {
+    } else if (isInfra && !sceneCtx.layers.isVisible("pierInfra")) {
+      sceneCtx.layers.setVisible("pierInfra", true);
+      const chk = document.querySelector<HTMLInputElement>('#layer-list input[data-layer="pierInfra"]');
+      if (chk) chk.checked = true;
+    } else if (!isLm && !isInfra && !sceneCtx.layers.isVisible("townBuildings")) {
       sceneCtx.layers.setVisible("townBuildings", true);
       const chk = document.querySelector<HTMLInputElement>('#layer-list input[data-layer="townBuildings"]');
       if (chk) chk.checked = true;
@@ -296,7 +335,7 @@ export async function createSearchBar(params: {
     // Fly camera cleanly to target
     const c = sceneCtx.controls;
     c.tTarget.set(x, y, z);
-    c.tRadius = isLm ? 550 : 380;
+    c.tRadius = isInfra ? 180 : isLm ? 550 : 380;
     if (c.tPhi < 0.35 || c.tPhi > 1.32) {
       c.tPhi = 1.04;
     }
@@ -305,7 +344,10 @@ export async function createSearchBar(params: {
       .forEach((b) => b.classList.remove("active"));
 
     const ctx = getInspectorCtx();
-    if (isLm) {
+    if (dynHandler) {
+      dynHandler();
+      placeHighlight(x, y - 4, y + 6, z, 22);
+    } else if (isLm) {
       const lm = landmarks.getById(id.slice(3));
       if (lm) {
         inspector.open({ inspKey: "townLandmark", customData: lm }, ctx);
@@ -340,7 +382,9 @@ export async function createSearchBar(params: {
   }
 
   function selectById(id: string): boolean {
-    const found = entries.find((e) => e[0] === id || e[0] === `lm:${id}`);
+    const found = entries.find(
+      (e) => e[0] === id || e[0] === `lm:${id}` || e[0] === `infra:${id}`
+    );
     if (!found) return false;
     selectEntry(found);
     return true;
@@ -476,6 +520,7 @@ export async function createSearchBar(params: {
     entries,
     selectEntry,
     selectById,
+    setDynamicEntries,
     clearHighlight,
     update,
   };

@@ -1,0 +1,532 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-switchgear-approach",
+        "name": "Main Approach Switchgear",
+        "system": "electrical",
+        "asset_type": "switchgear",
+        "mount": "deck",
+        "elev_mlw_ft": 16.5,
+        "elev_navd88_ft": 11.55,
+        "width_ft": 5,
+        "length_ft": 5,
+        "height_ft": 5.5,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": null,
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:swgr-approach-01",
+        "as_built_ref": "TP-090 Sheet E-2",
+        "notes": "Primary pier main electrical switchgear on Approach Bumpout deck (STA 5+80)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1833654,
+          42.050581
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-panel-harbormaster",
+        "name": "Harbormaster Distribution Panel",
+        "system": "electrical",
+        "asset_type": "panel",
+        "mount": "deck",
+        "elev_mlw_ft": 16.53,
+        "elev_navd88_ft": 11.58,
+        "width_ft": 4,
+        "length_ft": 4,
+        "height_ft": 5,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:panel-hm-01",
+        "as_built_ref": "TP-090 Sheet E-3",
+        "notes": "Main pier electrical distribution panel adjacent to Harbormaster Office (STA 10+15)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.182095,
+          42.0498522
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-panel-south-pier",
+        "name": "South Pier Distribution Panel",
+        "system": "electrical",
+        "asset_type": "panel",
+        "mount": "deck",
+        "elev_mlw_ft": 16.53,
+        "elev_navd88_ft": 11.58,
+        "width_ft": 4,
+        "length_ft": 4,
+        "height_ft": 5,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:panel-south-01",
+        "as_built_ref": "TP-090 Sheet E-3",
+        "notes": "South main pier electrical distribution panel serving south berths and T-Head feeder (STA 11+40)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1817429,
+          42.0496313
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-panel-thead",
+        "name": "T-Head Electrical Substation",
+        "system": "electrical",
+        "asset_type": "substation",
+        "mount": "deck",
+        "elev_mlw_ft": 16.75,
+        "elev_navd88_ft": 11.8,
+        "width_ft": 5,
+        "length_ft": 5,
+        "height_ft": 5.5,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-panel-south-pier",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:panel-thead-01",
+        "as_built_ref": "TP-090 Sheet E-4",
+        "notes": "T-Head berthing pier distribution substation supplying ice plant and east davit crane."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1811958,
+          42.0496683
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-pedestal-north-marina",
+        "name": "North Marina Power Pedestal",
+        "system": "electrical",
+        "asset_type": "pedestal",
+        "mount": "float",
+        "elev_mlw_ft": null,
+        "elev_navd88_ft": null,
+        "width_ft": 2,
+        "length_ft": 2,
+        "height_ft": 4.2,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": "north_marina",
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:ped-nmarina-01",
+        "as_built_ref": "BCE 33925-01 Sheet 9",
+        "notes": "Shore power pedestal on North Floating Marina main float (midpoint A-B); rides dynamically with tide."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1828728,
+          42.0509052
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "elec-pedestal-south-marina",
+        "name": "South Marina Power Pedestal",
+        "system": "electrical",
+        "asset_type": "pedestal",
+        "mount": "float",
+        "elev_mlw_ft": null,
+        "elev_navd88_ft": null,
+        "width_ft": 2,
+        "length_ft": 2,
+        "height_ft": 4.2,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": "south_marina",
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:ped-smarina-01",
+        "as_built_ref": "BCE 33925-01 Sheet 10",
+        "notes": "Shore power pedestal on South Floating Marina main float (midpoint H-I); rides dynamically with tide."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1823737,
+          42.0505378
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "ice-machine-thead",
+        "name": "T-Head Commercial Ice Plant",
+        "system": "ice",
+        "asset_type": "ice_machine",
+        "mount": "deck",
+        "elev_mlw_ft": 16.8,
+        "elev_navd88_ft": 11.85,
+        "width_ft": 14,
+        "length_ft": 10,
+        "height_ft": 9,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-panel-thead",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:ice-plant-01",
+        "as_built_ref": "MacMillan T-Head Ice/Tool Facility",
+        "notes": "Commercial fishing ice plant and tool shed on T-Head east deck."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1810371,
+          42.0498557
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "storage-container-east-1",
+        "name": "T-Head Storage Container East 1",
+        "system": "mechanical",
+        "asset_type": "enclosure",
+        "mount": "deck",
+        "elev_mlw_ft": 16.8,
+        "elev_navd88_ft": 11.85,
+        "width_ft": 20,
+        "length_ft": 8,
+        "height_ft": 9,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": null,
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "20' x 8' x 9' Conex storage enclosure on T-Head east deck (west unit)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1809513,
+          42.0499274
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "storage-container-east-2",
+        "name": "T-Head Storage Container East 2",
+        "system": "mechanical",
+        "asset_type": "enclosure",
+        "mount": "deck",
+        "elev_mlw_ft": 16.8,
+        "elev_navd88_ft": 11.85,
+        "width_ft": 20,
+        "length_ft": 8,
+        "height_ft": 9,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": null,
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "20' x 8' x 9' Conex storage enclosure on T-Head east deck (east unit)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1808873,
+          42.0499841
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "water-valve-approach",
+        "name": "Approach Water Isolation Valve",
+        "system": "water",
+        "asset_type": "valve",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.2,
+        "elev_navd88_ft": 9.25,
+        "width_ft": 3,
+        "length_ft": 3,
+        "height_ft": 3,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": null,
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": "TP-090 Sheet U-1",
+        "notes": "Under-deck potable water isolation gate valve at STA 2+20, 52' east offset on curved approach."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1844585,
+          42.0511822
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "water-valve-marina",
+        "name": "Marina Water Isolation Valve",
+        "system": "water",
+        "asset_type": "valve",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.2,
+        "elev_navd88_ft": 9.25,
+        "width_ft": 3,
+        "length_ft": 3,
+        "height_ft": 3,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "water-valve-approach",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": "TP-090 Sheet U-2",
+        "notes": "Under-deck potable water isolation valve at Approach Bumpout (STA 6+20) feeding marina & north finger."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1832124,
+          42.050546
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "water-valve-thead",
+        "name": "T-Head Water Isolation Valve",
+        "system": "water",
+        "asset_type": "valve",
+        "mount": "under_deck",
+        "elev_mlw_ft": 14.2,
+        "elev_navd88_ft": 9.25,
+        "width_ft": 3,
+        "length_ft": 3,
+        "height_ft": 3,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "water-valve-approach",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": "TP-090 Sheet U-3",
+        "notes": "Under-deck potable water isolation valve at T-Head junction (STA 12+26) feeding ice plant."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1814817,
+          42.0494961
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "sewer-vault-headworks",
+        "name": "MacMillan Pier Headworks Pump Vault",
+        "system": "sewer",
+        "asset_type": "pump_vault",
+        "mount": "buried",
+        "elev_mlw_ft": null,
+        "elev_navd88_ft": null,
+        "width_ft": 18,
+        "length_ft": 18,
+        "height_ft": 8,
+        "bury_depth_ft": 7.5,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": null,
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:sewer-headworks-01",
+        "as_built_ref": "Town Vacuum Sewer Headworks Vault",
+        "notes": "Shoreside buried vacuum/grinder headworks vault at Town XZ (-260, 215) receiving pier force main."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1852792,
+          42.0503972
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "sewer-pump-harbormaster",
+        "name": "Harbormaster Sewer Grinder Pump Vault",
+        "system": "sewer",
+        "asset_type": "pump_vault",
+        "mount": "under_deck",
+        "elev_mlw_ft": 13.6,
+        "elev_navd88_ft": 8.65,
+        "width_ft": 8,
+        "length_ft": 8,
+        "height_ft": 5,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": null,
+        "float_group": null,
+        "upstream_id": "elec-panel-harbormaster",
+        "telemetry_mode": "auto",
+        "sensor_id": "scada:sewer-hm-pump-01",
+        "as_built_ref": "TP-090 Sheet 29",
+        "notes": "Under-deck sewage grinder pump vault serving Harbormaster Office & Public Restrooms (STA 10+22)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1820895,
+          42.0498273
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "crane-approach-bumpout",
+        "name": "Approach Bumpout Hoist Crane",
+        "system": "mechanical",
+        "asset_type": "crane",
+        "mount": "deck",
+        "elev_mlw_ft": 16.6,
+        "elev_navd88_ft": 11.65,
+        "width_ft": 4,
+        "length_ft": 14,
+        "height_ft": 15,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": 22,
+        "float_group": null,
+        "upstream_id": "elec-switchgear-approach",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "Deck-mounted jib hoist crane on Approach Bumpout east edge (STA 6+65)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1830809,
+          42.0504707
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "crane-main-pier",
+        "name": "Main Pier Hoist Crane",
+        "system": "mechanical",
+        "asset_type": "crane",
+        "mount": "deck",
+        "elev_mlw_ft": 16.6,
+        "elev_navd88_ft": 11.65,
+        "width_ft": 4,
+        "length_ft": 14,
+        "height_ft": 15,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": 39,
+        "float_group": null,
+        "upstream_id": "elec-panel-harbormaster",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "Deck-mounted commercial offloading hoist crane on Main Pier east edge (STA 10+36)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.182024,
+          42.0498256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "asset_id": "crane-thead-east",
+        "name": "T-Head East Hoist Crane",
+        "system": "mechanical",
+        "asset_type": "crane",
+        "mount": "deck",
+        "elev_mlw_ft": 16.8,
+        "elev_navd88_ft": 11.85,
+        "width_ft": 4,
+        "length_ft": 14,
+        "height_ft": 15,
+        "bury_depth_ft": null,
+        "diameter_in": null,
+        "heading_deg": 129,
+        "float_group": null,
+        "upstream_id": "elec-panel-thead",
+        "telemetry_mode": "manual",
+        "sensor_id": null,
+        "as_built_ref": null,
+        "notes": "Deck-mounted commercial offloading hoist crane on T-Head east berth near Ice Plant."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.1810297,
+          42.0499049
+        ]
+      }
+    }
+  ]
+}
